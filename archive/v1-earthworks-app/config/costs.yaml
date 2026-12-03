@@ -1,0 +1,31 @@
+config_version: 0.1.0
+description: "Unit rates per country (Somalia, Kenya first)."
+values:
+  somalia.rammed_earth.labour_per_m3:
+    value: null
+    unit: "USD/m3"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Hassan to supply"
+  kenya.rammed_earth.labour_per_m3:
+    value: null
+    unit: "USD/m3"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Hassan to supply"
+  somalia.cement.per_tonne:
+    value: null
+    unit: "USD/t"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Hassan to supply"
+  kenya.cement.per_tonne:
+    value: null
+    unit: "USD/t"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Hassan to supply"

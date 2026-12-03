@@ -1,0 +1,18 @@
+pictures:
+  - id: preparing-and-mixing-the-material-1
+    caption: "Measuring materials for one batch"
+    type: photo
+    status: needed
+  - id: preparing-and-mixing-the-material-2
+    caption: "Mixing a batch"
+    type: photo
+    status: needed
+videos:
+  - id: preparing-and-mixing-the-material-v1
+    caption: "Mixing a rammed earth sample"
+    youtube_id: 5-c5EsxUf0s
+    title: "How to Mix Rammed Earth Like a Pro - Part 1: Sample Mixing"
+    channel: "The Tie Life Homestead"
+    channel_url: https://www.youtube.com/@thetielife
+    language: en
+    credibility: "Example video by The Tie Life Homestead on YouTube. Channel identity comes from YouTube's own embed lookup (2026-12-02), which also confirmed the owner allows embedding. The channel's description and credentials, and the accuracy of the method shown, were NOT checked, and the method was not compared with the sources cited on this page. Chosen because the title matches this step. The channel is a homestead builder, not an institution."

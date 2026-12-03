@@ -1,0 +1,69 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import StatementList from "../../components/StatementList.astro";
+
+export async function getStaticPaths() {
+  const steps = (await getCollection("guidelines")).sort((a, b) => a.data.order - b.data.order);
+  return steps.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, prev: steps[i - 1], next: steps[i + 1], total: steps.length } }));
+}
+const { entry, prev, next, total } = Astro.props;
+const { Content } = await render(entry);
+const { title, order, status, structural, purpose, sources, gaps, content } = entry.data;
+
+const cited = await Promise.all(
+  sources.map(async (s) => {
+    const src = await getEntry(s.source);
+    if (!src) throw new Error(`Step "${entry.id}" cites unknown source "${s.source.id}"`);
+    return { ...s, doc: src.data };
+  }),
+);
+const refShort: Record<string, string> = {};
+for (const c of cited) if (c.ref) refShort[c.ref] = `${c.doc.short ?? c.doc.title}, section ${c.section}`;
+---
+<Base title={title}>
+  <article class="mx-auto max-w-3xl px-6 py-16">
+    {status === "draft" && <p role="note" data-testid="draft-banner" class="mb-6 rounded bg-ochre/30 px-4 py-3 font-semibold">Draft, under technical review</p>}
+    <p class="text-sm font-semibold text-terracotta">Step {order} of {total}</p>
+    <h1 class="mb-6 text-4xl font-semibold">{title}</h1>
+
+    <section class="mb-6" data-testid="step-purpose">
+      <h2 class="mb-1 text-xl font-semibold">Purpose</h2>
+      <p>{purpose}</p>
+    </section>
+    <div class="mb-6"><Content /></div>
+    <StatementList title="Overview" testid="sec-overview" items={content.overview} refs={refShort} />
+    <StatementList title="Tools and materials" testid="sec-tools" items={content.tools} refs={refShort} />
+    <StatementList title="Instructions" testid="sec-instructions" items={content.instructions} numbered refs={refShort} />
+    <StatementList title="Checks before moving on" testid="sec-checks" items={content.checks} refs={refShort} />
+    <StatementList title="Common mistakes" testid="sec-mistakes" items={content.mistakes} refs={refShort} />
+
+    <section class="mb-6" data-testid="step-sources">
+      <h2 class="mb-2 text-xl font-semibold">Sources</h2>
+      {cited.length > 0 ? (
+        <ul class="space-y-3" data-testid="citation-list">
+          {cited.map((c) => (
+            <li id={c.ref ? `src-${c.ref}` : undefined}>
+              <p class="font-semibold">{c.ref && <span class="mr-2 text-terracotta">[{c.ref}]</span>}{c.doc.title}, {c.doc.edition}, section {c.section}</p>
+              <p class="text-sm">{c.note}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p data-testid="source-needed" class="rounded border-2 border-terracotta bg-white px-4 py-3 font-semibold">Source needed. No citation has been found for this step yet.</p>
+      )}
+      <p class="mt-2 text-sm">Citations are pointers only and have not yet been checked by two reviewers. See <a class="underline" href="/guidelines/sources/">all sources and what has been read</a>.</p>
+      {gaps.length > 0 && (
+        <div class="mt-4" data-testid="gaps">
+          <h3 class="font-semibold">Still to find</h3>
+          <ul class="list-disc pl-6 text-sm">{gaps.map((g) => <li>{g}</li>)}</ul>
+        </div>
+      )}
+    </section>
+    {structural && <p class="mb-6 font-semibold" data-testid="engineer-line">Structural design must be done or checked by a licensed engineer.</p>}
+    <nav class="mt-10 flex justify-between border-t border-charcoal/20 pt-6" aria-label="Step navigation">
+      {prev ? <a href={`/guidelines/${prev.id}/`} class="hover:text-terracotta">&larr; {prev.data.title}</a> : <span />}
+      {next ? <a href={`/guidelines/${next.id}/`} class="hover:text-terracotta">{next.data.title} &rarr;</a> : <span />}
+    </nav>
+  </article>
+</Base>

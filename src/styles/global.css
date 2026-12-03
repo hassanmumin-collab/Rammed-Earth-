@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Warm earth palette (spec section 4) */
+@theme {
+  --color-ochre: #c8892b;
+  --color-terracotta: #a8472a;
+  --color-sand: #f3e9d8;
+  --color-sand-dark: #e6d6bb;
+  --color-charcoal: #2b2623;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--color-sand); color: var(--color-charcoal); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid var(--color-terracotta); outline-offset: 2px; }
+
+/* Decorative rammed-earth strata: CSS only, not a picture of anything. */
+.strata {
+  background: repeating-linear-gradient(to bottom,
+    #c9a26b 0 38px, #b98a55 38px 76px, #d2b07c 76px 114px, #a9764a 114px 152px, #c28e5c 152px 190px);
+}

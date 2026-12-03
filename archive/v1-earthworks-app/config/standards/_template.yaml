@@ -1,0 +1,157 @@
+config_version: 0.1.0
+description: "TEMPLATE for a standard set (copy to standards/<set-id>.yaml, e.g. nzs4297). Engineer selects the standard and fills every key with a clause reference. Nothing here is a real value."
+values:
+  wall.max_height_thickness_ratio:
+    value: null
+    unit: "-"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer to supply from selected standard set"
+  wall.min_thickness.external.single_storey:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: min thickness by wall type and storey"
+  wall.min_thickness.external.two_storey:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: min thickness by wall type and storey"
+  wall.min_thickness.internal.single_storey:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: min thickness by wall type and storey"
+  opening.max_width:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: maximum opening width"
+  opening.min_pier_width:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: minimum pier between openings"
+  opening.min_distance_to_wall_end:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: min distance from opening to wall end or corner"
+  wall.max_unrestrained_length:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: length before return, pilaster or buttress"
+  wall.bond_beam_required:
+    value: null
+    unit: "-"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: bond beam and lintel requirements"
+  hall.roof_span_limit:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: clear span limit for lightweight roof"
+  hall.pilaster_spacing:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: pilaster or buttress spacing"
+  mix.grading_envelope:
+    value: null
+    unit: "table"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: pct passing limits by sieve size (mm)"
+  mix.max_plasticity_index:
+    value: null
+    unit: "-"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: plasticity limit"
+  mix.max_linear_shrinkage:
+    value: null
+    unit: "%"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: linear shrinkage limit"
+  mix.stabiliser_table:
+    value: null
+    unit: "table"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: stabiliser type and pct by exposure class and wall type"
+  soil.required_fields:
+    value: null
+    unit: "list"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: fields needed before a soil source is usable"
+  construction.lift_depth:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: lift depth before ramming"
+  construction.min_formwork_strip_time:
+    value: null
+    unit: "h"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: minimum time before stripping formwork"
+  construction.max_cold_joint_time:
+    value: null
+    unit: "h"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: max time between lifts"
+  tests.cylinder_ages:
+    value: null
+    unit: "days"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: ages at which cylinders must be tested"
+  tests.cylinders_per_age:
+    value: null
+    unit: "count"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: cylinders to cast per age"
+  tests.min_compressive_strength:
+    value: null
+    unit: "MPa"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Engineer: acceptance strength"

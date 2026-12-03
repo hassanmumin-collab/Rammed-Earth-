@@ -1,0 +1,15 @@
+pictures:
+  - id: maintenance-and-repair-1
+    caption: "A rammed earth wall with surface damage at a corner"
+    type: photo
+    status: published
+    file: "eden-project-wall.jpg"
+    alt: "A long rammed earth wall with vertical joints and surface damage at the right-hand corner"
+    credit: "Andrew Dunn (photograph, 17 September 2005)"
+    licence: "CC BY-SA 2.0"
+    source_url: "https://commons.wikimedia.org/wiki/File:Rammed_earth_wall_-_Eden_Project.jpg"
+    credibility: "Named photographer. Published on Wikimedia Commons with the licence recorded. The Commons page describes surface damage at the corner, which is visible. The page gives two different counties for the location, so the place is not relied on."
+  - id: maintenance-and-repair-2
+    caption: "Repairing a damaged area"
+    type: photo
+    status: needed

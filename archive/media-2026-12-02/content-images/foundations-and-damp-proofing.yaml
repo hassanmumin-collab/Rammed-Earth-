@@ -1,0 +1,9 @@
+pictures:
+  - id: foundations-and-damp-proofing-1
+    caption: "Footing and stem wall before the first lift"
+    type: photo
+    status: needed
+  - id: foundations-and-damp-proofing-2
+    caption: "Damp-proof layer in place"
+    type: photo
+    status: needed

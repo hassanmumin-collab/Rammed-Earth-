@@ -1,0 +1,13 @@
+# Minimal local config. Run `supabase init` / `supabase start` (needs Docker) to regenerate defaults.
+project_id = "earthworks"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+site_url = "http://localhost:5173"
+enable_signup = false

@@ -1,0 +1,94 @@
+config_version: 0.1.0
+description: "Space planning ratios. Architect to confirm."
+values:
+  hall.area_per_pax.theatre:
+    value: null
+    unit: "m2/pax"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  hall.area_per_pax.classroom:
+    value: null
+    unit: "m2/pax"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  hall.area_per_pax.banquet:
+    value: null
+    unit: "m2/pax"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  hall.area_per_pax.boardroom:
+    value: null
+    unit: "m2/pax"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  hall.area_per_pax.cabaret:
+    value: null
+    unit: "m2/pax"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  hall.support_ratio.foyer:
+    value: null
+    unit: "-"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply (also stage, storage, AV, toilets, servery)"
+  room.area.standard:
+    value: null
+    unit: "m2"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  room.area.double:
+    value: null
+    unit: "m2"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  room.area.suite:
+    value: null
+    unit: "m2"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  room.area.accessible:
+    value: null
+    unit: "m2"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Architect to supply"
+  structure.module_width:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Must be a multiple of formwork panel length"
+  structure.formwork_panel_length:
+    value: null
+    unit: "m"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Contractor to supply"
+  score.weights:
+    value: null
+    unit: "table"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Weights for option scoring"

@@ -1,0 +1,31 @@
+config_version: 0.1.0
+description: "Embodied carbon factors per material, each needs a source."
+values:
+  cement.kgco2e_per_kg:
+    value: null
+    unit: "kgCO2e/kg"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Hassan to supply with source"
+  rammed_earth.kgco2e_per_m3:
+    value: null
+    unit: "kgCO2e/m3"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Hassan to supply with source"
+  concrete_block.kgco2e_per_m2:
+    value: null
+    unit: "kgCO2e/m2"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Baseline comparison factor"
+  rc_frame.kgco2e_per_m3:
+    value: null
+    unit: "kgCO2e/m3"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Baseline comparison factor"

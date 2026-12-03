@@ -1,0 +1,9 @@
+pictures:
+  - id: removing-formwork-and-curing-1
+    caption: "Stripping formwork from a rammed section"
+    type: photo
+    status: needed
+  - id: removing-formwork-and-curing-2
+    caption: "Curing a fresh wall"
+    type: photo
+    status: needed

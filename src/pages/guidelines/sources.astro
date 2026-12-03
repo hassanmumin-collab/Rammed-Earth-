@@ -1,0 +1,26 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+const sources = (await getCollection("sources")).sort((a, b) => a.data.title.localeCompare(b.data.title));
+const steps = await getCollection("guidelines");
+const uses = (id: string) => steps.filter((s) => s.data.sources.some((c) => c.source.id === id)).length;
+const label: Record<string, string> = { not_obtained: "Not obtained", not_read: "Obtained, not read", partly_read: "Partly read", read: "Read in full" };
+---
+<Base title="Sources">
+  <div class="mx-auto max-w-4xl px-6 py-16">
+    <p class="mb-2 text-sm"><a href="/guidelines/" class="underline">Guidelines</a></p>
+    <h1 class="mb-4 text-4xl font-semibold">Sources</h1>
+    <p class="mb-8 max-w-2xl">Every step cites the documents below by edition and section. The guide is written in our own words. It does not copy text, tables or figures from these documents.</p>
+    <ul class="space-y-6" data-testid="source-list">
+      {sources.map((s) => (
+        <li class="rounded border-2 border-charcoal p-4">
+          <h2 class="text-lg font-semibold">{s.data.title}</h2>
+          <p class="text-sm">{s.data.publisher ? `${s.data.publisher}. ` : ""}Edition: {s.data.edition}. Access: {s.data.access === "free" ? "free, public" : "paid"}.</p>
+          <p class="text-sm"><strong>Status:</strong> {label[s.data.read_status]}. Cited in {uses(s.id)} step{uses(s.id) === 1 ? "" : "s"}.</p>
+          {s.data.notes && <p class="mt-1 text-sm">{s.data.notes}</p>}
+          {s.data.url && <p class="mt-1 text-sm"><a class="underline" href={s.data.url}>Link to the document</a></p>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>

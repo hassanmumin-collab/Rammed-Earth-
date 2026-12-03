@@ -1,0 +1,27 @@
+---
+import type { Statement } from "../lib/schemas";
+interface Props { title: string; testid: string; items: Statement[]; numbered?: boolean; refs: Record<string, string> }
+const { title, testid, items, numbered = false, refs } = Astro.props;
+const Tag = numbered ? "ol" : "ul";
+---
+<section class="mb-6" data-testid={testid}>
+  <h2 class="mb-2 text-xl font-semibold">{title}</h2>
+  {items.length === 0 ? (
+    <p class="text-charcoal/70">This section is being written from the sources listed below.</p>
+  ) : (
+    <Tag class:list={["space-y-3 pl-6", numbered ? "list-decimal" : "list-disc"]}>
+      {items.map((s) => (
+        <li data-testid="statement">
+          <span>{s.text}</span>
+          {s.cites.map((c) => (<sup class="ml-1"><a href={`#src-${c}`} class="font-semibold text-terracotta" title={refs[c]}>[{c}]</a></sup>))}
+          {s.compare && (
+            <ul class="mt-2 space-y-1 rounded border border-charcoal/30 bg-white/60 p-3 text-sm" data-testid="compare">
+              {s.compare.map((k) => (<li><strong>{refs[k.cite]}:</strong> {k.value} <sup><a href={`#src-${k.cite}`} class="font-semibold text-terracotta">[{k.cite}]</a></sup></li>))}
+            </ul>
+          )}
+          {s.needs_check && <p class="mt-1 text-sm font-semibold text-terracotta" data-testid="needs-check">To check: {s.needs_check}</p>}
+        </li>
+      ))}
+    </Tag>
+  )}
+</section>

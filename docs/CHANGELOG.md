@@ -1,0 +1,81 @@
+# Changelog
+
+## M0 Site shell (2026-12-02), SPEC v3.2
+- Earlier v1.0 app code and documents moved to /archive (not built, not tested).
+- Astro 7 static site, React integration, MDX, Tailwind 4, TypeScript strict, earth palette.
+- Site map: Home, Guidelines (overview + 14 draft step pages), 3D Studio (hub + Meeting Hall, Hotel, Perimeter Wall, Campus), Why Rammed Earth, About / Contact.
+- 14 step files in /content/guidelines: title, order, status: draft, structural flag, empty sources. No technical text yet (M1).
+- Mandatory labels: "Concept visual. Not a construction design." on every 3D page; the verbatim security label on the Perimeter Wall page.
+- Playwright tests: every page loads on desktop and phone, labels, draft banner, no blast-proof/certified claims, no images.
+- Not done: public preview URL (host not chosen), contact form endpoint, Lighthouse run.
+
+## M1 Guidelines framework (2026-12-02)
+- Source registry in /content/sources (6 documents) with read_status: not_obtained | not_read | partly_read | read. Steps may cite only partly_read or read sources (tested).
+- 14 step files cite NMAC 14.7.4 sections that were read in full (14.7.4.1 to 14.7.4.16 part C), each with a note in our own words. Each step also lists known gaps. Maintenance and repair has no citation and shows "Source needed".
+- Picture metadata: /content/images/<step>.yaml, 31 picture slots (all status: needed, shown as "Photo coming from pilot build"). Schema: a published picture requires file, alt, credit, licence, checked_by and checked_on; type is always required; ai_generated can only be false.
+- Verification gate (spec 5.4) in the build: status reviewed needs two different reviewers, engineer sign-off, at least one source and no open gaps.
+- New page /guidelines/sources/. Step template per spec 5.1 with placeholder sections.
+- `pnpm audit:content` prints what is still open.
+- Tests: 152 Playwright tests pass. Build-failure checks done by hand: reviewed with no reviewers, unknown source, published picture without metadata.
+- Not done: Peru E.080 not read (site unreachable from build environment); paid sources not obtained; no step text beyond purpose lines; no real pictures.
+
+## M1 follow-up: sources read (2026-12-02)
+- NMAC 14.7.4.16 to .22 read in full (Cornell LII copy; confirm against the official State Records text). Added citations for lintels (.18), bond beams (.17, .16 H/I), weather barriers (.19) and plaster (.20). Maintenance and repair is not covered anywhere in NMAC.
+- Peru E.080 read from the gazette text reproduced as Annex 3.1 of a Ministry of Culture / Centro Tierra guide: index, articles 4 to 6, 8 (part), 12 to 16, annexes 1 to 5. Added E.080 citations to 13 steps. Official ministry copy still to be located.
+- E.080 and NMAC differ on lift/layer height, formwork removal and curing times, soil tests and moisture checks. Flagged in each step's gaps: both values must be shown with their source (spec 5.2).
+- E.080 covers reinforced earth in a seismic country: its values must sit beside NMAC, never replace it.
+
+## M1 content pass (2026-12-03)
+- Owner decisions: (1) pictures and videos removed from the site for now, with no placeholders; (2) step text written in detail.
+  Media files and records archived in /archive/media-2026-12-02 (restore notes inside). Their schema rules stay in src/lib/schemas.ts with tests.
+- All 14 steps written: overview, tools and materials, numbered instructions, checks, common mistakes. 525 statements. Every statement carries a citation label (NMAC 14.7.4 or Peru E.080) that links to the source list; the build fails if one does not.
+- Where NMAC and E.080 give different values, both are shown side by side (7 comparisons): storeys, wall thickness, soil strength, moisture method, foundation size, layer depth, form removal and curing.
+- Metric approximations are given next to US units from NMAC ("about"). Conversions are ours, not the sources'.
+- Sources read: NMAC 14.7.4.7 to .20 in full (Cornell LII reprint, via a paraphrase), E.080 articles 1 to 8, 11 to 16, 21 and annexes 1 to 5.
+- Honest gaps stay visible on each page ("Still to find"): 9 statements flagged "To check", 79 open gaps in total. Maintenance and repair has no source for a method and says so.
+- Steps remain draft: none has been checked by two reviewers and an engineer (spec 5.4).
+
+## M2 3D viewer and meeting hall (2026-12-03), SPEC v3.2
+- Viewer: Astro island, react-three-fiber, three.js (client-only, split from the rest of the site, about 256 KB gzipped).
+  Orbit, pan, zoom with touch; presets Aerial, Entrance approach, Interior, Night (Courtyard is shown as unavailable: the hall has none);
+  8 numbered hotspots; sun slider with real shadows for Mogadishu (2.04 N), shown as local solar time; cutaway wall section with 5 layers;
+  full screen; "Save a PNG".
+- Shared material `rammed_earth_exterior`: procedural PBR set (colour, normal, roughness) from `content/materials/rammed-earth-palette.json`
+  (labelled illustrative). Level lift bands of 0.15 m, tonal variation per band, speckle, small stones, formwork joint lines, soft corners,
+  light weathering at the base and under the eaves. Textures are 512 px for the first frame and 1024 px after.
+- Procedural draft of the hall, all sizes from `content/models/meeting-hall.json` (illustrative): 30 m by 18 m inside, pilasters, plinth,
+  clerestory openings, timber bond beam, light timber gable ends, trusses, roof with deep eaves, glazed entrance with canopy, foyer,
+  toilets, stage with service corridor, 300 seats.
+- Every hotspot and cutaway layer note carries sources (NMAC, E.080); the build fails if one does not, or cites an unread source.
+  The wall-height note says the 5 m walls are higher than NMAC Table 1's 144 inches, and is flagged "to check".
+- New source record `mogadishu-position` (partly read: coordinates seen in a search result, page not opened).
+- Tests added: sun position against standard solar geometry, data-file rules, palette is warm earth (never white or grey),
+  rendered-pixel colour checks at 08:00, 12:00 and 16:30, hotspots, presets, sun slider, cutaway, PNG download, load time.
+- Load time: about 3.9 to 4.2 s to first rendered frame with 4G-class network (1.6 Mbit/s, 150 ms) and a 4x slower CPU, in desktop Chrome with
+  software WebGL. This is an emulation, not a real phone.
+- Not done: soft-shadow quality is basic; no Draco/Meshopt (the model is procedural, not a .glb); Lighthouse mobile score not yet measured;
+  real phone not tested; the night view has no moon.
+
+## M2 follow-up: performance and project location (2026-12-03)
+- Project moved out of OneDrive to C:\dev\earthworks. OneDrive was syncing node_modules and dist: builds failed with "file busy" and the test suite took 42 minutes instead of 2.4. The old OneDrive folder is a stale copy and is not updated any more.
+- Start card: on screens narrower than 1024 px, or with Data Saver on, the 3D view shows a "Start the 3D view" card and downloads the engine only when tapped. Wide screens on a good connection start by themselves. The wall texture is prepared in a background Web Worker while the card is showing.
+- Rendering is on demand (no 60 frames a second when nothing moves). Layout space is reserved so the page does not jump.
+- Lighthouse mobile performance for /studio/meeting-hall/ (page as it loads, start card showing, emulated mobile, software WebGL): 47 at first, 70 after the layout and rendering fixes, 100 with the start card (FCP 1.2 s, LCP 1.7 s, blocking time 0 ms, layout shift 0, interactive 1.7 s). The 3D engine itself, once started, still blocks the main thread for about 2 s on a 4x slower CPU. That work happens after a tap, so Lighthouse does not count it.
+- Load time (page, tap on the start card, engine, first frame) on emulated 4G (1.6 Mbit/s, 150 ms) with a 4x slower CPU, desktop Chrome with software WebGL: 4.4 to 4.9 s over four runs. Under the 5 s limit, with a thin margin.
+- scripts/serve-dist.mjs: a static server that compresses like a real host. The tests use it. Python's and Astro's preview servers send files uncompressed, which made load times look about 2 s worse than a real host.
+- Tests: 253 pass, 10 are skipped by design (desktop-only rendering tests on the phone project).
+
+## M2 follow-up: round hall, build animation, raised ring, tour (2026-12-03)
+- The meeting hall is now round: tiered seating (about 300 seats) on three sides, the stage on the fourth, a slat ceiling that hides the roof, finishes (leather and timber seats, brass, cove light).
+- Build animation (40 s, 10 stages) in the 3D view, with a stage note and sources per stage, and a WebM recording button. Pre-rendered video with captions and a written transcript on the page.
+- Raised ring (walkway at the height of the top seating row) around the hall, with outside stairs and a long gentle ramp, both with a red carpet. The inside back stairs were removed, so guests enter level with the top row and never climb inside. Dimensions are in content/models/meeting-hall.json.
+- Tour of the finished hall (35 s, 5 shots: aerial orbit, the stairs and ramp, up the red carpet, inside, the ceiling) in the 3D view and at the end of the video. Tour notes are design notes (no technical claim, no source, no numbers); this is checked in the schema.
+- Tests: hall layout (ring, stairs, ramp, tour schema), viewer (new parts, approach stage, tour), video (cue per stage and per shot).
+- The copy of the project in OneDrive is stale; work is in C:\dev\earthworks.
+- Open: nothing is committed to git; M3 (hotel) is next; NMAC wording was read through paraphrase and needs checking against the official text; no step has been reviewed by two people and an engineer.
+
+## M2 follow-up: film of the finished hall, stage steps, toilets (2026-12-03)
+- The video is now: the build process (40 s), then a film of the finished hall (69 s): all the way round the outside, up the red carpet and through the door at chest height, down the aisle past the seating, the stage with its steps and ramp, the view from the stage, the slat ceiling and roof, and a wide view of the whole inside.
+- Stage: the steps are part of the stage (same timber) along both side edges. A low ramp (stage lowered to a stage height of 0.6 m in the model so the slope is gentle) runs across the middle of the front. No handrails, so nothing blocks the view. The ramp slope is a concept value and has not been checked against any accessibility rule.
+- Toilet block on the raised ring on the side away from the entrance, built against the outside wall: three doors (women, men, larger room). Concept only: no plumbing, drainage or sanitary count has been designed.
+- Tests: stage steps, stage ramp and toilet block layout; new parts in the viewer.

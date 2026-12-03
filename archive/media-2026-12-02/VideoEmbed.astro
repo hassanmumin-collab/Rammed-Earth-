@@ -1,0 +1,34 @@
+---
+import type { Video } from "../lib/schemas";
+interface Props { video: Video }
+const { video: v } = Astro.props;
+---
+<figure data-testid="video" data-video-id={v.youtube_id} class="rounded border-2 border-charcoal bg-white/60 p-3">
+  <div class="video-frame strata flex aspect-video items-center justify-center rounded" data-yt={v.youtube_id} data-title={v.title}>
+    <button type="button" class="video-play min-h-14 rounded bg-sand px-5 py-3 text-lg font-semibold" aria-label={`Load video: ${v.title}`}>
+      Play video{v.language === "es" ? " (in Spanish)" : ""}
+    </button>
+  </div>
+  <figcaption class="mt-2 space-y-1 text-sm">
+    <p class="font-semibold">{v.caption}</p>
+    <p>"{v.title}", by <a class="underline" href={v.channel_url}>{v.channel}</a> on YouTube. <a class="underline" href={`https://www.youtube.com/watch?v=${v.youtube_id}`}>Open on YouTube</a>.</p>
+    <p data-testid="video-credibility"><strong>Credibility:</strong> {v.credibility}</p>
+  </figcaption>
+</figure>
+<script>
+  // Load the player only when asked: no third-party requests until a visitor clicks (privacy and page speed).
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".video-play");
+    if (!btn) return;
+    const frame = btn.closest<HTMLElement>(".video-frame");
+    if (!frame || !frame.dataset.yt) return;
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${frame.dataset.yt}?autoplay=1&rel=0`;
+    iframe.title = frame.dataset.title ?? "Video";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.className = "h-full w-full rounded";
+    frame.classList.remove("strata");
+    frame.replaceChildren(iframe);
+  });
+</script>

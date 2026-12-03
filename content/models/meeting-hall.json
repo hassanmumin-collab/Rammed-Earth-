@@ -1,0 +1,1127 @@
+{
+  "id": "meeting-hall",
+  "status": "illustrative",
+  "status_note": "All dimensions are illustrative concept values chosen for the showcase. They are not engineering values. The architect confirms or changes them before any model is presented as a real project.",
+  "dims": {
+    "internal_radius_m": 13.5,
+    "wall_thickness_m": 0.5,
+    "wall_height_m": 5.0,
+    "plinth_height_m": 0.3,
+    "bond_beam_depth_m": 0.15,
+    "footing_depth_m": 0.6,
+    "footing_width_m": 0.8,
+    "buttress_count": 12,
+    "buttress_width_m": 0.9,
+    "buttress_projection_m": 0.5,
+    "clerestory_sill_m": 3.4,
+    "clerestory_head_m": 4.7,
+    "clerestory_opening_width_m": 2.4,
+    "entrance_width_m": 4.0,
+    "entrance_height_m": 3.2,
+    "roof_overhang_m": 1.8,
+    "roof_pitch_deg": 15,
+    "rafter_count": 36,
+    "ceiling_edge_height_m": 4.75,
+    "ceiling_centre_height_m": 7.2,
+    "ceiling_slat_count": 96,
+    "ceiling_slat_width_m": 0.16,
+    "arena_radius_m": 5.5,
+    "seat_rows": 5,
+    "row_depth_m": 1.0,
+    "riser_m": 0.35,
+    "seat_width_m": 0.5,
+    "aisle_width_m": 1.3,
+    "aisle_count": 5,
+    "seating_start_deg": 45,
+    "seating_sweep_deg": 270,
+    "stage_height_m": 0.6,
+    "stage_inner_radius_m": 2.0,
+    "slat_band_low_m": 0.9,
+    "slat_band_high_m": 2.9,
+    "platform_height_m": 1.75,
+    "platform_width_m": 3.0,
+    "outer_stairs_width_m": 5.0,
+    "outer_stairs_riser_m": 0.175,
+    "outer_stairs_tread_m": 0.3,
+    "ramp_width_m": 2.4,
+    "ramp_run_per_rise": 12,
+    "ramp_end_gap_deg": 16,
+    "carpet_width_m": 2.4,
+    "ramp_carpet_width_m": 1.6,
+    "rail_height_m": 0.9,
+    "stage_stair_riser_m": 0.2,
+    "stage_stair_tread_m": 0.3,
+    "stage_ramp_width_m": 2.4,
+    "stage_ramp_run_per_rise": 12,
+    "toilet_depth_m": 2.2,
+    "toilet_span_deg": 56,
+    "toilet_height_m": 2.9,
+    "toilet_door_width_m": 1.0
+  },
+  "sun": {
+    "latitude_deg": 2.03917,
+    "longitude_deg": 45.34194,
+    "timezone": "UTC+3 (East Africa Time)",
+    "day_of_year": 80,
+    "day_label": "21 March (equinox)",
+    "source": "mogadishu-position"
+  },
+  "orientation": "The hall is round and stands on a raised stone ring. The entrance is on the west side, reached by stairs and a ramp. The stage is on the east side. Tiered seating stands on the other three sides and faces the centre.",
+  "presets": [
+    {
+      "id": "aerial",
+      "label": "Aerial",
+      "position": [
+        -34,
+        28,
+        34
+      ],
+      "target": [
+        0,
+        2,
+        0
+      ],
+      "hour": 10,
+      "inside": false
+    },
+    {
+      "id": "entrance",
+      "label": "Entrance approach",
+      "position": [
+        -34,
+        1.7,
+        6
+      ],
+      "target": [
+        -14,
+        4.0,
+        0
+      ],
+      "hour": 16,
+      "inside": false
+    },
+    {
+      "id": "approach",
+      "label": "Stairs and ramp",
+      "position": [
+        -30,
+        4.5,
+        18
+      ],
+      "target": [
+        -16,
+        1.8,
+        6
+      ],
+      "hour": 15,
+      "inside": false
+    },
+    {
+      "id": "interior",
+      "label": "Interior",
+      "position": [
+        -10.2,
+        3.4,
+        0
+      ],
+      "target": [
+        10,
+        1.8,
+        0
+      ],
+      "hour": 11,
+      "inside": true
+    },
+    {
+      "id": "stage",
+      "label": "From the stage",
+      "position": [
+        9,
+        2.8,
+        0
+      ],
+      "target": [
+        -10,
+        2.2,
+        0
+      ],
+      "hour": 11,
+      "inside": true
+    },
+    {
+      "id": "ceiling",
+      "label": "Look up",
+      "position": [
+        0,
+        1.8,
+        7
+      ],
+      "target": [
+        0,
+        8.2,
+        -1
+      ],
+      "hour": 11,
+      "inside": true
+    },
+    {
+      "id": "night",
+      "label": "Night",
+      "position": [
+        -32,
+        8,
+        26
+      ],
+      "target": [
+        0,
+        3,
+        0
+      ],
+      "hour": 20,
+      "inside": false
+    }
+  ],
+  "presets_unavailable": [
+    {
+      "id": "courtyard",
+      "label": "Courtyard",
+      "reason": "The hall has no courtyard. This view comes with the hotel model."
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "raised-ring",
+      "title": "Raised ring, stairs and ramp",
+      "kind": "design",
+      "position": [
+        -18.6,
+        2.35,
+        0
+      ],
+      "note": "The hall stands on a raised ring of stone. Wide stairs and a long gentle ramp lead up to it from the ground outside, and a red carpet marks the way to the doors. Guests walk in at the level of the top row of seats, so nobody has to climb once they are inside."
+    },
+    {
+      "id": "lift-lines",
+      "title": "Lift lines",
+      "position": [
+        -9.97,
+        3.95,
+        9.97
+      ],
+      "note": "Each band on the wall is one layer of compacted earth. NMAC defines a lift as one course placed inside the forms and then compacted. E.080 builds a tapial unit from layers up to 0.15 m high.",
+      "sources": [
+        {
+          "source": "nmac-14-7-4",
+          "section": "14.7.4.7, part G"
+        },
+        {
+          "source": "peru-e080",
+          "section": "Article 14"
+        }
+      ]
+    },
+    {
+      "id": "round-wall",
+      "title": "A round wall",
+      "position": [
+        -9.97,
+        3.75,
+        -9.97
+      ],
+      "note": "E.080 says circular moulds can be used for tapial, and that a curved wall with a radius over 3 m is treated like a straight wall when placing vertical braces and checking slenderness. Curved walls need ring beams like straight ones.",
+      "sources": [
+        {
+          "source": "peru-e080",
+          "section": "Article 7, part 7.3"
+        }
+      ]
+    },
+    {
+      "id": "eaves",
+      "title": "Deep eaves",
+      "position": [
+        -5.4,
+        6.75,
+        14.85
+      ],
+      "note": "E.080 lists roof eaves among the features that keep rain off an earth wall.",
+      "sources": [
+        {
+          "source": "peru-e080",
+          "section": "Article 6, part 6.9, item c"
+        }
+      ]
+    },
+    {
+      "id": "buttresses",
+      "title": "Buttresses",
+      "position": [
+        -3.78,
+        4.35,
+        14.1
+      ],
+      "note": "Both sources brace a wall from the side. NMAC asks for lateral support at least every 24 feet (about 7.3 m). E.080 says vertical braces are cross walls or buttresses. The twelve buttresses here are an illustrative way to give that bracing. The engineer designs the real ones.",
+      "sources": [
+        {
+          "source": "nmac-14-7-4",
+          "section": "14.7.4.12, part E"
+        },
+        {
+          "source": "peru-e080",
+          "section": "Article 7, part 7.5"
+        }
+      ]
+    },
+    {
+      "id": "plinth",
+      "title": "Stone plinth",
+      "position": [
+        -12.3,
+        1.9,
+        7.1
+      ],
+      "note": "The base keeps the earth wall out of ground damp. NMAC asks for a stem wall at least 6 inches (about 15 cm) above the outside ground. E.080 asks for a plinth at least 0.30 m above the ground.",
+      "sources": [
+        {
+          "source": "nmac-14-7-4",
+          "section": "14.7.4.13, part A"
+        },
+        {
+          "source": "peru-e080",
+          "section": "Article 7, part 7.2"
+        }
+      ]
+    },
+    {
+      "id": "bond-beam",
+      "title": "Bond beam",
+      "position": [
+        -13.62,
+        6.83,
+        3.65
+      ],
+      "note": "A continuous beam along the top of the wall ties it together and carries the roof fixings. NMAC asks for a bond beam continuous round the whole building, in wood or concrete. E.080 asks for a ring beam on top of every wall.",
+      "sources": [
+        {
+          "source": "nmac-14-7-4",
+          "section": "14.7.4.17, part A"
+        },
+        {
+          "source": "peru-e080",
+          "section": "Article 6, part 6.7"
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "title": "Light roof",
+      "position": [
+        0,
+        11.05,
+        0
+      ],
+      "note": "E.080 asks for light roofs that spread their load over as many walls as possible. The roof must not push the walls outwards, so a tie at the wall top, here the ring beam, holds it.",
+      "sources": [
+        {
+          "source": "peru-e080",
+          "section": "Article 7, part 7.4"
+        }
+      ]
+    },
+    {
+      "id": "wall-height",
+      "title": "Wall height",
+      "position": [
+        -13.25,
+        5.95,
+        -4.82
+      ],
+      "note": "The walls in this model are 5 m high. NMAC's Table 1 lists a maximum of 144 inches (about 3.7 m) for the walls it covers. This model is an illustration and is not a design.",
+      "check": "The Table 1 values were reconstructed from a paraphrase. Confirm them in the official text.",
+      "sources": [
+        {
+          "source": "nmac-14-7-4",
+          "section": "14.7.4.8, part B and Table 1"
+        }
+      ]
+    },
+    {
+      "id": "tiered-seating",
+      "title": "Tiered seating",
+      "kind": "design",
+      "position": [
+        -2.74,
+        1.5,
+        -7.52
+      ],
+      "note": "Seats stand on three sides of the floor and face the middle, so guests look at each other as well as at the stage. Every row is higher than the one in front. Wide steps in the aisles reach every row, and stairs behind the top row lead up from the walkway. The fourth side is the stage."
+    },
+    {
+      "id": "ceiling",
+      "title": "Timber slat ceiling",
+      "kind": "design",
+      "position": [
+        4,
+        7.95,
+        4
+      ],
+      "note": "A ceiling of oiled timber slats sits under the roof, with a dark backing behind the gaps. From a seat you see the ceiling and not the roof frame. This is a design choice for the illustration."
+    },
+    {
+      "id": "lighting",
+      "title": "Warm lighting",
+      "kind": "design",
+      "position": [
+        3,
+        7.55,
+        0
+      ],
+      "note": "A ring of light round the top of the wall, a glowing ring in the middle of the ceiling and brass pendants give the room a warm light in the evening. Light strips mark the edges of the aisle steps."
+    },
+    {
+      "id": "stage-wall",
+      "title": "Stage and feature wall",
+      "kind": "design",
+      "position": [
+        13.2,
+        2.6,
+        0
+      ],
+      "note": "The wall behind the stage is bare rammed earth, so the lift lines show indoors. The other interior walls are shown in smooth clay plaster, with a band of timber slats at head height. The floor is honed stone with a brass ring."
+    },
+    {
+      "id": "stage-steps",
+      "title": "Stage steps and ramp",
+      "kind": "design",
+      "position": [
+        1.0,
+        0.9,
+        0
+      ],
+      "note": "Steps are part of the stage along both of its side edges, so someone in the audience can walk straight up. A low, gentle ramp runs across the middle of the front of the stage for wheelchairs and equipment. There is no handrail, so nothing gets in the way of the view."
+    },
+    {
+      "id": "toilets",
+      "title": "Toilets",
+      "kind": "design",
+      "position": [
+        16.9,
+        5.0,
+        0
+      ],
+      "note": "A toilet block stands on the raised ring on the side of the hall away from the entrance, built against the outside of the wall. It has three doors: women, men, and a larger room for people who need extra space."
+    }
+  ],
+  "cutaway": {
+    "title": "Section through a wall, with its layers",
+    "layers": [
+      {
+        "id": "footing",
+        "title": "Footing",
+        "note": "NMAC asks for a concrete footing at least 10 inches (about 25 cm) thick, with at least three continuous #4 rods, in concrete of at least 2500 psi (about 17 MPa). E.080 asks for a foundation at least 0.60 m deep and 0.60 m wide.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.13, part A"
+          },
+          {
+            "source": "peru-e080",
+            "section": "Article 7, part 7.1"
+          }
+        ]
+      },
+      {
+        "id": "stem-wall",
+        "title": "Stem wall and keyway",
+        "note": "The stem wall is at least as wide as the wall and at least 6 inches (about 15 cm) above the ground. NMAC puts a keyway in its top, at least 2 inches (about 5 cm) deep and 6 inches (about 15 cm) wide, and the first lift is rammed into it.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.13, parts A and C"
+          }
+        ]
+      },
+      {
+        "id": "lifts",
+        "title": "Rammed earth lifts",
+        "note": "The wall is built up in lifts. NMAC allows lifts no deeper than 8 inches (about 20 cm). E.080 builds tapial units from layers up to 0.15 m high. The model uses 0.15 m.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.14, part G"
+          },
+          {
+            "source": "peru-e080",
+            "section": "Article 14"
+          }
+        ]
+      },
+      {
+        "id": "bond-beam",
+        "title": "Bond beam",
+        "note": "NMAC gives the bond beam a nominal depth of 6 inches (about 15 cm). A concrete beam in a wall 18 to under 24 inches thick has at least two continuous #4 rods and at least 2 inches (about 5 cm) of cover. The model shows a timber beam, which NMAC also allows if the building official approves it.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.17, parts A to C"
+          }
+        ]
+      },
+      {
+        "id": "outer-face",
+        "title": "Outer face",
+        "note": "NMAC says fully stabilized walls may be left unprotected, and that unstabilized walls need a weather barrier and an approved finish. This showcase shows bare earth, so it assumes a stabilized wall.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.12, part A, item 5"
+          },
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.19, part A"
+          }
+        ]
+      }
+    ]
+  },
+  "build_sequence": {
+    "title": "How the hall is built",
+    "duration_s": 40,
+    "stages": [
+      {
+        "id": "foundation",
+        "title": "Footing, raised ring and plinth",
+        "from": 0,
+        "to": 0.12,
+        "note": "The wall starts on a ring of footing and a stone plinth. NMAC asks for a concrete footing at least 10 inches (about 25 cm) thick with at least three continuous #4 rods. E.080 asks for a foundation at least 0.60 m deep and a plinth at least 0.30 m above the ground.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.13, part A"
+          },
+          {
+            "source": "peru-e080",
+            "section": "Article 7, parts 7.1 and 7.2"
+          }
+        ]
+      },
+      {
+        "id": "forms",
+        "title": "Curved forms and keyway",
+        "from": 0.12,
+        "to": 0.2,
+        "note": "Curved forms stand on the plinth. They must hold the earth while it is rammed and be plumbed and braced. E.080 says circular moulds can be used for tapial. A keyway in the top of the stem wall locks the first lift in place.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.14, part F"
+          },
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.13, part C"
+          },
+          {
+            "source": "peru-e080",
+            "section": "Article 7, part 7.3"
+          }
+        ]
+      },
+      {
+        "id": "lifts",
+        "title": "Ramming the wall in lifts",
+        "from": 0.2,
+        "to": 0.6,
+        "note": "The wall rises lift by lift as the forms move round the circle. NMAC allows lifts no deeper than 8 inches (about 20 cm). E.080 builds units from layers up to 0.15 m high. The model uses 0.15 m.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.14, part G"
+          },
+          {
+            "source": "peru-e080",
+            "section": "Article 14"
+          }
+        ]
+      },
+      {
+        "id": "openings",
+        "title": "Openings and lintels",
+        "from": 0.6,
+        "to": 0.67,
+        "note": "Every opening needs a lintel or an arch. NMAC asks a lintel to bear at least 2 inches (about 5 cm) into the wall. The glazing and the entrance doors are fixed in the openings.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.18, parts A and B"
+          },
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.16, part E"
+          }
+        ]
+      },
+      {
+        "id": "bond-beam",
+        "title": "Bond beam ring",
+        "from": 0.67,
+        "to": 0.72,
+        "note": "A continuous beam ties the top of the wall into a ring. NMAC asks for it to run round the whole building. E.080 asks for a ring beam on every wall.",
+        "sources": [
+          {
+            "source": "nmac-14-7-4",
+            "section": "14.7.4.17, part A"
+          },
+          {
+            "source": "peru-e080",
+            "section": "Article 6, part 6.7"
+          }
+        ]
+      },
+      {
+        "id": "roof-frame",
+        "title": "Roof frame",
+        "from": 0.72,
+        "to": 0.81,
+        "note": "E.080 asks for a light roof frame that spreads its load over the walls. Radial timber rafters rest on the ring beam and meet at a ring at the top.",
+        "sources": [
+          {
+            "source": "peru-e080",
+            "section": "Article 7, part 7.4"
+          }
+        ]
+      },
+      {
+        "id": "roof-cover",
+        "title": "Roof cover with deep eaves",
+        "from": 0.81,
+        "to": 0.85,
+        "note": "Roof sheets go on with deep eaves that keep rain off the wall.",
+        "sources": [
+          {
+            "source": "peru-e080",
+            "section": "Article 6, part 6.9, item c"
+          }
+        ]
+      },
+      {
+        "id": "approach",
+        "title": "Stairs, ramp and red carpet",
+        "kind": "design",
+        "from": 0.85,
+        "to": 0.9,
+        "note": "Wide stairs and a long gentle ramp are built up to the raised ring, and a red carpet is laid from the foot of both to the entrance doors. Guests walk in at the level of the top row of seats, so nobody has to climb once they are inside."
+      },
+      {
+        "id": "interior",
+        "title": "Seating, ceiling and finishes",
+        "kind": "design",
+        "from": 0.9,
+        "to": 1.0,
+        "note": "The tiered seating, the stage, the timber slat ceiling and the interior finishes are added last. The ceiling hides the roof frame from the seats. These are illustrative design choices."
+      }
+    ]
+  },
+  "tour": {
+    "title": "Film of the finished hall",
+    "duration_s": 69,
+    "shots": [
+      {
+        "id": "round",
+        "title": "The finished hall from outside, all the way round",
+        "kind": "design",
+        "seconds": 18,
+        "hour": 14,
+        "ease": "linear",
+        "note": "The finished hall seen from outside, all the way round: the round rammed earth wall with its roof, the raised ring of stone, the stairs and the ramp with the red carpet at the entrance, the stage side, and the toilet block on the side away from the entrance.",
+        "keyframes": [
+          {
+            "pos": [
+              -38.0,
+              11.0,
+              0.0
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -26.87,
+              10.6,
+              -26.87
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -0.0,
+              11.0,
+              -38.0
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              26.87,
+              10.6,
+              -26.87
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              38.0,
+              11.0,
+              -0.0
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              26.87,
+              10.6,
+              26.87
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              0.0,
+              11.0,
+              38.0
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -26.87,
+              10.6,
+              26.87
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -38.0,
+              11.0,
+              0.0
+            ],
+            "target": [
+              0,
+              3.5,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "id": "walkin",
+        "title": "Up the red carpet and through the door",
+        "kind": "design",
+        "seconds": 12,
+        "hour": 14,
+        "ease": "smooth",
+        "note": "The camera walks up the stairs on the red carpet at chest height and through the doors, and arrives at the top of the seating, so nobody has to climb once they are inside.",
+        "keyframes": [
+          {
+            "pos": [
+              -32,
+              1.5,
+              0
+            ],
+            "target": [
+              -20,
+              2.0,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -24,
+              1.5,
+              0
+            ],
+            "target": [
+              -14,
+              2.9,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -20.5,
+              1.5,
+              0
+            ],
+            "target": [
+              -12,
+              3.1,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -17.5,
+              3.05,
+              0
+            ],
+            "target": [
+              -8,
+              3.1,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -13.5,
+              3.1,
+              0
+            ],
+            "target": [
+              -4,
+              3.0,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -10.2,
+              3.1,
+              0
+            ],
+            "target": [
+              6,
+              2.2,
+              -6
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seating",
+        "title": "The seating, on three sides",
+        "kind": "design",
+        "seconds": 10,
+        "hour": 14,
+        "ease": "smooth",
+        "note": "Down the middle aisle, with the tiered seating on both sides. Every row is higher than the one in front, so everyone can see the stage.",
+        "keyframes": [
+          {
+            "pos": [
+              -10.2,
+              3.1,
+              0
+            ],
+            "target": [
+              6,
+              2.2,
+              -6
+            ]
+          },
+          {
+            "pos": [
+              -9,
+              2.9,
+              0
+            ],
+            "target": [
+              -2,
+              1.6,
+              -9
+            ]
+          },
+          {
+            "pos": [
+              -7.8,
+              2.4,
+              0
+            ],
+            "target": [
+              -2,
+              1.6,
+              9
+            ]
+          },
+          {
+            "pos": [
+              -6.2,
+              1.7,
+              0
+            ],
+            "target": [
+              -2,
+              1.6,
+              -8
+            ]
+          },
+          {
+            "pos": [
+              -3.5,
+              1.4,
+              0
+            ],
+            "target": [
+              8,
+              1.2,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stage",
+        "title": "The stage, with its steps and ramp",
+        "kind": "design",
+        "seconds": 8,
+        "hour": 14,
+        "ease": "smooth",
+        "note": "The stage, with steps along its sides and a gentle ramp across the middle of its front. The camera rolls up the ramp onto the stage, in front of the bare rammed earth wall.",
+        "keyframes": [
+          {
+            "pos": [
+              -3.5,
+              1.4,
+              0
+            ],
+            "target": [
+              9,
+              1.4,
+              0
+            ]
+          },
+          {
+            "pos": [
+              -0.5,
+              1.5,
+              0
+            ],
+            "target": [
+              11,
+              2.0,
+              -2
+            ]
+          },
+          {
+            "pos": [
+              2.2,
+              1.95,
+              0
+            ],
+            "target": [
+              11,
+              2.2,
+              2
+            ]
+          },
+          {
+            "pos": [
+              5.5,
+              2.0,
+              0
+            ],
+            "target": [
+              10,
+              2.4,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fromstage",
+        "title": "From the stage",
+        "kind": "design",
+        "seconds": 6,
+        "hour": 14,
+        "ease": "smooth",
+        "note": "The view from the stage: all the rows face the speaker, and the doors are straight ahead.",
+        "keyframes": [
+          {
+            "pos": [
+              5.5,
+              2.0,
+              0
+            ],
+            "target": [
+              -9,
+              2.4,
+              -6
+            ]
+          },
+          {
+            "pos": [
+              5.5,
+              2.0,
+              0
+            ],
+            "target": [
+              -9,
+              2.5,
+              0
+            ]
+          },
+          {
+            "pos": [
+              5.5,
+              2.0,
+              0
+            ],
+            "target": [
+              -9,
+              2.4,
+              6
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ceiling",
+        "title": "The slat ceiling and the roof above",
+        "kind": "design",
+        "seconds": 7,
+        "hour": 19.3,
+        "ease": "smooth",
+        "note": "Looking up: a timber slat ceiling and warm lights hide the roof frame from the seats.",
+        "keyframes": [
+          {
+            "pos": [
+              0,
+              1.8,
+              5
+            ],
+            "target": [
+              0,
+              8.3,
+              -1
+            ]
+          },
+          {
+            "pos": [
+              0,
+              1.8,
+              5
+            ],
+            "target": [
+              5,
+              8.0,
+              3
+            ]
+          },
+          {
+            "pos": [
+              0,
+              1.8,
+              5
+            ],
+            "target": [
+              -5,
+              8.0,
+              3
+            ]
+          },
+          {
+            "pos": [
+              0,
+              1.8,
+              5
+            ],
+            "target": [
+              0,
+              9.2,
+              -2
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wide",
+        "title": "The whole inside of the hall",
+        "kind": "design",
+        "seconds": 8,
+        "hour": 19.3,
+        "ease": "smooth",
+        "note": "The whole inside of the hall in one view: the seating all round, the stage and its wall, the doors, and the slat ceiling above.",
+        "keyframes": [
+          {
+            "pos": [
+              11.5,
+              4.6,
+              0
+            ],
+            "target": [
+              -8,
+              2.4,
+              0
+            ]
+          },
+          {
+            "pos": [
+              11.8,
+              4.8,
+              -3.5
+            ],
+            "target": [
+              -8,
+              2.4,
+              1
+            ]
+          },
+          {
+            "pos": [
+              11.8,
+              4.8,
+              3.5
+            ],
+            "target": [
+              -8,
+              2.4,
+              -1
+            ]
+          },
+          {
+            "pos": [
+              11.2,
+              4.4,
+              0
+            ],
+            "target": [
+              -8,
+              2.6,
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

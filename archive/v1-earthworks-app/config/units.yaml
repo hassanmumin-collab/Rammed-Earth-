@@ -1,0 +1,24 @@
+config_version: 0.1.0
+description: "Local unit volumes actually used on site."
+values:
+  bucket.volume:
+    value: null
+    unit: "L"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Measure the site bucket"
+  wheelbarrow.volume:
+    value: null
+    unit: "L"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Measure the site wheelbarrow"
+  cement_bag.mass:
+    value: null
+    unit: "kg"
+    source: null
+    reviewed_by: null
+    reviewed_on: null
+    todo: "Confirm local bag size"

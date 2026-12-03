@@ -1,0 +1,42 @@
+pictures:
+  - id: placing-and-ramming-lifts-1
+    caption: "Placing loose mix into the formwork"
+    type: photo
+    status: needed
+  - id: placing-and-ramming-lifts-2
+    caption: "Manual ramming of earth inside metal formwork (Sinai, Egypt)"
+    type: photo
+    status: published
+    file: "ramming-earth.jpg"
+    alt: "A worker ramming loose earth inside metal formwork with a long rammer"
+    credit: "Moshirah (author assumed by Wikimedia Commons), photographed 25 March 2008, Sinai, Egypt"
+    licence: "CC BY-SA 3.0"
+    source_url: "https://commons.wikimedia.org/wiki/File:Ramming_Earth.JPG"
+    credibility: "Published on Wikimedia Commons with the licence recorded. The author is only assumed on the Commons page, so provenance is weaker. The content (manual ramming of earth inside metal formwork) was checked by looking at the photo."
+  - id: placing-and-ramming-lifts-3
+    caption: "Lift lines on a finished wall"
+    type: photo
+    status: published
+    file: "wall-surface-dunn.jpg"
+    alt: "Close view of a rammed earth wall surface with horizontal lines from the formwork, finer layers from the compacted earth, and a few damaged patches"
+    credit: "Andrew Dunn (photograph, 17 September 2005)"
+    licence: "CC BY-SA 2.0"
+    source_url: "https://commons.wikimedia.org/wiki/File:Rammed_earth_wall_surface.jpg"
+    credibility: "Named photographer. Published on Wikimedia Commons with the licence recorded. The Commons description matches what is visible: formwork lines, compacted layers and some damaged patches."
+videos:
+  - id: placing-and-ramming-lifts-v1
+    caption: "Mixing and ramming tips from a workshop"
+    youtube_id: GPWPmicFQzg
+    title: "RAMMED EARTH 101 - Expert TIPS on MIXING and RAMMING for BEGINNERS - Rammed Earth Workshop (Part 3)"
+    channel: "The Tie Life Homestead"
+    channel_url: https://www.youtube.com/@thetielife
+    language: en
+    credibility: "Example video by The Tie Life Homestead on YouTube. Channel identity comes from YouTube's own embed lookup (2026-12-02), which also confirmed the owner allows embedding. The channel's description and credentials, and the accuracy of the method shown, were NOT checked, and the method was not compared with the sources cited on this page. Chosen because the title matches this step. The channel is a homestead builder, not an institution."
+  - id: placing-and-ramming-lifts-v2
+    caption: "The first tapial wall at Pachacamac, Peru"
+    youtube_id: ZIltA4VyxTg
+    title: "Tapial primer muro Pachacamac - Perú"
+    channel: "Mauricio Talavera"
+    channel_url: https://www.youtube.com/@casa_elprado
+    language: es
+    credibility: "Example video by Mauricio Talavera on YouTube. Channel identity comes from YouTube's own embed lookup (2026-12-02), which also confirmed the owner allows embedding. The channel's description and credentials, and the accuracy of the method shown, were NOT checked, and the method was not compared with the sources cited on this page. Chosen because Peru is the country of the E.080 norm cited on this page. Spoken language is Spanish."

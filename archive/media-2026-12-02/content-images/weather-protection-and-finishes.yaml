@@ -1,0 +1,15 @@
+pictures:
+  - id: weather-protection-and-finishes-1
+    caption: "Temporary cover over a wall"
+    type: photo
+    status: needed
+  - id: weather-protection-and-finishes-2
+    caption: "Close-up of a rammed earth wall surface"
+    type: photo
+    status: published
+    file: "surface-closeup.jpg"
+    alt: "Close-up of a rammed earth surface showing horizontal layers and one vertical joint"
+    credit: "Moshirah (own work), photographed 7 February 2009"
+    licence: "CC BY 3.0"
+    source_url: "https://commons.wikimedia.org/wiki/File:Rammed_Earth_Surface.JPG"
+    credibility: "Published on Wikimedia Commons with the licence recorded as own work. The content was checked by looking at the photo: layered earth surface with a vertical joint."

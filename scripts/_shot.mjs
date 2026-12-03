@@ -1,0 +1,15 @@
+import { chromium } from "@playwright/test";
+const [out, view = "aerial", hour] = process.argv.slice(2);
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+await page.goto("http://localhost:4321/studio/meeting-hall/");
+await page.waitForSelector('[data-testid="viewer"][data-ready="true"]', { timeout: 90000 });
+await page.waitForTimeout(2500);
+await page.evaluate((v) => window.__viewer.setView(v), view);
+if (hour) await page.evaluate((h) => window.__viewer.setHour(parseFloat(h)), hour);
+await page.waitForTimeout(4200);
+await page.locator('[data-testid="viewer"] canvas').screenshot({ path: out });
+console.log("errors:", JSON.stringify(errors.slice(0, 5)));
+await browser.close();

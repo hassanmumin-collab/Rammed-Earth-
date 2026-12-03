@@ -1,0 +1,29 @@
+---
+import Base from "../layouts/Base.astro";
+const links = [
+  { href: "/guidelines/", title: "Guidelines", text: "A step-by-step guide to building a rammed earth wall." },
+  { href: "/studio/", title: "3D Studio", text: "Explore a meeting hall, a hotel and a perimeter wall in 3D." },
+  { href: "/why-rammed-earth/", title: "Why Rammed Earth", text: "Sourced benefits and limitations." },
+];
+---
+<Base title="EarthWorks Studio">
+  <section class="strata">
+    <div class="mx-auto max-w-6xl px-6 py-24 sm:py-36">
+      <h1 class="max-w-3xl rounded bg-sand/95 p-6 text-4xl font-semibold leading-tight sm:text-5xl">
+        Rammed earth for the Horn of Africa: a build guide and a 3D concept studio.
+      </h1>
+    </div>
+  </section>
+  <section class="mx-auto max-w-6xl px-6 py-16">
+    <ul class="grid gap-6 md:grid-cols-3">
+      {links.map((l) => (
+        <li>
+          <a href={l.href} class="block h-full rounded border-2 border-charcoal p-6 transition hover:bg-sand-dark">
+            <h2 class="mb-2 text-2xl font-semibold text-terracotta">{l.title}</h2>
+            <p>{l.text}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>

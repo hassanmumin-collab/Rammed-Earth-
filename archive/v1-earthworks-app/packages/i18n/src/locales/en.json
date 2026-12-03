@@ -1,0 +1,11 @@
+{
+  "app": { "name": "EarthWorks", "tagline": "Rammed earth hotel builder" },
+  "auth": { "title": "Sign in", "email": "Email", "password": "Password", "submit": "Sign in", "signOut": "Sign out", "error": "Could not sign in. Check your details.", "noProfile": "Your account has no role yet. Ask the Admin." },
+  "nav": { "projects": "Projects", "approvals": "Approvals", "admin": "Admin", "foreman": "Today's tasks", "home": "Home" },
+  "role": { "owner": "Owner", "architect": "Architect", "engineer": "Engineer", "site_manager": "Site Manager", "foreman": "Foreman", "admin": "Admin" },
+  "status": { "online": "Online", "offline": "Offline", "syncPending": "Waiting to sync", "synced": "Synced" },
+  "common": { "language": "Language", "loading": "Loading", "noAccess": "You cannot open this page.", "comingSoon": "Coming in a later milestone." },
+  "config": { "missing": "Missing config value: {{key}}", "missingTitle": "Config values still missing" },
+  "watermark": "CONCEPT ONLY. NOT FOR CONSTRUCTION UNTIL APPROVED BY A LICENSED ENGINEER.",
+  "setup": { "noSupabase": "Supabase is not configured. Copy .env.example to .env and set the values." }
+}

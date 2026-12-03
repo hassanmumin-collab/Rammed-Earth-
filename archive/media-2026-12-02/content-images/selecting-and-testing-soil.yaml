@@ -1,0 +1,13 @@
+pictures:
+  - id: selecting-and-testing-soil-1
+    caption: "Taking a soil sample from the site"
+    type: photo
+    status: needed
+  - id: selecting-and-testing-soil-2
+    caption: "A simple field test on a soil sample"
+    type: photo
+    status: needed
+  - id: selecting-and-testing-soil-3
+    caption: "Laboratory test report for the soil"
+    type: illustration
+    status: needed

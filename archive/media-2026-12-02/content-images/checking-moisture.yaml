@@ -1,0 +1,9 @@
+pictures:
+  - id: checking-moisture-1
+    caption: "Checking a handful of mix for moisture"
+    type: photo
+    status: needed
+  - id: checking-moisture-2
+    caption: "A mix that is too dry and one that is too wet, side by side"
+    type: photo
+    status: needed

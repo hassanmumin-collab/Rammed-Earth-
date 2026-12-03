@@ -1,0 +1,9 @@
+pictures:
+  - id: corners-and-wall-junctions-1
+    caption: "A corner under construction"
+    type: photo
+    status: needed
+  - id: corners-and-wall-junctions-2
+    caption: "A wall junction"
+    type: photo
+    status: needed

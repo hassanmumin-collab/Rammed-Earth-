@@ -1,0 +1,25 @@
+{
+  "material_id": "rammed_earth_exterior",
+  "status": "illustrative",
+  "status_note": "Illustrative earth palette for the showcase. It is not matched to any real soil. Once soil from the actual site is available, photograph rammed test blocks in daylight next to a colour reference card, update this file and the textures to match, and record the photo source in photo_source below.",
+  "photo_source": null,
+  "lift_height_m": 0.15,
+  "lift_height_note": "Illustrative. Within the E.080 limit of 0.15 m for a tapial layer and the NMAC limit of 8 inches (about 0.20 m) for a lift.",
+  "tile_size_m": 1.2,
+  "tile_note": "One texture tile covers 1.2 m by 1.2 m, so bands and formwork joint lines repeat at realistic spacing. E.080 allows a tapial unit up to 1.50 m long.",
+  "band_colours": ["#c9a26b", "#bf9760", "#d0ab78", "#b88b58", "#c59d6c", "#bb9162", "#cca673", "#b4895d"],
+  "band_lightness_jitter": 0.07,
+  "speckle_density": 0.012,
+  "stones_per_tile": 70,
+  "building_shades": {
+    "meeting_hall": { "multiply": "#ffffff", "note": "Base shade." },
+    "hotel": { "multiply": "#f6efe6", "note": "Slightly lighter. Used in a later milestone." },
+    "perimeter_wall": { "multiply": "#efe3d2", "note": "Slightly deeper. Used in a later milestone." }
+  },
+  "ageing": {
+    "base_darkening": 0.2,
+    "base_height_m": 0.9,
+    "below_eaves_darkening": 0.1,
+    "below_eaves_height_m": 0.8
+  }
+}

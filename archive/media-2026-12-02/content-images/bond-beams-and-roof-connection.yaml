@@ -1,0 +1,9 @@
+pictures:
+  - id: bond-beams-and-roof-connection-1
+    caption: "Bond beam formwork and reinforcement"
+    type: photo
+    status: needed
+  - id: bond-beams-and-roof-connection-2
+    caption: "Roof connection detail"
+    type: illustration
+    status: needed

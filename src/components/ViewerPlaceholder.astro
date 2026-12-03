@@ -1,0 +1,7 @@
+---
+interface Props { name: string }
+const { name } = Astro.props;
+---
+<div class="strata flex aspect-video w-full items-center justify-center rounded" role="img" aria-label={`Placeholder for the ${name} 3D view`}>
+  <p class="rounded bg-sand px-4 py-2 font-semibold" data-testid="viewer-placeholder">3D view of the {name} is in preparation</p>
+</div>

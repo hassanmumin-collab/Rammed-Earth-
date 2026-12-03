@@ -1,0 +1,11 @@
+{
+  "app": { "name": "EarthWorks", "tagline": "Dhisidda hoteello dhoobo la dhulka" },
+  "auth": { "title": "Gal", "email": "Iimaylka", "password": "Erayga sirta ah", "submit": "Gal", "signOut": "Ka bax", "error": "Ma gali kartid. Hubi xogtaada.", "noProfile": "Akoonkaagu weli door ma laha. La xiriir Maamulaha." },
+  "nav": { "projects": "Mashaariicda", "approvals": "Ansixinta", "admin": "Maamul", "foreman": "Shaqooyinka maanta", "home": "Bogga hore" },
+  "role": { "owner": "Mulkiile", "architect": "Naqshadeeye", "engineer": "Injineer", "site_manager": "Maareeyaha goobta", "foreman": "Sarkaalka shaqada", "admin": "Maamule" },
+  "status": { "online": "Khadka ku jira", "offline": "Khadka ma joogo", "syncPending": "Sugaya in la dirsado", "synced": "La dirsaday" },
+  "common": { "language": "Luuqad", "loading": "Waa soo socdaa", "noAccess": "Bogan ma furi kartid.", "comingSoon": "Waxay imaanaysaa wax yar ka dib." },
+  "config": { "missing": "Qiimaha habaynta ma jiro: {{key}}", "missingTitle": "Qiimayaal habayn ah oo weli maqan" },
+  "watermark": "QAABKA fikradda KALIYA. MA AHA DHISID ILAA INJINEER LEEYAHAY ALLIFAAQ UU ANSIXIYO.",
+  "setup": { "noSupabase": "Supabase lama habeynin. Koobiyee .env.example una beddel .env oo geli qiimayaasha." }
+}

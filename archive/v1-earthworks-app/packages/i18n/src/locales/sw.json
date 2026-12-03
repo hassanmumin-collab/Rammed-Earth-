@@ -1,0 +1,11 @@
+{
+  "app": { "name": "EarthWorks", "tagline": "Ujenzi wa hoteli za udongo uliobanwa" },
+  "auth": { "title": "Ingia", "email": "Barua pepe", "password": "Nenosiri", "submit": "Ingia", "signOut": "Toka", "error": "Imeshindwa kuingia. Angalia taarifa zako.", "noProfile": "Akaunti yako haina jukumu bado. Mwambie Msimamizi." },
+  "nav": { "projects": "Miradi", "approvals": "Idhini", "admin": "Msimamizi", "foreman": "Kazi za leo", "home": "Mwanzo" },
+  "role": { "owner": "Mmiliki", "architect": "Mbunifu", "engineer": "Mhandisi", "site_manager": "Meneja wa eneo", "foreman": "Msimamizi wa kazi", "admin": "Msimamizi" },
+  "status": { "online": "Mtandaoni", "offline": "Nje ya mtandao", "syncPending": "Inasubiri kutumwa", "synced": "Imetumwa" },
+  "common": { "language": "Lugha", "loading": "Inapakia", "noAccess": "Huwezi kufungua ukurasa huu.", "comingSoon": "Inakuja baadaye." },
+  "config": { "missing": "Thamani ya usanidi haipo: {{key}}", "missingTitle": "Thamani za usanidi bado hazipo" },
+  "watermark": "MCHORO WA DHANA TU. SIO KWA UJENZI HADI MHANDISI MWENYE LESENI AIDHINISHE.",
+  "setup": { "noSupabase": "Supabase haijasanidiwa. Nakili .env.example kuwa .env na weka thamani." }
+}

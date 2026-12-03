@@ -1,0 +1,32 @@
+pictures:
+  - id: what-rammed-earth-is-1
+    caption: "A rammed earth wall surface showing formwork lines and compacted layers"
+    type: photo
+    status: published
+    file: "wall-surface-dunn.jpg"
+    alt: "Close view of a rammed earth wall surface with horizontal lines from the formwork, finer layers from the compacted earth, and a few damaged patches"
+    credit: "Andrew Dunn (photograph, 17 September 2005)"
+    licence: "CC BY-SA 2.0"
+    source_url: "https://commons.wikimedia.org/wiki/File:Rammed_earth_wall_surface.jpg"
+    credibility: "Named photographer. Published on Wikimedia Commons with the licence recorded. The Commons description matches what is visible: formwork lines, compacted layers and some damaged patches."
+  - id: what-rammed-earth-is-2
+    caption: "A cut section through a wall"
+    type: illustration
+    status: needed
+videos:
+  - id: what-rammed-earth-is-v1
+    caption: "How a rammed earth wall is built, start to finish"
+    youtube_id: knkqnf5rqcw
+    title: "Construction of Rammed Earth Walls"
+    channel: "Rammed Earth Enterprises"
+    channel_url: https://www.youtube.com/@rammedearthenterprises7942
+    language: en
+    credibility: "Example video by Rammed Earth Enterprises on YouTube. Channel identity comes from YouTube's own embed lookup (2026-12-02), which also confirmed the owner allows embedding. The channel's description and credentials, and the accuracy of the method shown, were NOT checked, and the method was not compared with the sources cited on this page. Chosen because the title matches this step and the channel name suggests a rammed earth builder."
+  - id: what-rammed-earth-is-v2
+    caption: "A rammed earth wall built in Ghana"
+    youtube_id: fYeaDIDesug
+    title: "Building a rammed earth wall in Ghana"
+    channel: "Hive Earth Studio"
+    channel_url: https://www.youtube.com/@hiveearthstudio6925
+    language: en
+    credibility: "Example video by Hive Earth Studio on YouTube. Channel identity comes from YouTube's own embed lookup (2026-12-02), which also confirmed the owner allows embedding. The channel's description and credentials, and the accuracy of the method shown, were NOT checked, and the method was not compared with the sources cited on this page. Chosen because it shows rammed earth in an African setting."

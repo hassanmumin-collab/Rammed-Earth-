@@ -1,0 +1,19 @@
+pictures:
+  - id: openings-lintels-and-fixings-1
+    caption: "Formwork around an opening"
+    type: photo
+    status: needed
+  - id: openings-lintels-and-fixings-2
+    caption: "Rammed earth panels with window openings and a concrete beam over them, under construction"
+    type: photo
+    status: published
+    file: "under-construction-sinai.jpg"
+    alt: "Rammed earth wall panels with window openings and a concrete beam along the top, at a building site"
+    credit: "Moshirah (author assumed by Wikimedia Commons), photographed 2 March 2008, Center of Building Crafts, South Sinai, Egypt"
+    licence: "CC BY-SA 3.0"
+    source_url: "https://commons.wikimedia.org/wiki/File:Rammed_Earth_Under_Construction.JPG"
+    credibility: "Published on Wikimedia Commons with the licence recorded. The author is only assumed on the Commons page, so provenance is weaker. The content was checked by looking at the photo: rammed earth panels, openings, and a concrete beam over them."
+  - id: openings-lintels-and-fixings-3
+    caption: "A fixing or nailer set in the wall"
+    type: photo
+    status: needed

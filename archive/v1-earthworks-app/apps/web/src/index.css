@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* shadcn theme variables, mapped to the EarthWorks palette (spec section 9): sand, charcoal, terracotta, ochre. */
+  :root {
+    --background: 37 53% 91%;
+    --foreground: 20 9% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 9% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 9% 15%;
+    --primary: 15 59% 44%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 37 62% 48%;
+    --secondary-foreground: 20 9% 10%;
+    --muted: 37 30% 85%;
+    --muted-foreground: 20 9% 30%;
+    --accent: 37 62% 48%;
+    --accent-foreground: 20 9% 10%;
+    --destructive: 0 70% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 20 9% 15%;
+    --input: 20 9% 15%;
+    --ring: 20 9% 15%;
+    --radius: 0.5rem;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+}

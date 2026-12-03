@@ -1,0 +1,9 @@
+pictures:
+  - id: testing-and-quality-checks-1
+    caption: "A test sample being cast"
+    type: photo
+    status: needed
+  - id: testing-and-quality-checks-2
+    caption: "A quality checklist on site"
+    type: photo
+    status: needed

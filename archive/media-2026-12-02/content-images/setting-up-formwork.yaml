@@ -1,0 +1,18 @@
+pictures:
+  - id: setting-up-formwork-1
+    caption: "Formwork set up and braced"
+    type: photo
+    status: needed
+  - id: setting-up-formwork-2
+    caption: "Checking that the formwork is plumb"
+    type: photo
+    status: needed
+videos:
+  - id: setting-up-formwork-v1
+    caption: "Rammed earth formwork"
+    youtube_id: 3U_iaaeDQgI
+    title: "Master Your Skills Part 2: RAMMED EARTH FORMWORK"
+    channel: "The Tie Life Homestead"
+    channel_url: https://www.youtube.com/@thetielife
+    language: en
+    credibility: "Example video by The Tie Life Homestead on YouTube. Channel identity comes from YouTube's own embed lookup (2026-12-02), which also confirmed the owner allows embedding. The channel's description and credentials, and the accuracy of the method shown, were NOT checked, and the method was not compared with the sources cited on this page. Chosen because the title matches this step. The channel is a homestead builder, not an institution."

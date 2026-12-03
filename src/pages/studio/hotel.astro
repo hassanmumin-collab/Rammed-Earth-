@@ -1,0 +1,14 @@
+---
+import Base from "../../layouts/Base.astro";
+import ConceptLabel from "../../components/ConceptLabel.astro";
+import ViewerPlaceholder from "../../components/ViewerPlaceholder.astro";
+---
+<Base title="Hotel">
+  <div class="mx-auto max-w-5xl px-6 py-16">
+    <p class="mb-2 text-sm"><a href="/studio/" class="underline">3D Studio</a></p>
+    <h1 class="mb-4 text-4xl font-semibold">Hotel</h1>
+    <p class="mb-6 max-w-2xl">A single-storey hotel arranged around a central courtyard.</p>
+    <div class="mb-6"><ConceptLabel /></div>
+    <ViewerPlaceholder name="hotel" />
+  </div>
+</Base>
