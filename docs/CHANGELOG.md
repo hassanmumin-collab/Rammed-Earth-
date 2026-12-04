@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 ## M0 Site shell (2026-12-02), SPEC v3.2
 - Earlier v1.0 app code and documents moved to /archive (not built, not tested).
@@ -118,3 +118,15 @@
 - Stairs now have railings: timber handrails on the open side of both flights and across the landing, with posts and balusters that follow the slope.
 - Blinking floor: floors and overlays now use polygon offsets and the near plane is changed between walking and flying, so coplanar surfaces stop fighting. Measured with a half-millimetre camera move along the stair walk: under half a per cent of pixels change.
 - Meeting hall: the pre-rendered video, its captions, its transcript and the render script were deleted, and so was the "Save the animation as a video" button. The 3D page now has one tour of seven places, like the hotel: the finished hall from outside, up the red carpet and in, down the aisle, the stage, the slat ceiling, the whole inside from above, and the hall at dusk. Each walked place follows a path at chest height and then stands still and turns right round, with play, pause, previous, next and a list of places. The build animation stays as a 3D animation only.
+
+## M4: perimeter wall and campus (2026-12-04)
+- New: content/models/campus.json, src/lib/campusLayout.ts (layout and both tours), src/components/viewer/campusGeometry.ts, and the pages /studio/perimeter-wall/ and /studio/campus/, which share one scene and one engine with the hotel page.
+- The wall: continuous natural rammed earth, 4.2 m high, stone plinth, tile coping, a pier at every 6 m; a tower at each corner with an open, roofed platform; open ground 26 m wide between the wall and the buildings (an assumption for the picture, flagged for the security engineer). The wall stands outside the ten plots.
+- The gate: a gatehouse with a stone-framed round arch and keystone, tall timber leaves with brass studs and straps that slide apart as you approach, brass lanterns, a stone forecourt with brass inlay, a water channel along each side and date palms in stone planters; a separate pedestrian gate with its own arched door. Inside: a chicane of three staggered earth blocks with planters, a guard post, a covered inspection bay, the drive, and a round arrival court with a fountain and palms, then a path into the garden.
+- Outside: a vehicle barrier line of stone bollards and planters all round, and the car park along the south wall BEYOND that line (not against the wall): 42 bays at right angles (with a shade tree in every seventh place, six in all) and 23 parked cars shown, an aisle and the public road, with parked cars. The owner asked for parking along the wall; it is placed outside the barrier line because SPEC 6.5/6.10 call for standoff and no parking against buildings. Exact distances are for the security engineer.
+- Inside the wall: 158 low shrubs against it, and 49 fruit trees set well back (mango, lime, lemon, orange, grapefruit, guava, papaya, date palm, tamarind) with fruit on them, kept clear of the gate's lines of sight. The owner asked for trees next to the wall; they are set back so none is within reach of the top and none overhangs it (SPEC 6.10).
+- Tours: the campus page has one tour of seventeen places: the whole campus all the way round from above, the road and gate, through the gate to the arrival court, the garden, the hotel (lobby, kitchen, courtyard, balcony, restaurant, a room and its bathroom), the meeting hall (outside, up the carpet, seating, stage, ceiling), and dusk. The wall page has its own tour of eight places about the wall. Each walked place goes at chest height and turns right round.
+- The mandatory security label is shown on both pages and on the picture itself, with the spec's wording (kept in src/lib/securityLabel.ts and checked against docs/SPEC.md). Every note is a design note; none makes a technical or security claim. No source on file covers blast or standoff, so none is cited: finding and reading one (for example for the documented use of earth-filled barriers, and standoff as the main protective measure) is OPEN before such statements can be published.
+- Tests: tests/campus.spec.ts (wall, gate, chicane, barrier line, parking, trees, tours, label).
+
+

@@ -10,6 +10,8 @@ import { TEXTURE_SIZES, type EarthData } from "./earthData";
 import { requestEarthData } from "./earthPreload";
 import { buildHall } from "./hallGeometry";
 import { buildHotel } from "./hotelGeometry";
+import { buildCampus } from "./campusGeometry";
+import type { CampusDims, CampusLayout } from "../../lib/campusLayout";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { frondTexture, leafTexture } from "./treeGeometry";
 import * as Tx from "./textures";
@@ -27,6 +29,13 @@ export interface HotelViewerProps {
   aerial: { position: V3; target: V3; fov: number };
   tour: TourStopData[];
   tourTitle: string;
+  startTitle?: string; startText?: string;
+  /** What the tour page is about, for the text under the picture. */
+  tourIntro?: string;
+  /** The campus: the wall, gate, car park and trees, with the full hall interior. Absent on the hotel page. */
+  campus?: { layout: CampusLayout; dims: CampusDims; shadowHalf: [number, number] };
+  /** Spec 6.5: shown on the picture of the perimeter wall and the campus. */
+  securityLabel?: string;
   anchors: Record<string, V3>;
   roomCount: number; roomsPerFloor: number;
 }
@@ -59,11 +68,12 @@ function Scene(props: SceneProps) {
     return () => { scene.environment = null; env.dispose(); pm.dispose(); };
   }, [gl, scene, invalidate]);
 
-  type Built = { tex: EarthTextures; hotel: ReturnType<typeof buildHotel>; hall: ReturnType<typeof buildHall>; mats: Record<string, any> };
+  type Built = { tex: EarthTextures; hotel: ReturnType<typeof buildHotel>; hall: ReturnType<typeof buildHall>; campus: ReturnType<typeof buildCampus> | null; mats: Record<string, any> };
   const [built, setBuilt] = useState<Built | null>(null);
   useEffect(() => {
     const hotel = buildHotel(layout, dims, palette.tile_size_m);
     const hall = buildHall(hallModel.dims, palette);
+    const campus = props.campus ? buildCampus(props.campus.layout, props.campus.dims, palette.tile_size_m) : null;
     let current: EarthTextures | null = null, mats: Record<string, any> | null = null, timer = 0, dead = false;
     const apply = (data: EarthData) => {
       if (dead) return;
@@ -98,13 +108,20 @@ function Scene(props: SceneProps) {
           bark: tx(T.bark, 0.95, 0, 1.6), core: std("#2d4d22", 1), grass: std("#5f8b3d", 1), soil: std("#6b4f35", 1),
           flowerA: std("#e0789a", 0.8), flowerB: std("#f2c94c", 0.8), flowerC: std("#cdb9ea", 0.8),
           fronds: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }),
+          // the campus: the wall in a slightly deeper shade of the same earth, the road, cars, fruit, and the inside of the hall
+          campusEarth: createEarthMaterial(tex, palette, palette.building_shades.perimeter_wall?.multiply ?? "#ffffff", props.campus ? props.campus.dims.wall_height_m : 4, 0),
+          asphalt: std("#3b3a38", 0.95), paint: std("#e8e4d8", 0.7), carGlass: new THREE.MeshStandardMaterial({ color: "#1c2a33", roughness: 0.05, metalness: 0.4 }), tyre: std("#161616", 0.9),
+          car0: std("#f1efe9", 0.35, 0.3), car1: std("#8e9296", 0.35, 0.5), car2: std("#26292e", 0.3, 0.5), car3: std("#9b3b27", 0.35, 0.4),
+          fruit0: std("#d9902b", 0.6), fruit1: std("#8fbf3a", 0.6), fruit2: std("#e8d44a", 0.6), fruit3: std("#e8812a", 0.6),
+          seatLeather: std("#8c4330", 0.55), slat: std("#5e3f27", 0.5), ceilingBack: std("#3a281b", 1, 0, THREE.DoubleSide), ceilingSlat: std("#8f6a43", 0.5), ceilingRing: std("#a67c4d", 0.5, 0, THREE.DoubleSide),
+          stepLight: glow("#ffd9a0"), oculus: new THREE.MeshBasicMaterial({ color: "#ffe6bd", side: THREE.DoubleSide }), cove: glow("#ffd29a"), bulb: glow("#ffe3b0"),
           leaves: new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.5, alphaToCoverage: true, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }),
           // meeting hall
           plinth: std("#9a8366", 0.95), hallRoof: std("#6a5547", 0.6, 0.15, THREE.DoubleSide), fascia: std("#7d5a38", 0.55, 0, THREE.DoubleSide), platform: std("#cdbd9b", 0.6), trim: std("#a8977a", 0.7),
           rampStone: std("#cdbd9b", 0.65, 0, THREE.DoubleSide), carpet: std("#9b1c1c", 0.95, 0, THREE.DoubleSide), tier: std("#cbb995", 0.7), stageM: std("#8a6642", 0.45),
         };
         current = tex;
-        setBuilt({ tex, hotel, hall, mats });
+        setBuilt({ tex, hotel, hall, campus, mats });
       } else {
         for (const m of [mats.earth, mats.hallEarth]) { m.map = tex.map; m.normalMap = tex.normalMap; m.roughnessMap = tex.roughnessMap; m.needsUpdate = true; }
         current?.dispose(); current = tex;
@@ -126,6 +143,15 @@ function Scene(props: SceneProps) {
     l.target.position.set(mid[0], 0, mid[2]); l.target.updateMatrixWorld(); invalidate();
   }, [sun, mid, invalidate]);
   useEffect(() => { if (!built) return; built.mats.glass.emissiveIntensity = night * 0.9; built.mats.water.emissiveIntensity = night * 0.6; invalidate(); }, [night, built, invalidate]);
+  // the inside of the hall: seats, slats and ceiling slats are instanced
+  useEffect(() => {
+    if (!built || !props.campus) return;
+    const put = (key: string, mats: THREE.Matrix4[]) => { const m = reg.current[key] as THREE.InstancedMesh | null; if (!m) return; mats.forEach((mx, i) => m.setMatrixAt(i, mx)); m.instanceMatrix.needsUpdate = true; };
+    put("seatLeather", built.hall.seatMatrices); put("seatTimber", built.hall.seatMatrices); put("slats", built.hall.slatMatrices); put("ceilingSlats", built.hall.ceilingSlatMatrices); invalidate();
+  }, [built]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the campus has too many lamps for one scene; the four nearest to the camera are lit
+  const campusLight = useRef<(THREE.PointLight | null)[]>([]);
+  const campusLamps = useMemo<V3[]>(() => built?.campus ? [...built.campus.lights, ...built.hall.lightPositions.map((q) => [q[0] + layout.hall.cx, q[1], q[2] + layout.hall.cz] as V3), ...built.hotel.courtLights, ...built.hotel.roomLights] : [], [built, layout]);
 
   // ---- the tour: walk the path of each stop, stand still and turn right round, then go on to the next stop
   const target = useRef(new THREE.Vector3(...aerial.target));
@@ -177,12 +203,16 @@ function Scene(props: SceneProps) {
   useFrame((st, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);                                             // a slow frame must not make the tour jump ahead
     const c = ctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
+    if (campusLamps.length) {
+      const cp = camera.position, order = campusLamps.map((q, i) => ({ i, d: (q[0] - cp.x) ** 2 + (q[1] - cp.y) ** 2 + (q[2] - cp.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 4);
+      order.forEach((o, k) => { const L = campusLight.current[k], q = campusLamps[o.i]!; if (L) { L.position.set(q[0], q[1], q[2]); L.intensity = 38 * Math.max(night, 0.35); } });
+    }
     // sliding doors open as the camera comes near and close again when it leaves
     if (built) for (const d of built.hotel.doors) {
       const g = doorRef.current[d.id]; if (!g) continue;
-      const dx = camera.position.x - d.centre[0], dz = camera.position.z - d.centre[2], near = Math.hypot(dx * 0.8, dz) < 3.4 && Math.abs(camera.position.y - d.centre[1]) < 2.6 ? 1 : 0;
+      const dx = camera.position.x - d.centre[0], dz = camera.position.z - d.centre[2], near = (d.axis === "x" ? Math.hypot(dx, dz) : Math.hypot(dx * 0.8, dz)) < (d.radius ?? 3.4) && Math.abs(camera.position.y - d.centre[1]) < (d.radius ? 9 : 2.6) ? 1 : 0;
       const cur = doorOpen.current[d.id] ?? 0, nxt = cur + (near - cur) * Math.min(1, dt * 3.2);
-      if (Math.abs(nxt - cur) > 0.0005) { doorOpen.current[d.id] = nxt; g.position.z = d.centre[2] + d.dir * d.travel * nxt; }
+      if (Math.abs(nxt - cur) > 0.0005) { doorOpen.current[d.id] = nxt; if (d.axis === "x") g.position.x = d.centre[0] + d.dir * d.travel * nxt; else g.position.z = d.centre[2] + d.dir * d.travel * nxt; }
       if (Math.abs(near - nxt) > 0.004) st.invalidate();
     }
     { const cam = camera as THREE.PerspectiveCamera, near = c.playing && stop && !stop.orbit && (c.phase === "move" || c.phase === "turn") ? 0.1 : c.playing ? 0.45 : manual === "pano" ? 0.1 : 0.4; if (Math.abs(cam.near - near) > 0.001) { cam.near = near; cam.updateProjectionMatrix(); } }
@@ -225,10 +255,11 @@ function Scene(props: SceneProps) {
       <hemisphereLight args={["#cfe0ea", "#b39a72", 0.35 + 0.85 * day + 0.08 * night]} />
       <ambientLight intensity={0.2 + 0.35 * day} />
       <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
-        shadow-camera-left={-(layout.site.w / 2 + 12)} shadow-camera-right={layout.site.w / 2 + 12} shadow-camera-top={layout.site.d / 2 + 22} shadow-camera-bottom={-(layout.site.d / 2 + 22)} shadow-camera-near={1} shadow-camera-far={260} />
+        shadow-camera-left={-(props.campus ? props.campus.shadowHalf[0] : layout.site.w / 2 + 12)} shadow-camera-right={props.campus ? props.campus.shadowHalf[0] : layout.site.w / 2 + 12} shadow-camera-top={props.campus ? props.campus.shadowHalf[1] : layout.site.d / 2 + 22} shadow-camera-bottom={-(props.campus ? props.campus.shadowHalf[1] : layout.site.d / 2 + 22)} shadow-camera-near={1} shadow-camera-far={260} />
       <directionalLight position={[-20, 25, 10]} color="#8aa0c8" intensity={0.5 * night} />
-      {built?.hotel.courtLights.slice(0, 3).map((p, i) => <pointLight key={i} position={p} color="#ffcf8a" intensity={34 * Math.max(night, 0.15)} distance={16} decay={2} />)}
-      {built?.hotel.roomLights.filter((_, i) => i !== 3).map((p, i) => <pointLight key={`r${i}`} position={p} color="#ffd9a0" intensity={i < 2 ? 14 : 30} distance={i < 2 ? 6 : 12} decay={2} />)}
+      {props.campus && [0, 1, 2, 3].map((i) => <pointLight key={`cl${i}`} ref={(o) => { campusLight.current[i] = o; }} color="#ffcf8a" intensity={0} distance={20} decay={2} />)}
+      {!props.campus && built?.hotel.courtLights.slice(0, 3).map((p, i) => <pointLight key={i} position={p} color="#ffcf8a" intensity={34 * Math.max(night, 0.15)} distance={16} decay={2} />)}
+      {!props.campus && built?.hotel.roomLights.filter((_, i) => i !== 3).map((p, i) => <pointLight key={`r${i}`} position={p} color="#ffd9a0" intensity={i < 2 ? 14 : 30} distance={i < 2 ? 6 : 12} decay={2} />)}
 
       {built && (() => { const h = built.hotel, hl = built.hall, M = built.mats; M.glow.color.copy(glowTint("#ffd9a0")); return (
       <>
@@ -287,7 +318,34 @@ function Scene(props: SceneProps) {
           <mesh ref={setRef("glow")} geometry={h.glow} material={M.glow} />
           <mesh ref={setRef("boundary")} geometry={h.boundary} material={M.boundary} />
         </group>
+        {built.campus && (
+          <group>
+            {Object.entries(built.campus.geo).map(([k, g]) => g.attributes.position && g.attributes.position.count > 0 ? <mesh key={k} geometry={g} material={M[k === "earth" ? "campusEarth" : k] ?? M.stone} castShadow={!["grass", "asphalt", "paint", "glow", "water", "soil"].includes(k)} receiveShadow={!["glow", "glass"].includes(k)} renderOrder={k === "glass" ? 2 : 0} /> : null)}
+            {built.campus.doors.map((d) => (
+              <group key={d.id} ref={setDoor(d.id)} position={d.centre}>
+                <mesh geometry={d.frame} material={M.timberDark} castShadow />
+                <mesh geometry={d.handle} material={M.brass} castShadow />
+              </group>
+            ))}
+          </group>
+        )}
         <group position={[layout.hall.cx, 0, layout.hall.cz]}>
+          {props.campus && (
+            <>
+              <mesh geometry={hl.platformInlay} material={M.brass} />
+              <mesh geometry={hl.stageSteps} material={M.stageM} castShadow receiveShadow />
+              <mesh geometry={hl.stageRamp} material={M.stageM} castShadow receiveShadow />
+              <mesh geometry={hl.plasterSkin} material={M.plaster} receiveShadow />
+              <instancedMesh frustumCulled={false} ref={setRef("seatLeather")} args={[hl.seatLeather, M.seatLeather, hl.seatCount]} castShadow receiveShadow />
+              <instancedMesh frustumCulled={false} ref={setRef("seatTimber")} args={[hl.seatTimber, M.timberDark, hl.seatCount]} castShadow />
+              <instancedMesh frustumCulled={false} ref={setRef("slats")} args={[hl.slatGeo, M.slat, hl.slatMatrices.length]} receiveShadow />
+              <mesh geometry={hl.ceilingBacking} material={M.ceilingBack} castShadow />
+              <instancedMesh frustumCulled={false} ref={setRef("ceilingSlats")} args={[hl.ceilingSlatGeo, M.ceilingSlat, hl.ceilingSlatMatrices.length]} />
+              <mesh geometry={hl.ceilingRings} material={M.ceilingRing} />
+              <mesh geometry={hl.brassRing} material={M.brass} /><mesh geometry={hl.oculusGlow} material={M.oculus} /><mesh geometry={hl.coveLight} material={M.cove} />
+              <mesh geometry={hl.pendantStems} material={M.brass} /><mesh geometry={hl.pendantBulbs} material={M.bulb} /><mesh geometry={hl.stepLights} material={M.stepLight} />
+            </>
+          )}
           <mesh geometry={hl.plinth} material={M.plinth} castShadow receiveShadow />
           <mesh ref={setRef("hallEarth")} geometry={hl.earth} material={M.hallEarth} castShadow receiveShadow />
           <mesh geometry={hl.stageWall} material={M.hallEarth} castShadow receiveShadow />
@@ -392,16 +450,17 @@ export default function HotelViewer(props: HotelViewerProps) {
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
         <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: ui.fade }} data-testid="hotel-fade" />
         <p className="pointer-events-none absolute left-2 top-2 rounded bg-white/85 px-2 py-1 text-xs font-semibold">Concept visual. Not a construction design.</p>
+        {props.securityLabel && <p className="pointer-events-none absolute right-2 top-2 max-w-[48%] rounded border-2 border-terracotta bg-white/95 px-2 py-1 text-[10px] font-semibold leading-tight sm:text-xs" data-testid="security-label-model">{props.securityLabel}</p>}
         {stop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="hotel-tour-caption-bar">{ui.idx + 1} of {tour.length}: {stop.label}</p>}
       </div>
 
       <section className="mt-3 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="hotel-tour-panel">
         <h2 className="text-lg font-semibold">{tourTitle}</h2>
-        <p className="text-xs">One walk through the whole hotel: from above, along the garden, into the lobby and the kitchen, the courtyard, the balcony, the restaurant, a guest room and its bathroom, and the hotel at dusk. At each place the camera stands still and turns right round. Pause to look around yourself by dragging.</p>
+        <p className="text-xs">{props.tourIntro ?? "One walk through the whole hotel: from above, along the garden, into the lobby and the kitchen, the courtyard, the balcony, the restaurant, a guest room and its bathroom, and the hotel at dusk. At each place the camera stands still and turns right round. Pause to look around yourself by dragging."}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {ui.playing
             ? <button type="button" data-testid="hotel-tour-pause" className={`${btn} ${on}`} onClick={pause}>Pause</button>
-            : <button type="button" data-testid="hotel-tour-play" className={btn} onClick={play}>{finished ? "Play the tour again" : ui.idx >= 0 ? "Continue the tour" : "Play the hotel tour"}</button>}
+            : <button type="button" data-testid="hotel-tour-play" className={btn} onClick={play}>{finished ? "Play the tour again" : ui.idx >= 0 ? "Continue the tour" : props.campus ? "Play the tour" : "Play the hotel tour"}</button>}
           <button type="button" data-testid="hotel-tour-prev" className={btn} onClick={prev} disabled={ui.idx <= 0}>Previous place</button>
           <button type="button" data-testid="hotel-tour-next" className={btn} onClick={next} disabled={ui.idx >= tour.length - 1}>Next place</button>
         </div>

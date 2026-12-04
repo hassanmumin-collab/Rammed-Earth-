@@ -6,8 +6,8 @@ mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-await page.goto("http://localhost:4321/studio/hotel/");
-await page.waitForSelector('[data-testid="hotel-viewer"][data-ready="true"]', { timeout: 120000 });
+await page.goto(process.env.URL ?? "http://localhost:4321/studio/hotel/");
+await page.waitForSelector('[data-testid="hotel-viewer"][data-ready="true"]', { timeout: 240000 });
 await page.waitForTimeout(5000);
 for (const sp of specs) {
   const [i, t] = sp.split("@");

@@ -67,7 +67,7 @@ function arch(bay: number, h: number, thick: number, openW: number, spring: numb
   return g;
 }
 
-export interface SlidingDoor { id: string; centre: [number, number, number]; dir: 1 | -1; travel: number; glass: THREE.BufferGeometry; frame: THREE.BufferGeometry; handle: THREE.BufferGeometry }
+export interface SlidingDoor { id: string; centre: [number, number, number]; dir: 1 | -1; travel: number; glass: THREE.BufferGeometry; frame: THREE.BufferGeometry; handle: THREE.BufferGeometry; axis?: "x" | "z"; radius?: number }
 
 export interface HotelParts {
   earth: THREE.BufferGeometry; plaster: THREE.BufferGeometry; timber: THREE.BufferGeometry; timberDark: THREE.BufferGeometry; tile: THREE.BufferGeometry;

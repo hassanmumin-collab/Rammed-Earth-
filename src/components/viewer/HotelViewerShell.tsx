@@ -28,8 +28,8 @@ export default function HotelViewerShell(props: HotelViewerProps) {
     return (
       <div data-testid="hotel-start-card" className="strata flex min-h-[22rem] items-center justify-center rounded border-2 border-charcoal p-4">
         <div className="max-w-sm rounded bg-sand p-5 text-center">
-          <h2 className="text-xl font-semibold">3D model of the hotel</h2>
-          <p className="mt-2 text-sm">Walk round the courtyard, go inside a guest room, move the sun and read the notes. It downloads about 0.3 MB when you start it.</p>
+          <h2 className="text-xl font-semibold">{props.startTitle ?? "3D model of the hotel"}</h2>
+          <p className="mt-2 text-sm">{props.startText ?? "Take the tour, move the sun and read the notes. It downloads about 0.3 MB when you start it."}</p>
           <button type="button" data-testid="hotel-start" className="mt-4 min-h-14 w-full rounded bg-terracotta px-6 text-lg font-semibold text-white" onClick={() => setStarted(true)}>Start the 3D view</button>
         </div>
       </div>

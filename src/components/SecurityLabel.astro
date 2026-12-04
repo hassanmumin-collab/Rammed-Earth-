@@ -1,4 +1,5 @@
 ---
-// Spec 6.5: mandatory wording, verbatim. Do not edit without changing the spec.
+// Spec 6.5: mandatory wording, verbatim. The text lives in src/lib/securityLabel.ts so the page and the 3D model show exactly the same words.
+import { SECURITY_LABEL } from "../lib/securityLabel";
 ---
-<p class="rounded border-2 border-terracotta bg-white px-4 py-3 font-semibold" data-testid="security-label">Security concept only. The blast and vehicle-impact performance of this wall has not been designed, tested or certified. Any real perimeter must be designed by a qualified security and blast engineer and tested or certified against recognised standards.</p>
+<p class="rounded border-2 border-terracotta bg-white px-4 py-3 font-semibold" data-testid="security-label">{SECURITY_LABEL}</p>

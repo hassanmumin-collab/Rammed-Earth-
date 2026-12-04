@@ -1,14 +1,43 @@
 ---
+import { getEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import ConceptLabel from "../../components/ConceptLabel.astro";
-import ViewerPlaceholder from "../../components/ViewerPlaceholder.astro";
+import SecurityLabel from "../../components/SecurityLabel.astro";
+import Viewer from "../../components/viewer/HotelViewerShell";
+import { campusScene } from "../../lib/campusScene";
+import { SECURITY_LABEL } from "../../lib/securityLabel";
+
+// The campus: the perimeter wall and gate, the car park, the open ground and fruit trees, the hotel and the meeting hall, in one scene with one tour.
+const S = campusScene();
+const sunDoc = await getEntry("sources", S.hall.sun.source);
+if (!sunDoc) throw new Error(`Unknown sun source ${S.hall.sun.source}`);
+const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coordinates and time zone" };
+const fruit = S.C.fruit.length, bays = S.C.stalls.filter((x) => !x.tree).length;
 ---
 <Base title="Campus">
   <div class="mx-auto max-w-5xl px-6 py-16">
     <p class="mb-2 text-sm"><a href="/studio/" class="underline">3D Studio</a></p>
     <h1 class="mb-4 text-4xl font-semibold">Campus</h1>
-    <p class="mb-6 max-w-2xl">The perimeter wall, meeting hall and hotel together in one scene.</p>
+    <p class="mb-6 max-w-2xl">The perimeter wall with its gate, the car park along the wall, the open landscaped ground and the fruit trees inside it, the hotel and the meeting hall, in one scene. One tour takes you all the way round the whole campus from above, then to the gate, through it and into the garden, then into the hotel and the meeting hall.</p>
     <div class="mb-6"><ConceptLabel /></div>
-    <ViewerPlaceholder name="campus" />
+    <div class="mb-6"><SecurityLabel /></div>
+    <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
+    <Viewer client:only="react" layout={S.H} dims={S.hotel.dims} hallModel={S.hall} palette={S.palette} sun={S.hall.sun} sunSource={sunSource} notes={S.notes}
+      hotspots={S.campus.hotspots.map((h) => ({ id: h.id, title: h.title }))} aerial={S.aerial} tour={S.campusTourStops} tourTitle={S.campus.tour.title} anchors={S.anchors}
+      roomCount={S.H.roomCount} roomsPerFloor={S.H.roomsPerFloor} campus={{ layout: S.C, dims: S.cdims, shadowHalf: S.shadowHalf }} securityLabel={SECURITY_LABEL}
+      startTitle="3D model of the whole campus" startText="Take the tour of the wall, the gate, the hotel and the meeting hall, move the sun and read the notes. It downloads about 0.4 MB when you start it."
+      tourIntro="One walk through the whole campus: all the way round it from above, then at chest height from the road, through the gate, round the chicane and into the arrival court, through the garden to the hotel, then through the hotel and the meeting hall. At each place the camera stands still and turns right round. Pause to look around yourself by dragging.">
+      <div slot="fallback" class="min-h-[1000px] rounded border-2 border-charcoal bg-white/40 p-4" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
+    </Viewer>
+    <section class="mt-10 max-w-3xl space-y-2 text-sm" data-testid="campus-notes">
+      <h2 class="text-lg font-semibold">About this model</h2>
+      <p data-testid="campus-status">{S.campus.status_note}</p>
+      <ul class="list-disc space-y-1 pl-6">
+        <li>The land is {S.hotel.site.plots} plots of {S.hotel.site.plot_side_m} m by {S.hotel.site.plot_side_m} m. The perimeter wall stands outside them, with a band of open ground about {S.cdims.standoff_m} m wide between the wall and the hotel and the hall. That width is an assumption for the picture.</li>
+        <li>The car park has {bays} places, along the outside of the south wall and beyond the line of bollards, not against the wall. No parking stands against any building. There are {fruit} fruit trees inside the wall.</li>
+        <li>Every note on this page is a design choice in this illustration. None makes a technical or security claim, so none has a source. Where a source for a security statement is needed, it is still to be found and read.</li>
+        <li>The fruit species are a concept; a horticulturist confirms the final list. Planting is kept away from the wall and from the lines of sight from the gate and the corner towers.</li>
+      </ul>
+    </section>
   </div>
 </Base>

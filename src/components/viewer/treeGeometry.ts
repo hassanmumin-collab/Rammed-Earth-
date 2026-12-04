@@ -128,7 +128,7 @@ export function leafTexture(): THREE.CanvasTexture {
 // Date palms: a slender curved trunk and a crown of arching fronds (ribbons that carry a feather texture with transparent gaps)
 // ---------------------------------------------------------------------------------------------------------------------
 export interface PalmGeo { trunk: THREE.BufferGeometry[]; fronds: THREE.BufferGeometry[] }
-export function buildPalm(x: number, z: number, height: number, seed: number, out: PalmGeo) {
+export function buildPalm(x: number, z: number, height: number, seed: number, out: PalmGeo, scale = 1) {
   const r = rng(seed), lean = (r() - 0.5) * 0.9, az0 = r() * Math.PI * 2;
   const segs = 5, pts: THREE.Vector3[] = [];
   for (let i = 0; i <= segs; i++) { const t = i / segs; pts.push(new THREE.Vector3(x + Math.cos(az0) * lean * t * t, height * t, z + Math.sin(az0) * lean * t * t)); }
@@ -136,7 +136,7 @@ export function buildPalm(x: number, z: number, height: number, seed: number, ou
   const top = pts[segs]!, pos: number[] = [], nor: number[] = [], uv: number[] = [];
   const n = 17;
   for (let i = 0; i < n; i++) {
-    const az = (i / n) * Math.PI * 2 + r() * 0.3, e0 = 1.05 - (i % 3) * 0.32 + (r() - 0.5) * 0.15, L = 2.9 + r() * 0.9, N = 7;
+    const az = (i / n) * Math.PI * 2 + r() * 0.3, e0 = 1.05 - (i % 3) * 0.32 + (r() - 0.5) * 0.15, L = (2.9 + r() * 0.9) * scale, N = 7;
     const dir = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
     const P = (s: number) => top.clone().addScaledVector(dir, s * L * Math.cos(e0)).add(new THREE.Vector3(0, s * L * Math.sin(e0) - 1.1 * s * s * L * 0.55, 0));
     const side = new THREE.Vector3(-Math.sin(az), 0, Math.cos(az));

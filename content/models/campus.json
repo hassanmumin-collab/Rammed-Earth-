@@ -1,0 +1,282 @@
+{
+  "id": "campus",
+  "title": "Campus and perimeter wall",
+  "status": "illustrative",
+  "status_note": "Concept layout of a rammed earth campus: the perimeter wall with its gate, the meeting hall and the hotel. All sizes are design assumptions for this illustration, not engineering values. The distance between the wall and the buildings, the height of the wall and the position of the vehicle barrier line are for a qualified security and blast engineer to set.",
+  "dims": {
+    "standoff_m": 26,
+    "wall_height_m": 4.2,
+    "wall_thickness_m": 0.6,
+    "pier_spacing_m": 6,
+    "pier_width_m": 0.9,
+    "pier_proud_m": 0.3,
+    "tower_size_m": 4.4,
+    "tower_height_m": 7.4,
+    "gate_width_m": 7,
+    "gate_height_m": 4.6,
+    "gate_tower_width_m": 3.4,
+    "gate_depth_m": 3.2,
+    "ped_gate_offset_m": 10,
+    "ped_gate_width_m": 1.7,
+    "barrier_offset_m": 4.5,
+    "bollard_spacing_m": 2.2,
+    "gap_m": 9,
+    "parking_depth_m": 5,
+    "parking_width_m": 2.5,
+    "parking_offset_m": 3,
+    "aisle_m": 6,
+    "road_width_m": 11,
+    "drive_width_m": 5,
+    "chicane_blocks": 3,
+    "dropoff_radius_m": 3.8,
+    "dropoff_z_m": 44.5,
+    "fruit_setback_m": 7,
+    "shrub_setback_m": 2.4,
+    "fruit_spacing_m": 7,
+    "sight_clear_m": 18,
+    "lamp_spacing_m": 8
+  },
+  "species": [
+    "mango",
+    "lime",
+    "lemon",
+    "orange",
+    "grapefruit",
+    "guava",
+    "papaya",
+    "date palm",
+    "tamarind"
+  ],
+  "hotspots": [
+    {
+      "id": "wall",
+      "title": "The perimeter wall",
+      "kind": "design",
+      "sources": [],
+      "note": "A continuous high wall of natural rammed earth runs all the way round the campus, with the same visible strata as the buildings, stone at its foot, tile on its top and a pier at every regular interval. This is a concept for the look of a secured campus. Nothing about how it would stand up to any attack has been designed or tested."
+    },
+    {
+      "id": "standoff",
+      "title": "Open ground inside the wall",
+      "kind": "design",
+      "sources": [],
+      "note": "Between the wall and the buildings is a wide band of open, landscaped ground. No building stands against the wall and no car is parked against the buildings. How wide this band must be is for a qualified security engineer to decide."
+    },
+    {
+      "id": "fruit",
+      "title": "Fruit trees inside the wall",
+      "kind": "design",
+      "sources": [],
+      "note": "A planted strip runs along the inside of the wall. Low shrubs stand nearest the wall and the fruit trees are set well back from it, so no tree is within reach of the top and no branch overhangs it. Mango, lime, lemon, orange, grapefruit, guava, papaya, date palm and tamarind are used. A horticulturist confirms the species for the site. Planting keeps clear of the lines of sight from the gate and the corner towers."
+    },
+    {
+      "id": "gate",
+      "title": "The main gate",
+      "kind": "design",
+      "sources": [],
+      "note": "The main gate is a gatehouse of rammed earth with a rounded arch framed in cut stone, tall timber doors with brass studs and straps that slide apart as a vehicle comes near, brass lanterns, a stone forecourt with water channels, and date palms in stone planters."
+    },
+    {
+      "id": "pedestrian",
+      "title": "Pedestrian gate",
+      "kind": "design",
+      "sources": [],
+      "note": "Guests on foot use a separate gate beside the main gate, with its own arched timber door, so people and vehicles do not share an opening."
+    },
+    {
+      "id": "chicane",
+      "title": "Chicane and inspection bay",
+      "kind": "design",
+      "sources": [],
+      "note": "Inside the gate the drive bends round staggered earth blocks and planters, so a vehicle must slow right down. A covered inspection bay and a guard post stand beside the lane before the drive opens out to the arrival court. This is a layout idea only and has not been designed by a security engineer."
+    },
+    {
+      "id": "barrier",
+      "title": "Vehicle barrier line and parking",
+      "kind": "design",
+      "sources": [],
+      "note": "Outside the wall a line of stone bollards and large planters stands between the road and the wall, to stop vehicles reaching the wall at speed. The car park lies beyond that line, along the wall, with shade trees between the bays. Nothing is parked against the wall. The exact position of the barrier line and of the parking is for a security engineer to set."
+    },
+    {
+      "id": "tower",
+      "title": "Corner towers",
+      "kind": "design",
+      "sources": [],
+      "note": "A tower of rammed earth stands at each corner of the wall with an open, roofed platform on top, so guards can see along the wall and across the open ground on both sides."
+    },
+    {
+      "id": "arrival",
+      "title": "Arrival court",
+      "kind": "design",
+      "sources": [],
+      "note": "Past the inspection bay the drive opens into a round arrival court with a fountain, in front of the garden. Guests are set down here and walk through the garden to the hotel and the meeting hall."
+    },
+    {
+      "id": "road",
+      "title": "Public road",
+      "kind": "design",
+      "sources": [],
+      "note": "The public road lies outside, along one side. No guest room faces it directly: the hotel's rooms look out the other way, over the grounds, and the wall and open ground stand between."
+    }
+  ],
+  "tour": {
+    "title": "Tour of the whole campus",
+    "stops": [
+      {
+        "id": "campus",
+        "label": "The whole campus from above",
+        "hour": 10,
+        "caption": "The whole campus from above, all the way round: the high rammed earth wall, the gate on the road side, the car park along the wall outside, the open landscaped ground inside, the hotel at one end and the meeting hall at the other, with the garden between."
+      },
+      {
+        "id": "forecourt",
+        "label": "The road and the gate",
+        "hour": 15,
+        "caption": "On the road side: the car park along the wall with shade trees between the bays, the line of bollards and planters that keeps vehicles from the wall, and the main gate with its forecourt, water channels and palms. The camera turns right round."
+      },
+      {
+        "id": "arrival",
+        "label": "Through the gate to the arrival court",
+        "hour": 15,
+        "caption": "Through the gate as its doors slide apart, round the chicane, past the guard post and the inspection bay, and out into the arrival court with its fountain. The camera turns right round."
+      },
+      {
+        "id": "garden",
+        "label": "Through the garden to the hotel",
+        "hour": 14,
+        "caption": "On foot through the garden, between the reflecting pools and the date palms, to the hotel entrance."
+      },
+      {
+        "id": "lobby",
+        "label": "Hotel: the lobby",
+        "hour": 13,
+        "caption": "The hotel lobby, with its stone front desk and lounge. The doors slide open as you come in."
+      },
+      {
+        "id": "kitchen",
+        "label": "Hotel: the kitchen",
+        "hour": 13,
+        "caption": "The hotel kitchen, next to the lobby, with its cold room, cooking island and hood."
+      },
+      {
+        "id": "court",
+        "label": "Hotel: the courtyard",
+        "hour": 12,
+        "caption": "The courtyard of the hotel, with the pool and the arcades and balconies all round."
+      },
+      {
+        "id": "balcony",
+        "label": "Hotel: stairs and balcony",
+        "hour": 12,
+        "caption": "Up the stair to the timber balcony round the courtyard."
+      },
+      {
+        "id": "restaurant",
+        "label": "Hotel: the restaurant",
+        "hour": 17.5,
+        "caption": "The restaurant on the first floor, roofed and open at the sides."
+      },
+      {
+        "id": "room",
+        "label": "Hotel: a guest room",
+        "hour": 11,
+        "caption": "A guest room with its large window looking out over the grounds through the shade trees."
+      },
+      {
+        "id": "bath",
+        "label": "Hotel: the bathroom",
+        "hour": 11,
+        "caption": "The bathroom of the guest room."
+      },
+      {
+        "id": "hall-outside",
+        "label": "Meeting hall: from outside",
+        "hour": 10,
+        "caption": "All the way round the outside of the meeting hall on its raised ring."
+      },
+      {
+        "id": "hall-approach",
+        "label": "Meeting hall: up the red carpet and in",
+        "hour": 15,
+        "caption": "Up the red carpet and through the doors to the top of the seating."
+      },
+      {
+        "id": "hall-seating",
+        "label": "Meeting hall: the seating",
+        "hour": 14,
+        "caption": "Down the aisle between the tiers of seats."
+      },
+      {
+        "id": "hall-stage",
+        "label": "Meeting hall: the stage",
+        "hour": 14,
+        "caption": "Up the ramp onto the stage."
+      },
+      {
+        "id": "hall-ceiling",
+        "label": "Meeting hall: the ceiling",
+        "hour": 19.3,
+        "caption": "The slat ceiling and the lights above the seats."
+      },
+      {
+        "id": "dusk",
+        "label": "The campus at dusk",
+        "hour": 19.3,
+        "caption": "The whole campus at dusk, with the lanterns and the building lights on."
+      }
+    ]
+  },
+  "wall_tour": {
+    "title": "Tour of the perimeter wall",
+    "stops": [
+      {
+        "id": "wall-overview",
+        "label": "The wall from above",
+        "hour": 10,
+        "caption": "The wall all the way round, from above: the gate on the road side, a tower at each corner, the open ground inside and the line of bollards and planters outside."
+      },
+      {
+        "id": "wall-outside",
+        "label": "Along the outside: barrier line and parking",
+        "hour": 15,
+        "caption": "Walking along the outside of the wall: the line of stone bollards and planters, then the car park beyond it with shade trees between the bays. The camera turns right round."
+      },
+      {
+        "id": "wall-gate",
+        "label": "The main gate",
+        "hour": 15,
+        "caption": "The main gate and its forecourt. The tall doors slide apart as a vehicle comes near."
+      },
+      {
+        "id": "wall-chicane",
+        "label": "Chicane, guard post and inspection bay",
+        "hour": 15,
+        "caption": "Inside the gate: the drive bends round staggered earth blocks, then passes the guard post and the covered inspection bay. The camera turns right round."
+      },
+      {
+        "id": "wall-pedestrian",
+        "label": "The pedestrian gate",
+        "hour": 15,
+        "caption": "A separate gate for people on foot."
+      },
+      {
+        "id": "wall-inside",
+        "label": "Inside the wall: open ground and fruit trees",
+        "hour": 14,
+        "caption": "Walking along the inside of the wall: low shrubs against it, then open ground, then the fruit trees set well back from it. The camera turns right round."
+      },
+      {
+        "id": "wall-tower",
+        "label": "On a corner tower",
+        "hour": 14,
+        "caption": "On the platform of a corner tower, looking along both walls and across the open ground. The camera turns right round."
+      },
+      {
+        "id": "wall-dusk",
+        "label": "The wall at dusk",
+        "hour": 19.3,
+        "caption": "The wall at dusk, with the lanterns at the gate lit."
+      }
+    ]
+  }
+}
