@@ -7,7 +7,7 @@
  * a block with reception, restaurant and kitchen on the side facing the hall, and the courtyard with the pool in the middle.
  * Every room opens onto a shaded gallery facing the courtyard, and its back (bathroom) is against the edge of the site.
  */
-export interface HotelDims { room_width_m: number; room_depth_m: number; gallery_depth_m: number; compact_room_width_m: number; courtyard_min_width_m: number; courtyard_min_depth_m: number; block_depth_m: number; plaza_m: number; hall_edge_gap_m: number; wing_gap_m: number; hall_clearance_m: number; room_min_width_m: number; floors: number; floor_height_m: number; gallery_column_spacing_m: number; stair_count: number; pool_length_m: number; pool_width_m: number; deck_width_m: number; stair_width_m: number; stair_length_m: number; lift_size_m: number; slab_m: number; back_wall_m: number; kitchen_length_m: number; service_length_m: number; window_width_m: number; tree_gap_m: number; restaurant_roof_clear_m: number }
+export interface HotelDims { room_width_m: number; room_depth_m: number; gallery_depth_m: number; compact_room_width_m: number; courtyard_min_width_m: number; courtyard_min_depth_m: number; block_depth_m: number; plaza_m: number; hall_edge_gap_m: number; wing_gap_m: number; hall_clearance_m: number; room_min_width_m: number; floors: number; floor_height_m: number; gallery_column_spacing_m: number; stair_count: number; pool_length_m: number; pool_width_m: number; deck_width_m: number; stair_width_m: number; stair_length_m: number; lift_size_m: number; slab_m: number; back_wall_m: number; garden_m: number; promenade_width_m: number; garden_pool_width_m: number; lantern_spacing_m: number; kitchen_length_m: number; service_length_m: number; window_width_m: number; tree_gap_m: number; restaurant_roof_clear_m: number }
 export interface Rect { x: number; z: number; w: number; d: number }
 /** The hall's footprint on the ground, as distances from the middle of the hall. `rampSide` is the radius on the south-west side where the ramp runs round the ring. */
 export interface HallFootprint { east: number; west: number; northSouth: number; rampSide: number }
@@ -43,7 +43,7 @@ export function layoutHotel(site: { w: number; d: number }, hall: HallFootprint,
   const rw = opts.roomWidth ?? dims.room_width_m, wd = wingDepth(dims), reasons: string[] = [];
   const cx = site.w - hall.east - dims.hall_edge_gap_m, cz = site.d / 2;
   if (site.d < 2 * hall.northSouth + 2 * dims.hall_edge_gap_m) reasons.push("The hall does not fit across the width of the site.");
-  const zoneW = Math.max(0, cx - hall.west - dims.plaza_m);
+  const zoneW = Math.max(0, cx - hall.west - dims.plaza_m - dims.garden_m);
   const zone: Rect = { x: 0, z: 0, w: zoneW, d: site.d };
   const slots = Math.floor(site.w / (rw + dims.wing_gap_m));
   const clearOfHall = (wing: Rect) => { const g = hallGap(wing, cx, cz, hall); return g.dist >= g.need + dims.hall_clearance_m - 1e-9; };
@@ -96,6 +96,7 @@ export interface HaciendaLayout {
   lobby: Rect;                       // ground floor: entrance, front desk, lounge
   restaurant: Rect;                  // first floor, over the lobby and kitchen: roofed, open at the pool side and the hall side
   link: Rect;                        // covered walkway from the block to the foot of the hall's stairs
+  garden: Rect;                      // landscaped garden between the hotel and the hall, with the promenade on the axis
   roomsPerFloor: number; floors: number; roomCount: number;
 }
 
@@ -106,7 +107,7 @@ export function layoutHacienda(site: { w: number; d: number }, hall: HallFootpri
   const wd = wingDepth(dims), reasons: string[] = [];
   const cx = site.w - hall.east - dims.hall_edge_gap_m, cz = site.d / 2;
   if (site.d < 2 * hall.northSouth + 2 * dims.hall_edge_gap_m) reasons.push("The hall does not fit across the width of the site.");
-  const zoneW = Math.max(0, cx - hall.west - dims.plaza_m);
+  const zoneW = Math.max(0, cx - hall.west - dims.plaza_m - dims.garden_m);
   const zone: Rect = { x: 0, z: 0, w: zoneW, d: site.d };
   const ns = spread(zoneW, dims.room_min_width_m), wsz = spread(Math.max(0, site.d - 2 * wd), dims.room_min_width_m);
   const north: Rect[] = Array.from({ length: ns.n }, (_, i) => ({ x: i * ns.w, z: 0, w: ns.w, d: dims.room_depth_m }));
@@ -127,42 +128,91 @@ export function layoutHacienda(site: { w: number; d: number }, hall: HallFootpri
   const lobby: Rect = { x: block.x, z: kitchen.z + kitchen.d, w: block.w, d: Math.max(0, block.z + block.d - (kitchen.z + kitchen.d)) };
   const restaurant: Rect = { ...block };
   const link: Rect = { x: zoneW, z: cz - 1.25, w: Math.max(0, cx - hall.west - zoneW), d: 2.5 };
+  const garden: Rect = { x: zoneW, z: 0, w: Math.max(0, cx - hall.west - zoneW), d: site.d };
   const per = north.length + south.length + west.length;
-  return { ok: reasons.length === 0, reasons, site: { w: site.w, d: site.d }, hall: { cx, cz, ...hall }, zone, wingDepth: wd, roomWidth: { ns: ns.w, w: wsz.w }, north, south, west, block, courtyard, pool, deck, stairs, lift, service, kitchen, lobby, restaurant, link, roomsPerFloor: per, floors: dims.floors, roomCount: per * dims.floors };
+  return { ok: reasons.length === 0, reasons, site: { w: site.w, d: site.d }, hall: { cx, cz, ...hall }, zone, wingDepth: wd, roomWidth: { ns: ns.w, w: wsz.w }, north, south, west, block, courtyard, pool, deck, stairs, lift, service, kitchen, lobby, restaurant, link, garden, roomsPerFloor: per, floors: dims.floors, roomCount: per * dims.floors };
 }
 
 /** The guest room that is furnished in the 3D model: the third room of the north wing, on the ground floor. */
 export function showcaseRoom(H: HaciendaLayout): Rect { return H.north[Math.min(2, H.north.length - 1)]!; }
 
 export type V3 = [number, number, number];
-export interface HotelView { id: string; position: V3; target: V3 }
+export interface HotelView { id: string; position: V3; target: V3; fov: number }
+
+/**
+ * Every room has a bathroom in the corner beside the door wall, with no outer wall, so no window. Its fan draws air into a small vertical shaft
+ * in the corner of the bathroom. The room above has the same bathroom in the same place, so one shaft serves both, and it ends in a chimney with a cap on the roof.
+ * Wing coordinates: u along the wing, v from the outer wall towards the courtyard.
+ */
+export function bathroomShaft(uEnd: number, dims: HotelDims): { u: [number, number]; v: [number, number] } {
+  return { u: [uEnd - 0.45, uEnd - 0.15], v: [dims.room_depth_m - 0.3, dims.room_depth_m] };
+}
+/** Plan position of the roof chimney of every room's shaft (the same wing mapping as the rooms use). */
+export function ventStacks(H: HaciendaLayout, dims: HotelDims): { x: number; z: number; wing: "n" | "s" | "w" }[] {
+  const out: { x: number; z: number; wing: "n" | "s" | "w" }[] = [];
+  const D = H.site.d, rd = dims.room_depth_m;
+  for (const r of H.north) { const s = bathroomShaft(r.x + r.w, dims); out.push({ x: (s.u[0] + s.u[1]) / 2, z: rd - 0.15, wing: "n" }); }
+  for (const r of H.south) { const s = bathroomShaft(r.x + r.w, dims); out.push({ x: (s.u[0] + s.u[1]) / 2, z: D - (rd - 0.15), wing: "s" }); }
+  for (const r of H.west) { const s = bathroomShaft(r.z + r.d, dims); out.push({ x: rd - 0.15, z: (s.u[0] + s.u[1]) / 2, wing: "w" }); }
+  return out;
+}
+
 /** Camera views and the points where the notes sit, worked out from the layout so they follow the plan if the site changes. */
 export function hotelViews(H: HaciendaLayout, dims: HotelDims): { views: HotelView[]; anchors: Record<string, V3> } {
   const fh = dims.floor_height_m, wd = H.wingDepth, c = H.courtyard, r = showcaseRoom(H), rd = dims.room_depth_m;
-  const uc = r.x + r.w / 2, cz = H.hall.cz;
-  const cxm = c.x + c.w / 2, czm = c.z + c.d / 2;
-  const ub = r.x + r.w - 0.15, bx0 = r.x + 1.75;                      // right wall of the room, left wall of the bathroom
+  const cz = H.hall.cz, cxm = c.x + c.w / 2, czm = c.z + c.d / 2;
+  const B = H.block, E = B.x + B.w, Lb = H.lobby, Kt = H.kitchen, Lf = H.lift, G = H.garden, mx = H.site.w / 2;
+  const ub = r.x + r.w - 0.15, bx0 = r.x + 1.75, doorU = r.x + 0.12 * r.w + 0.5;
   const anchors: Record<string, V3> = {
     courtyard: [cxm, 1.3, czm + 4], arcade: [H.north[Math.min(5, H.north.length - 1)]!.x + 2, 2.6, wd - 0.2], balcony: [H.north[Math.min(3, H.north.length - 1)]!.x + 2, fh + 1.5, wd - 0.2],
     windows: [H.north[Math.min(4, H.north.length - 1)]!.x + H.north[0]!.w / 2, 2.0, -0.4],
     pool: [H.pool.x + H.pool.w / 2, 0.7, H.pool.z + H.pool.d / 2], stairs: [H.stairs[0]!.x + 1.2, fh * 0.5 + 0.8, H.stairs[0]!.z + 1.6],
-    lift: [H.lift.x + H.lift.w / 2, fh + 3.4, H.lift.z + H.lift.d / 2], restaurant: [H.block.x + H.block.w / 2, fh + 2.2, H.lobby.z + 3],
-    reception: [H.lobby.x + 4.4, 2.0, H.lobby.z + 0.9], kitchen: [H.kitchen.x + H.kitchen.w / 2, 2.4, H.kitchen.z + H.kitchen.d / 2],
-    lobby: [H.zone.w + 0.4, 2.3, cz], link: [H.link.x + H.link.w / 2, 3.7, cz], room: [r.x + 1.3, 2.2, 2.4], bathroom: [(bx0 + ub) / 2, 2.1, 5.0], hall: [H.hall.cx, 9.5, H.hall.cz],
+    lift: [Lf.x + Lf.w / 2, fh + 3.4, Lf.z + Lf.d / 2], restaurant: [B.x + B.w / 2, fh + 2.2, Lb.z + 3],
+    reception: [Lb.x + 4.4, 2.0, Lb.z + 0.9], kitchen: [Kt.x + Kt.w / 2, 2.4, Kt.z + Kt.d / 2], garden: [G.x + G.w / 2, 1.8, cz - 11],
+    lobby: [H.zone.w + 0.4, 2.3, cz], link: [G.x + G.w * 0.25, 3.7, cz], room: [r.x + 1.3, 2.2, 2.4], bathroom: [(bx0 + ub) / 2, 2.1, 5.0],
+    ventilation: [ub - 0.3, 2.45, rd - 0.45], hall: [H.hall.cx, 9.5, H.hall.cz],
   };
-  const lookAt = (p: V3, dir: V3): V3 => [p[0] + dir[0], p[1] + dir[1], p[2] + dir[2]];
-  const views: HotelView[] = [
-    { id: "aerial", position: [-22, 36, 62], target: [32, 0, 20] },
-    { id: "courtyard", position: [c.x + c.w - 2.6, 1.7, c.z + c.d - 1.4], target: [c.x + 3.5, 2.8, c.z + 4] },
-    { id: "balcony", position: [wd - 1.0, fh + 1.6, c.z + 3], target: [c.x + c.w - 1, fh + 1.0, c.z + c.d - 3] },
-    { id: "entrance", position: [H.zone.w + 2.4, 1.7, cz - 7.5], target: [H.zone.w - 1, 2.5, cz + 0.5] },
-    // 360 views: the camera stands still at the middle of the space at chest level and turns on the spot
-    { id: "lobby", position: [H.lobby.x + 4.2, 1.6, H.lobby.z + 7.4], target: lookAt([H.lobby.x + 4.2, 1.6, H.lobby.z + 7.4], [0, -0.05, -1]) },
-    { id: "kitchen", position: [H.kitchen.x + 4.2, 1.6, H.kitchen.z + 3.4], target: lookAt([H.kitchen.x + 4.2, 1.6, H.kitchen.z + 3.4], [-1, -0.05, 0]) },
-    { id: "restaurant", position: [H.block.x + H.block.w / 2, fh + 1.6, H.lobby.z + 3], target: lookAt([H.block.x + H.block.w / 2, fh + 1.6, H.lobby.z + 3], [-1, -0.05, 0]) },
-    { id: "room", position: [r.x + 1.2, 1.55, 2.4], target: lookAt([r.x + 1.2, 1.55, 2.4], [1, -0.05, 0]) },
-    { id: "bath", position: [bx0 + 0.7, 1.45, 4.95], target: lookAt([bx0 + 0.7, 1.45, 4.95], [0.6, -0.08, 1]) },
-    { id: "night", position: [-22, 36, 62], target: [32, 0, 20] },
-  ];
+  const views: HotelView[] = [{ id: "aerial", position: [mx - 72, 46, 80], target: [mx + 2, 0, 20], fov: 50 }];
   return { views, anchors };
+}
+
+/** One stop of the tour: either a slow orbit round the site from above, or a walk at chest height along a path that ends by standing still and turning right round. */
+export interface TourStop {
+  id: string; cut: boolean;                       // `cut`: the camera is moved while the picture fades, not walked
+  orbit?: { centre: V3; radius: number; height: number; from: number; sweep: number; seconds: number };
+  walk?: V3[]; look?: V3; pace?: number; turnSeconds?: number;
+}
+/** The gaps in the first-floor balcony rail: where each stair arrives, and a gap that joins the north and south galleries to the restaurant terrace. */
+export function railGaps(H: HaciendaLayout, dims: HotelDims): { n: [number, number][]; s: [number, number][] } {
+  const half = H.stairs[0]!.w / 2, B = H.block, out = { n: [] as [number, number][], s: [] as [number, number][] };
+  const s0 = H.stairs[0]!, s1 = H.stairs[1]!;
+  out.n.push([s0.x + half, s0.x + s0.w]); out.s.push([s1.x + half, s1.x + s1.w]);
+  out.n.push([B.x + 3.0, B.x + 5.0]); out.s.push([B.x + 3.0, B.x + 5.0]);
+  void dims;
+  return out;
+}
+
+export function hotelTour(H: HaciendaLayout, dims: HotelDims): TourStop[] {
+  const fh = dims.floor_height_m, rd = dims.room_depth_m, wd = H.wingDepth, c = H.courtyard, r = showcaseRoom(H);
+  const cz = H.hall.cz, B = H.block, E = B.x + B.w, Lb = H.lobby, Kt = H.kitchen, Lf = H.lift, G = H.garden, mx = H.site.w / 2;
+  const bx0 = r.x + 1.75, doorU = r.x + 0.12 * r.w + 0.5, st0 = H.stairs[0]!, half = st0.w / 2, y1 = 1.6, y2 = fh + 1.6;
+  const roomStand: V3 = [r.x + 1.2, 1.55, 2.6], bathStand: V3 = [bx0 + 0.75, 1.5, 5.0];
+  const lobbyStand: V3 = [Lb.x + 4.2, y1, cz + 2.6], kitchenStand: V3 = [Kt.x + 3.2, y1, Kt.z + 1.7], restStand: V3 = [B.x + 3.9, y2, 20.3];
+  const door = Lb.z + 6.6, courtStand: V3 = [c.x + 6.0, y1, c.z + 3.5], balStand: V3 = [c.x + 6.0, y2, wd - 1.1];
+  const toLobbyDoor: V3[] = [[Kt.x + 1.4, y1, Kt.z + 4.0], [Kt.x + 1.3, y1, Lb.z - 0.8], [Kt.x + 1.3, y1, Lb.z + 0.2], [B.x + 1.8, y1, Lb.z + 3.2]];
+  const archX = H.north[Math.min(4, H.north.length - 1)]!.x + H.north[0]!.w / 2;          // the middle of an arch of the north arcade
+  const sx = st0.x + half / 2, sx2 = st0.x + half + half / 2, sz = st0.z;                  // the two flights of the first stair
+  const gap = B.x + 4.0;
+  return [
+    { id: "site", cut: true, orbit: { centre: [mx + 4, 3, cz], radius: 68, height: 38, from: 2.1, sweep: Math.PI * 2, seconds: 18 } },
+    { id: "garden", cut: true, walk: [[G.x + G.w - 0.5, 1.65, cz], [G.x + G.w * 0.5, 1.65, cz], [E + 3.2, y1, cz]], pace: 2.3 },
+    { id: "lobby", cut: false, walk: [[E + 3.2, y1, cz], [E + 0.6, y1, cz], [E - 0.9, y1, cz], [E - 2.6, y1, cz + 0.6], lobbyStand], look: [-0.9, -0.05, 0.4], turnSeconds: 12 },
+    { id: "kitchen", cut: false, walk: [lobbyStand, [B.x + 1.8, y1, Lb.z + 3.2], [Kt.x + 1.3, y1, Lb.z + 2.0], [Kt.x + 1.3, y1, Lb.z + 0.2], [Kt.x + 1.3, y1, Lb.z - 0.8], [Kt.x + 1.4, y1, Kt.z + 4.0], [Kt.x + 1.5, y1, Kt.z + 1.7], kitchenStand], look: [0.5, -0.05, 1], turnSeconds: 12 },
+    { id: "court", cut: false, walk: [kitchenStand, [Kt.x + 1.5, y1, Kt.z + 1.7], ...toLobbyDoor.slice(0, 3), [B.x + 1.4, y1, Lb.z + 2.4], [B.x + 2.2, y1, Lb.z + 4.5], [B.x + 1.0, y1, door], [B.x - 1.4, y1, door - 0.2], [18.25, y1, door - 2.4], [18.25, y1, c.z + 8.0], [courtStand[0] + 2.0, y1, c.z + 4.6], courtStand], look: [0, -0.12, 1], turnSeconds: 13 },
+    { id: "balcony", cut: false, walk: [courtStand, [archX, y1, c.z + 1.2], [archX, y1, wd - 1.1], [sx + 0.4, y1, wd - 0.9], [sx, y1, sz + 0.4], [sx, fh / 2 + y1, sz + 2.8], [(sx + sx2) / 2, fh / 2 + y1, sz + 3.2], [sx2, fh / 2 + y1, sz + 2.8], [sx2, y2, sz + 0.5], [sx2 + 0.1, y2, wd - 1.1], [(sx2 + balStand[0]) / 2, y2, wd - 1.1], balStand], look: [0, -0.2, 1], turnSeconds: 13 },
+    { id: "restaurant", cut: false, walk: [balStand, [B.x - 1.0, y2, wd - 1.1], [gap, y2, wd - 1.1], [gap, y2, wd + 0.9], [gap, y2, Kt.z + 1.7], [B.x + 3.9, y2, 16.5], restStand], look: [-1, -0.05, 0.1], turnSeconds: 14 },
+    { id: "room", cut: true, walk: [[B.x - 0.7, y1, Lf.z + 1.2], [archX, y1, Lf.z + 0.7], [archX, y1, wd - 1.0], [doorU + 3.0, 1.55, wd - 1.1], [doorU + 0.4, 1.55, rd + 1.2], [doorU, 1.55, rd + 0.1], [doorU, 1.55, rd - 1.0], [doorU + 0.1, 1.55, 4.0], roomStand], look: [0.35, -0.05, -1], turnSeconds: 14 },
+    { id: "bath", cut: false, walk: [roomStand, [doorU + 0.2, 1.55, 3.9], [doorU + 0.2, 1.55, 5.05], [bx0 - 0.05, 1.5, 5.05], bathStand], look: [1, -0.08, 0.3], turnSeconds: 11 },
+    { id: "dusk", cut: true, orbit: { centre: [mx + 4, 3, cz], radius: 70, height: 30, from: 1.2, sweep: Math.PI * 1.1, seconds: 14 } },
+  ];
 }

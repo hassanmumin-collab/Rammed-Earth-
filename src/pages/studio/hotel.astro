@@ -10,7 +10,7 @@ import hotelJson from "../../../content/models/hotel.json";
 import hallJson from "../../../content/models/meeting-hall.json";
 import { model as hallSchema } from "../../lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../../lib/hallLayout";
-import { hotelViews, layoutHacienda, type Rect } from "../../lib/hotelLayout";
+import { hotelTour, hotelViews, layoutHacienda, type Rect } from "../../lib/hotelLayout";
 
 // Plan of the hotel, drawn from the same layout code that the tests check. Every size comes from content/models/hotel.json.
 const hall = hallSchema.parse(hallJson), hd = hall.dims;
@@ -19,7 +19,7 @@ const palette = paletteSchema.parse(paletteJson);
 const site = hotel.site.options.find((o) => o.id === hotel.site.default_option)!;
 const fp = { east: platformOuterRadius(hd), west: platformOuterRadius(hd) + outerStairSteps(hd) * hd.outer_stairs_tread_m, northSouth: platformOuterRadius(hd), rampSide: rampLayout(hd).rOut };
 const H = layoutHacienda({ w: site.width_m, d: site.depth_m }, fp, hotel.dims);
-const S = 10, M = 16;                                   // pixels per metre, margin
+const S = 8, M = 14;                                   // pixels per metre, margin
 const W = site.width_m * S + 2 * M, D = site.depth_m * S + 2 * M;
 const px = (v: number) => (M + v * S).toFixed(1);
 const rect = (r: Rect, cls: string, label?: string, size = 9, rotate = false) =>
@@ -39,6 +39,15 @@ const hallParts = () => {
 };
 const floorSvg = (floor: 0 | 1) => {
   const parts: string[] = [`<rect x="${M}" y="${M}" width="${site.width_m * S}" height="${site.depth_m * S}" class="site"/>`, hallParts()];
+  { // the garden between the hotel and the hall: lawns, promenade, two reflecting pools, palms and shade trees
+    const G = H.garden, pw = hotel.dims.promenade_width_m, pwd = hotel.dims.garden_pool_width_m, cz = H.hall.cz;
+    parts.push(rect({ x: G.x + 0.4, z: 0.6, w: G.w - 0.8, d: cz - 8.9 - 0.6 }, "lawn"), rect({ x: G.x + 0.4, z: cz + 8.9, w: G.w - 0.8, d: H.site.d - 0.6 - cz - 8.9 }, "lawn"));
+    parts.push(rect({ x: G.x, z: cz - pw / 2, w: G.w, d: pw }, "prom"));
+    parts.push(rect({ x: G.x + 3, z: cz - pw / 2 - 0.3 - pwd, w: G.w - 6, d: pwd }, "pool"), rect({ x: G.x + 3, z: cz + pw / 2 + 0.3, w: G.w - 6, d: pwd }, "pool"));
+    for (let x = G.x + 4.5; x < G.x + G.w - 3; x += 4.5) for (const sd of [-1, 1]) parts.push(`<circle cx="${px(x)}" cy="${px(cz + sd * 9.9)}" r="${(1.6 * S).toFixed(1)}" class="palm"/>`);
+    for (const [x, z] of [[8, 5.8], [16.5, 6.6], [25, 5.6], [8, H.site.d - 5.8], [16.5, H.site.d - 6.6], [25, H.site.d - 5.6]] as const) parts.push(`<circle cx="${px(G.x + x)}" cy="${px(z)}" r="${(2.6 * S).toFixed(1)}" class="tree"/>`);
+    parts.push(`<text x="${(M + (G.x + G.w / 2) * S).toFixed(1)}" y="${(M + (cz - 11.8) * S).toFixed(1)}" text-anchor="middle" font-size="11" class="lbl">Garden and covered walkway</text>`);
+  }
   parts.push(rect(H.courtyard, "court"), rect(H.deck, "deck"), rect(H.pool, "pool", "Pool"));
   for (const r of H.north) parts.push(rect(r, "room"), gallery(r, "n"));
   for (const r of H.south) parts.push(rect(r, "room"), gallery(r, "s"));
@@ -52,7 +61,10 @@ const floorSvg = (floor: 0 | 1) => {
 };
 const total = H.roomCount, per = H.roomsPerFloor;
 const { views: viewPoints, anchors } = hotelViews(H, hotel.dims);
-const views = hotel.views.map((v) => ({ ...v, ...viewPoints.find((p) => p.id === v.id)! }));
+const tourPaths = hotelTour(H, hotel.dims);
+const tour = hotel.tour.stops.map((t) => ({ ...t, ...tourPaths.find((p) => p.id === t.id)! }));
+if (tour.some((t) => !("cut" in t))) throw new Error("A tour stop in hotel.json has no path in hotelTour()");
+const aerial = viewPoints[0]!;
 const notes: Record<string, ResolvedNote> = {};
 for (const n of hotel.hotspots) notes[`hotspot:${n.id}`] = { id: n.id, title: n.title, note: n.note, kind: "design", citations: [] };
 const sunCfg = hall.sun;
@@ -70,9 +82,9 @@ const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coo
     <section class="mb-10" aria-labelledby="plan-h" data-testid="hotel-plan-section">
       <h2 id="plan-h" class="mb-2 text-2xl font-semibold">Plan of the hotel and the meeting hall</h2>
       <p class="mb-3 max-w-2xl text-sm" data-testid="hotel-summary">
-        <strong>{per} rooms on each floor, {total} rooms in all</strong>, on a site of about {site.width_m * site.depth_m} m² ({hotel.site.plots} plots of {hotel.site.plot_side_m} m by {hotel.site.plot_side_m} m). The meeting hall keeps its place at the east end of the site, and the hotel fills the land to the west of it. The perimeter wall is outside these plots.
+        <strong>{per} rooms on each floor, {total} rooms in all</strong>, on a site of about {site.width_m * site.depth_m} m² ({hotel.site.plots} plots of {hotel.site.plot_side_m} m by {hotel.site.plot_side_m} m: {hotel.site.plots_first} at first and {hotel.site.plots_added} more added later). The meeting hall keeps its place at the east end of the site. The hotel stands at the west end, and the {hotel.dims.garden_m} m between them is a landscaped garden with a covered walkway. The perimeter wall is outside these plots.
       </p>
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid gap-6">
         <figure><div set:html={floorSvg(0)} /><figcaption class="mt-1 text-sm font-semibold">Ground floor: {per} rooms, the lobby with its front desk and lounge, the kitchen next to it, the lift, the courtyard with its pool, and a covered link to the hall</figcaption></figure>
         <figure><div set:html={floorSvg(1)} /><figcaption class="mt-1 text-sm font-semibold">First floor: {per} rooms, the gallery balcony round the courtyard, and the restaurant, a roofed terrace over the lobby and kitchen that is open at the pool side and at the hall side</figcaption></figure>
       </div>
@@ -86,12 +98,16 @@ const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coo
 
     <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
     <HotelViewer client:only="react" layout={H} dims={hotel.dims} hallModel={hall} palette={palette} sun={sunCfg} sunSource={sunSource} notes={notes}
-      hotspots={hotel.hotspots.map((h) => ({ id: h.id, title: h.title }))} views={views} anchors={anchors} roomCount={total} roomsPerFloor={per}>
+      hotspots={hotel.hotspots.map((h) => ({ id: h.id, title: h.title }))} aerial={aerial} tour={tour} tourTitle={hotel.tour.title} anchors={anchors} roomCount={total} roomsPerFloor={per}>
       <div slot="fallback" class="min-h-[1000px] rounded border-2 border-charcoal bg-white/40 p-4" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
     </HotelViewer>
   </div>
 </Base>
 <style is:global>
+  [data-testid^="hotel-plan-"] .lawn { fill: #b9cf9a; }
+  [data-testid^="hotel-plan-"] .prom { fill: #e0d2b2; stroke: #a8977a; }
+  [data-testid^="hotel-plan-"] .palm { fill: #6b9a45; stroke: #3e6a24; }
+  [data-testid^="hotel-plan-"] .tree { fill: #7fae52; fill-opacity: 0.8; stroke: #3e6a24; }
   [data-testid^="hotel-plan-"] .site { fill: #efe3cc; stroke: #2b2623; stroke-width: 1.5; }
   [data-testid^="hotel-plan-"] .ring { fill: #cdbd9b; stroke: #a8977a; }
   [data-testid^="hotel-plan-"] .wall { fill: #b98a5a; stroke: #7d5a38; }

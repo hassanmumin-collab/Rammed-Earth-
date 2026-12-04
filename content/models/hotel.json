@@ -2,45 +2,29 @@
   "id": "hotel",
   "title": "Hotel",
   "status": "illustrative",
-  "status_note": "Concept layout for a two-storey courtyard hotel in the style of a hacienda. All sizes are design assumptions for this illustration, not engineering values. The site shape is assumed to be a rectangle until the real outline is known.",
+  "status_note": "Concept layout for a two-storey courtyard hotel in the style of a hacienda, with a landscaped garden between it and the meeting hall. All sizes are design assumptions for this illustration, not engineering values. The site shape is assumed to be a rectangle until the real outline is known.",
   "site": {
-    "plots": 7,
+    "plots": 10,
     "plot_side_m": 20,
-    "shape_assumption": "A single rectangle with the same total area as seven plots of 20 m by 20 m. The real outline has not been given yet.",
+    "shape_assumption": "A single rectangle with the same total area as ten plots of 20 m by 20 m (seven at first, three more added on 2026-12-04). The real outline has not been given yet.",
     "options": [
       {
         "id": "a",
-        "label": "70 m by 40 m",
-        "width_m": 70,
+        "label": "100 m by 40 m",
+        "width_m": 100,
         "depth_m": 40
       },
       {
         "id": "b",
-        "label": "60 m by 46.7 m",
-        "width_m": 60,
-        "depth_m": 46.7
-      },
-      {
-        "id": "c",
-        "label": "56 m by 50 m",
-        "width_m": 56,
+        "label": "80 m by 50 m",
+        "width_m": 80,
         "depth_m": 50
-      },
-      {
-        "id": "d",
-        "label": "53 m by 53 m",
-        "width_m": 53,
-        "depth_m": 53
-      },
-      {
-        "id": "e",
-        "label": "50 m by 56 m",
-        "width_m": 50,
-        "depth_m": 56
       }
     ],
     "default_option": "a",
-    "perimeter_wall": "outside the plots"
+    "perimeter_wall": "outside the plots",
+    "plots_first": 7,
+    "plots_added": 3
   },
   "dims": {
     "room_width_m": 4.2,
@@ -71,7 +55,11 @@
     "service_length_m": 2.4,
     "window_width_m": 2.9,
     "tree_gap_m": 3.5,
-    "restaurant_roof_clear_m": 3.5
+    "restaurant_roof_clear_m": 3.5,
+    "garden_m": 30,
+    "promenade_width_m": 5,
+    "garden_pool_width_m": 4.5,
+    "lantern_spacing_m": 6
   },
   "programme": {
     "reception_and_lobby": true,
@@ -81,7 +69,7 @@
     "terrace": true,
     "covered_link_to_hall": true
   },
-  "decision": "Owner decision 2026-12-04: two floors of rooms around the courtyard, like a Spanish hacienda. This replaces the single-storey brief in SPEC 6.4.",
+  "decision": "Owner decisions: 2026-12-04, two floors of rooms round a courtyard, like a Spanish hacienda (replaces the single-storey brief in SPEC 6.4); then three more plots (ten in all) used for a landscaped garden between the hotel and the hall.",
   "hotspots": [
     {
       "id": "courtyard",
@@ -154,18 +142,32 @@
       "note": "The kitchen is next to the lobby, with a door from the lobby for staff and a service door onto the courtyard. It is shown with a cold room, a central cooking island under an extract hood, wall ovens, sinks and prep tables. It is a concept layout and has not been designed by a catering consultant."
     },
     {
+      "id": "garden",
+      "title": "Garden between the hotel and the hall",
+      "kind": "design",
+      "sources": [],
+      "note": "The land between the hotel and the meeting hall is a landscaped garden: a stone promenade along the axis of the hall, two long reflecting pools, rows of date palms, lawns with flower beds and shrubs, shade trees, benches and lantern posts, and stone walkways that cross the lawns."
+    },
+    {
       "id": "link",
       "title": "Covered link to the meeting hall",
       "kind": "design",
       "sources": [],
-      "note": "A covered walkway joins the hotel entrance to the foot of the hall's stairs, so guests walk between them in shade."
+      "note": "A covered walkway with a slatted timber roof runs the whole way from the hotel entrance to the foot of the hall's stairs, between the two reflecting pools, so guests walk between the buildings in dappled shade."
     },
     {
       "id": "room",
       "title": "A guest room",
       "kind": "design",
       "sources": [],
-      "note": "The room follows a typical international hotel layout: an entrance hall with the wardrobe and the bathroom, then the bedroom with the bed's head on a side wall, the television opposite on a console, and a desk and a lounge chair at the window. The floor and ceiling are timber and the walls are clay plaster. Use the all-round guest room view to turn right round inside it."
+      "note": "The room follows a typical international hotel layout: an entrance hall with the wardrobe and the bathroom, then the bedroom with the bed's head on a side wall, the television opposite on a console, and a desk and a lounge chair at the window. The floor and ceiling are timber and the walls are clay plaster. Use the all-round guest room view to walk in from the door and turn right round inside it."
+    },
+    {
+      "id": "ventilation",
+      "title": "Bathroom ventilation",
+      "kind": "design",
+      "sources": [],
+      "note": "The bathroom has no outer wall, so it has no window. A fan in its ceiling draws the damp air into a vertical shaft in the corner by the door wall. The bathroom on the floor above has its own fan in the same shaft, and the shaft ends in a small earth chimney with a cap on the roof. Fresh air comes in from the bedroom, which has the large window, through a grille low in the bathroom door. The size of the fan and the shaft is not designed."
     },
     {
       "id": "bathroom",
@@ -182,76 +184,69 @@
       "note": "The meeting hall keeps its place at the end of the site, with its entrance, stairs and ramp facing the hotel."
     }
   ],
-  "views": [
-    {
-      "id": "aerial",
-      "label": "Aerial",
-      "hour": 10,
-      "inside": false,
-      "pano": false
-    },
-    {
-      "id": "courtyard",
-      "label": "Courtyard",
-      "hour": 11,
-      "inside": false,
-      "pano": false
-    },
-    {
-      "id": "balcony",
-      "label": "First-floor balcony",
-      "hour": 11,
-      "inside": false,
-      "pano": false
-    },
-    {
-      "id": "entrance",
-      "label": "Entrance and link",
-      "hour": 15,
-      "inside": false,
-      "pano": false
-    },
-    {
-      "id": "lobby",
-      "label": "Lobby 360°",
-      "hour": 11,
-      "inside": true,
-      "pano": true
-    },
-    {
-      "id": "kitchen",
-      "label": "Kitchen 360°",
-      "hour": 11,
-      "inside": true,
-      "pano": true
-    },
-    {
-      "id": "restaurant",
-      "label": "Restaurant 360°",
-      "hour": 11,
-      "inside": true,
-      "pano": true
-    },
-    {
-      "id": "room",
-      "label": "Guest room 360°",
-      "hour": 11,
-      "inside": true,
-      "pano": true
-    },
-    {
-      "id": "bath",
-      "label": "Bathroom 360°",
-      "hour": 11,
-      "inside": true,
-      "pano": true
-    },
-    {
-      "id": "night",
-      "label": "Night",
-      "hour": 20,
-      "inside": false,
-      "pano": false
-    }
-  ]
+  "tour": {
+    "title": "Tour of the hotel",
+    "stops": [
+      {
+        "id": "site",
+        "label": "The hotel and the hall from above",
+        "hour": 10,
+        "caption": "The whole site from above: the hotel round its courtyard at one end, the meeting hall at the other, and the garden between them."
+      },
+      {
+        "id": "garden",
+        "label": "Garden walkway",
+        "hour": 13,
+        "caption": "A stone promenade runs from the hall to the hotel under a slatted covered walk, between two long reflecting pools, with date palms, lawns and flower beds on either side."
+      },
+      {
+        "id": "lobby",
+        "label": "Lobby",
+        "hour": 13,
+        "caption": "Through the glazed entrance into the lobby: a polished stone front desk, a timber slat wall, and a lounge with sofas, armchairs and a stone coffee table, with the courtyard beyond the glass."
+      },
+      {
+        "id": "kitchen",
+        "label": "Kitchen",
+        "hour": 13,
+        "caption": "A door from the lobby leads into the kitchen: a cold room, a cooking island under an extract hood, wall ovens, sinks and prep tables."
+      },
+      {
+        "id": "court",
+        "label": "Courtyard",
+        "hour": 12,
+        "caption": "Out into the courtyard: the pool and its stone deck, shade trees, the pergola and bar, and the rammed earth arcade and timber balcony all round."
+      },
+      {
+        "id": "balcony",
+        "label": "Stairs and first-floor balcony",
+        "hour": 12,
+        "caption": "Up the stair to the timber balcony that runs round the courtyard, looking down on the pool."
+      },
+      {
+        "id": "restaurant",
+        "label": "Restaurant",
+        "hour": 17.5,
+        "caption": "The restaurant on the first floor: roofed, open at the pool side and at the hall side, with the kitchen directly below."
+      },
+      {
+        "id": "room",
+        "label": "Guest room",
+        "hour": 11,
+        "caption": "Down in the lift and along the arcade to a guest room: the entrance hall, then the bed, the television, the desk and the lounge chair, with the large window looking out to the tall shade trees."
+      },
+      {
+        "id": "bath",
+        "label": "Bathroom",
+        "hour": 11,
+        "caption": "The bathroom: a soaking bath with a rain shower, a wall-hung toilet, a stone vanity with a backlit mirror and a round brass mirror, and the ventilation shaft in the corner."
+      },
+      {
+        "id": "dusk",
+        "label": "The hotel at dusk",
+        "hour": 19.3,
+        "caption": "The hotel and the garden at dusk, with the lights on."
+      }
+    ]
+  }
 }

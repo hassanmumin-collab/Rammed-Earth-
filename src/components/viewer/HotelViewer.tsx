@@ -3,15 +3,16 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { ModelData, Palette, ResolvedNote } from "../../lib/model-schema";
-import type { HaciendaLayout, HotelDims, V3 } from "../../lib/hotelLayout";
+import type { HaciendaLayout, HotelDims, TourStop, V3 } from "../../lib/hotelLayout";
 import { formatSolarTime, sunPosition } from "../../lib/sun";
 import { createEarthMaterial, texturesFromData, type EarthTextures } from "./earthMaterial";
 import { TEXTURE_SIZES, type EarthData } from "./earthData";
 import { requestEarthData } from "./earthPreload";
 import { buildHall } from "./hallGeometry";
 import { buildHotel } from "./hotelGeometry";
-import { leafTexture } from "./treeGeometry";
+import { frondTexture, leafTexture } from "./treeGeometry";
 
+export interface TourStopData extends TourStop { label: string; caption: string; hour: number }
 export interface HotelViewerProps {
   layout: HaciendaLayout;
   dims: HotelDims;
@@ -21,21 +22,28 @@ export interface HotelViewerProps {
   sunSource: { label: string; section: string };
   notes: Record<string, ResolvedNote>;
   hotspots: { id: string; title: string }[];
-  views: { id: string; label: string; hour: number; inside: boolean; pano: boolean; position: V3; target: V3 }[];
+  aerial: { position: V3; target: V3; fov: number };
+  tour: TourStopData[];
+  tourTitle: string;
   anchors: Record<string, V3>;
   roomCount: number; roomsPerFloor: number;
 }
 
 declare global {
-  interface Window { __hotel?: { snapshot: () => string; setView: (id: string) => void; setHour: (h: number) => void; setRoofs: (on: boolean) => void; state: () => Record<string, unknown> } }
+  interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; state: () => Record<string, unknown> } }
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-type SceneProps = HotelViewerProps & { hour: number; viewId: string; roofsOn: boolean; spin: boolean; onStopSpin: () => void; activeId: string | null; onSelect: (id: string) => void; onReady: () => void; bridge: React.MutableRefObject<{ snapshot: () => string; state: () => Record<string, unknown> } | null> };
+/** Where the tour is. Lives in a ref so the camera can follow it every frame without re-rendering React. */
+export interface TourCtl { idx: number; phase: "idle" | "fadeout" | "fadein" | "orbit" | "move" | "turn"; t: number; playing: boolean; fade: number; jumped: boolean }
+export interface TourUi { idx: number; phase: TourCtl["phase"]; playing: boolean; fade: number }
+interface Bridge { snapshot: () => string; state: () => Record<string, unknown> }
+
+type SceneProps = HotelViewerProps & { ctl: React.MutableRefObject<TourCtl>; onUi: (u: TourUi) => void; onHour: (h: number) => void; manual: "free" | "pano"; hour: number; roofsOn: boolean; activeId: string | null; onSelect: (id: string) => void; onReady: () => void; bridge: React.MutableRefObject<Bridge | null> };
 
 function Scene(props: SceneProps) {
-  const { layout, dims, hallModel, palette, sun: sunCfg, hour, viewId, roofsOn, spin, activeId, views, anchors, hotspots, onSelect, onReady, bridge, onStopSpin } = props;
+  const { layout, dims, hallModel, palette, sun: sunCfg, hour, roofsOn, activeId, aerial, tour, anchors, hotspots, onSelect, onReady, bridge, ctl, onUi, onHour, manual } = props;
   const { gl, scene, camera } = useThree();
   const invalidate = useThree((st) => st.invalidate);
   const reg = useRef<Record<string, THREE.Object3D | null>>({});
@@ -60,13 +68,15 @@ function Scene(props: SceneProps) {
           stone: std("#d9caa9", 0.5), deck: std("#cdb894", 0.6), tadelakt: std("#c6a982", 0.35), poolTile: std("#5fa6b1", 0.4), linen: std("#f1ebe0", 0.9), rug: std("#b79f7a", 1),
           brass: std("#c8a24a", 0.35, 0.85, THREE.DoubleSide), foliage: std("#4f7a3a", 0.9), trunk: std("#5a4129", 0.9), boundary: std("#c8a24a", 0.4, 0.6), ground: std("#cdb894", 1),
           water: new THREE.MeshStandardMaterial({ color: "#58b2c0", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.72, emissive: new THREE.Color("#2aa6b8"), emissiveIntensity: 0 }),
-          glass: new THREE.MeshStandardMaterial({ color: "#9fb8c0", roughness: 0.08, transparent: true, opacity: 0.32, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0, depthWrite: false }),
+          glass: new THREE.MeshStandardMaterial({ color: "#9fb8c0", roughness: 0.08, transparent: true, opacity: 0.16, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0, depthWrite: false }),
           glow: glow("#ffd9a0"),
           stoneDark: std("#4a443f", 0.35), steel: std("#c4cacf", 0.35, 0.5), fabric: std("#d8cdb8", 0.95), sofa: std("#9a6b47", 0.55), cushion: std("#a98466", 0.9),
           mirror: new THREE.MeshStandardMaterial({ color: "#e8eef0", roughness: 0.04, metalness: 0.15, emissive: new THREE.Color("#6d7a80"), emissiveIntensity: 0.28 }),
           tv: new THREE.MeshStandardMaterial({ color: "#0b0b0e", roughness: 0.18, metalness: 0.3, emissive: new THREE.Color("#10151c"), emissiveIntensity: 0.6 }),
           curtain: new THREE.MeshStandardMaterial({ color: "#f6f1e6", roughness: 1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
-          bark: std("#5a4129", 0.95), core: std("#2d4d22", 1),
+          bark: std("#5a4129", 0.95), core: std("#2d4d22", 1), grass: std("#5f8b3d", 1), soil: std("#6b4f35", 1),
+          flowerA: std("#e0789a", 0.8), flowerB: std("#f2c94c", 0.8), flowerC: std("#cdb9ea", 0.8),
+          fronds: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }),
           leaves: new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }),
           // meeting hall
           plinth: std("#9a8366", 0.95), hallRoof: std("#6a5547", 0.6, 0.15, THREE.DoubleSide), fascia: std("#7d5a38", 0.55, 0, THREE.DoubleSide), platform: std("#cdbd9b", 0.6), trim: std("#a8977a", 0.7),
@@ -96,43 +106,82 @@ function Scene(props: SceneProps) {
   }, [sun, mid, invalidate]);
   useEffect(() => { if (!built) return; built.mats.glass.emissiveIntensity = night * 0.9; built.mats.water.emissiveIntensity = night * 0.6; invalidate(); }, [night, built, invalidate]);
 
-  // Camera views, animated.
-  const view = views.find((v) => v.id === viewId) ?? views[0]!;
-  // A 360 view stands still and turns on the spot: the camera orbits a target a hair in front of it.
-  const aim = (v: typeof view) => { const p = new THREE.Vector3(...v.position), t = new THREE.Vector3(...v.target); return { pos: p, tgt: v.pano ? p.clone().add(t.sub(p).normalize().multiplyScalar(0.03)) : t }; };
-  const target = useRef(aim(view).tgt.clone());
+  // ---- the tour: walk the path of each stop, stand still and turn right round, then go on to the next stop
+  const target = useRef(new THREE.Vector3(...aerial.target));
   const controls = useRef<any>(null);
-  const goal = useRef({ ...aim(view), moving: true });
-  const wasMounted = useRef(false);
-  useEffect(() => { goal.current = { ...aim(view), moving: true }; if (wasMounted.current) invalidate(); wasMounted.current = true; }, [viewId]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = useRef(true);
   const [markersOn, setMarkersOn] = useState(false);
-  useFrame((st, dt) => {
-    const g = goal.current;
-    if (g.moving) {
-      st.invalidate();
-      const k = 1 - Math.pow(0.0015, dt);
-      camera.position.lerp(g.pos, k); target.current.lerp(g.tgt, k);
-      if (camera.position.distanceTo(g.pos) < 0.02 && target.current.distanceTo(g.tgt) < 0.02) g.moving = false;
+  const curves = useMemo(() => tour.map((st) => { if (!st.walk) return null; const pts = st.walk.map((p) => new THREE.Vector3(...p)); const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.5); return { curve, len: curve.getLength() }; }), [tour]);
+  const lastKey = useRef("");
+  const publish = (force = false) => { const c = ctl.current, key = `${c.idx}|${c.phase}|${c.playing}`; if (force || key !== lastKey.current) { lastKey.current = key; onUi({ idx: c.idx, phase: c.phase, playing: c.playing, fade: c.fade }); } };
+  const setFov = (f: number) => { const cam = camera as THREE.PerspectiveCamera; if (Math.abs(cam.fov - f) > 0.01) { cam.fov = f; cam.updateProjectionMatrix(); } };
+  const look = (pos: THREE.Vector3, dir: THREE.Vector3, tiny: boolean) => {
+    camera.position.copy(pos); target.current.copy(pos).addScaledVector(dir, tiny ? 0.03 : 1);
+    if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
+  };
+  const begin = (i: number, cutIn: boolean) => {                                  // start stop i, fading if the camera has to be moved
+    const c = ctl.current; c.idx = i; c.t = 0; c.jumped = false;
+    onHour(tour[i]!.hour);
+    if (cutIn && c.phase !== "idle") { c.phase = "fadeout"; c.fade = 0; } else c.phase = tour[i]!.orbit ? "orbit" : "move";
+    publish(true);
+  };
+  const place = (i: number, t: number, phase: "orbit" | "move" | "turn") => {      // put the camera where the stop is at progress t
+    const st = tour[i]!, v = new THREE.Vector3();
+    if (phase === "orbit" && st.orbit) {
+      const o = st.orbit, th = o.from + o.sweep * smooth(0, 1, t) * 0.35 + o.sweep * t * 0.65;
+      v.set(o.centre[0] + o.radius * Math.cos(th), o.height - 5 * t, o.centre[2] + o.radius * Math.sin(th));
+      camera.position.copy(v); target.current.set(...o.centre);
       if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
+      setFov(50); return;
     }
-    if (view.pano && spin && controls.current) { controls.current.update(); st.invalidate(); }
+    const cv = curves[i]; if (!cv || !st.walk) return;
+    setFov(st.turnSeconds ? 84 : 62);
+    const fin = new THREE.Vector3(...(st.look ?? [-1, -0.05, 0])).normalize();
+    if (phase === "turn") {
+      const yaw = Math.atan2(fin.z, fin.x) + Math.PI * 2 * t, cp = Math.cos(Math.asin(clamp01(Math.abs(fin.y)) * Math.sign(fin.y)));
+      look(cv.curve.getPointAt(1), new THREE.Vector3(Math.cos(yaw) * cp, fin.y, Math.sin(yaw) * cp).normalize(), true); return;
+    }
+    const pos = cv.curve.getPointAt(Math.min(1, t)), tan = cv.curve.getTangentAt(Math.min(1, t));
+    const dir = new THREE.Vector3(tan.x, tan.y * 0.2, tan.z).normalize();
+    if (st.look) dir.lerp(fin, smooth(0.85, 1, t)).normalize();
+    look(pos, dir, true);
+  };
+  const advance = () => {
+    const c = ctl.current;
+    if (c.idx + 1 >= tour.length) { c.playing = false; c.phase = "idle"; c.fade = 0; publish(true); return; }
+    const nx = tour[c.idx + 1]!, prevEnd = tour[c.idx]!;
+    const chained = !nx.cut && !!nx.walk && !!prevEnd.walk;
+    begin(c.idx + 1, !chained);
+  };
+  useFrame((st, dt) => {
+    const c = ctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
+    if (stop && c.playing) {
+      st.invalidate();
+      if (c.phase === "fadeout") { c.fade = Math.min(1, c.fade + dt / 0.45); onUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade >= 1) { c.phase = "fadein"; c.t = 0; place(c.idx, 0, stop.orbit ? "orbit" : "move"); } }
+      else if (c.phase === "fadein") { c.fade = Math.max(0, c.fade - dt / 0.6); place(c.idx, 0, stop.orbit ? "orbit" : "move"); onUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade <= 0) { c.phase = stop.orbit ? "orbit" : "move"; publish(true); } }
+      else if (c.phase === "orbit" && stop.orbit) { c.t = Math.min(1, c.t + dt / stop.orbit.seconds); place(c.idx, c.t, "orbit"); if (c.t >= 1) advance(); }
+      else if (c.phase === "move" && curves[c.idx]) { const cv = curves[c.idx]!; c.t = Math.min(1, c.t + (dt * (stop.pace ?? 1.15)) / cv.len); place(c.idx, c.t, "move"); if (c.t >= 1) { if (stop.turnSeconds) { c.phase = "turn"; c.t = 0; publish(true); } else advance(); } }
+      else if (c.phase === "turn" && stop.turnSeconds) { c.t = Math.min(1, c.t + dt / stop.turnSeconds); place(c.idx, c.t, "turn"); if (c.t >= 1) advance(); }
+    } else if (stop && c.jumped) {                                              // jumped to a stop and paused: stand there and look as the stop does
+      c.jumped = false; place(c.idx, c.phase === "turn" ? 0 : 0.5, c.phase === "orbit" ? "orbit" : c.phase === "turn" ? "turn" : "move"); st.invalidate();
+    }
     if (first.current && built) {
-      if (controls.current) { camera.position.copy(g.pos); controls.current.target.copy(g.tgt); controls.current.update(); target.current.copy(g.tgt); }
+      camera.position.set(...aerial.position); target.current.set(...aerial.target); setFov(aerial.fov);
+      if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); }
       first.current = false; onReady(); setMarkersOn(true);
     }
   });
   useEffect(() => {
     bridge.current = {
       snapshot: () => { gl.render(scene, camera); return gl.domElement.toDataURL("image/png"); },
-      state: () => ({ camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour }),
+      state: () => ({ camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour, stop: ctl.current.idx, phase: ctl.current.phase, fov: (camera as THREE.PerspectiveCamera).fov }),
     };
     return () => { bridge.current = null; };
   });
 
   const sunI = 3.4 * smooth(0, 25, alt);
   const warm = new THREE.Color("#ffd9a8").lerp(new THREE.Color("#fff4e0"), smooth(5, 35, alt));
-  const maxPolar = view.inside ? Math.PI - 0.02 : Math.PI / 2 - 0.01;
+  const pano = manual === "pano";
   const markerStyle = (active: boolean): React.CSSProperties => ({ width: 28, height: 28, borderRadius: 14, border: "2px solid #2b2623", background: active ? "#a8472a" : "#f3e9d8", color: active ? "#fff" : "#2b2623", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,.4)" });
   const occluders = ["earth", "plaster", "tile", "hallEarth"].map((k) => ({ get current() { return reg.current[k] ?? null; } })) as unknown as React.RefObject<THREE.Object3D>[];
   const glowTint = (hex: string) => new THREE.Color(hex).multiplyScalar(0.55 + 0.45 * Math.max(night, 0.6));
@@ -143,8 +192,8 @@ function Scene(props: SceneProps) {
       <fog attach="fog" args={[bg, 160, 340]} />
       <hemisphereLight args={["#cfe0ea", "#b39a72", 0.45 + 1.05 * day + 0.08 * night]} />
       <ambientLight intensity={0.2 + 0.35 * day} />
-      <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
-        shadow-camera-left={-55} shadow-camera-right={55} shadow-camera-top={40} shadow-camera-bottom={-40} shadow-camera-near={1} shadow-camera-far={240} />
+      <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[4096, 4096]} shadow-bias={-0.0004} shadow-normalBias={0.06}
+        shadow-camera-left={-(layout.site.w / 2 + 12)} shadow-camera-right={layout.site.w / 2 + 12} shadow-camera-top={layout.site.d / 2 + 22} shadow-camera-bottom={-(layout.site.d / 2 + 22)} shadow-camera-near={1} shadow-camera-far={260} />
       <directionalLight position={[-20, 25, 10]} color="#8aa0c8" intensity={0.5 * night} />
       {built?.hotel.courtLights.slice(0, 3).map((p, i) => <pointLight key={i} position={p} color="#ffcf8a" intensity={34 * Math.max(night, 0.15)} distance={16} decay={2} />)}
       {built?.hotel.roomLights.filter((_, i) => i !== 3).map((p, i) => <pointLight key={`r${i}`} position={p} color="#ffd9a0" intensity={i < 2 ? 14 : 30} distance={i < 2 ? 6 : 12} decay={2} />)}
@@ -180,6 +229,12 @@ function Scene(props: SceneProps) {
           <mesh ref={setRef("bark")} geometry={h.bark} material={M.bark} castShadow receiveShadow />
           <mesh ref={setRef("leaves")} geometry={h.leaves} material={M.leaves} castShadow receiveShadow />
           <mesh ref={setRef("core")} geometry={h.core} material={M.core} castShadow receiveShadow />
+          <mesh ref={setRef("fronds")} geometry={h.fronds} material={M.fronds} castShadow receiveShadow />
+          <mesh ref={setRef("grass")} geometry={h.grass} material={M.grass} receiveShadow />
+          <mesh ref={setRef("soil")} geometry={h.soil} material={M.soil} receiveShadow />
+          <mesh ref={setRef("flowerA")} geometry={h.flowerA} material={M.flowerA} castShadow />
+          <mesh ref={setRef("flowerB")} geometry={h.flowerB} material={M.flowerB} castShadow />
+          <mesh ref={setRef("flowerC")} geometry={h.flowerC} material={M.flowerC} castShadow />
           <mesh ref={setRef("trunk")} geometry={h.trunk} material={M.trunk} castShadow />
           <mesh ref={setRef("glow")} geometry={h.glow} material={M.glow} />
           <mesh ref={setRef("boundary")} geometry={h.boundary} material={M.boundary} />
@@ -207,32 +262,33 @@ function Scene(props: SceneProps) {
           <mesh geometry={hl.toiletRoof} material={M.trim} castShadow receiveShadow />
           <mesh geometry={hl.toiletDoors} material={M.stageM} castShadow />
         </group>
-        {markersOn && hotspots.map((hs, i) => anchors[hs.id] && (
+        {markersOn && !ctl.current.playing && hotspots.map((hs, i) => anchors[hs.id] && (
           <Html key={hs.id} position={anchors[hs.id]!} center zIndexRange={[20, 0]} occlude={occluders}>
             <button type="button" data-testid="hotel-hotspot-marker" data-hotspot={hs.id} aria-label={`Hotspot ${i + 1}: ${hs.title}`} style={markerStyle(activeId === hs.id)} onClick={() => onSelect(hs.id)}>{i + 1}</button>
           </Html>
         ))}
       </>
       ); })()}
-      <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={view.pano ? 0.005 : 0.3} maxDistance={view.pano ? 0.08 : 150} enableZoom={!view.pano} enablePan={!view.pano}
-        rotateSpeed={view.pano ? -0.45 : 1} autoRotate={view.pano && spin} autoRotateSpeed={1.6} minPolarAngle={view.pano ? 0.05 : 0} maxPolarAngle={view.pano ? Math.PI - 0.05 : maxPolar}
-        onStart={() => { goal.current.moving = false; onStopSpin(); }} />
+      <OrbitControls ref={controls} makeDefault enabled={!ctl.current.playing} enableDamping dampingFactor={0.08} minDistance={pano ? 0.005 : 0.3} maxDistance={pano ? 0.08 : 160} enableZoom={!pano} enablePan={!pano}
+        rotateSpeed={pano ? -0.45 : 1} minPolarAngle={pano ? 0.05 : 0} maxPolarAngle={pano ? Math.PI - 0.05 : Math.PI / 2 - 0.01} />
     </>
   );
 }
 
 export default function HotelViewer(props: HotelViewerProps) {
-  const { views, notes, hotspots, sun: sunCfg, sunSource } = props;
+  const { notes, hotspots, sun: sunCfg, sunSource, tour, tourTitle } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [viewId, setViewId] = useState(views[0]!.id);
-  const [hour, setHour] = useState(views[0]!.hour);
+  const [hour, setHour] = useState(tour[0]!.hour);
   const [roofsOn, setRoofsOn] = useState(true);
-  const [spin, setSpin] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [webgl, setWebgl] = useState(true);
   const [fs, setFs] = useState(false);
-  const bridge = useRef<{ snapshot: () => string; state: () => Record<string, unknown> } | null>(null);
+  const ctl = useRef<TourCtl>({ idx: -1, phase: "idle", t: 0, playing: false, fade: 0, jumped: false });
+  const [ui, setUi] = useState<TourUi>({ idx: -1, phase: "idle", playing: false, fade: 0 });
+  const bridge = useRef<Bridge | null>(null);
+  const hourRef = useRef(hour);
+  const tween = useRef(0);
   const sun = useMemo(() => sunPosition(sunCfg.latitude_deg, sunCfg.day_of_year, hour), [sunCfg, hour]);
 
   useEffect(() => {
@@ -240,44 +296,84 @@ export default function HotelViewer(props: HotelViewerProps) {
     if (!(c.getContext("webgl2") || c.getContext("webgl"))) setWebgl(false);
     const onFs = () => setFs(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", onFs);
-    return () => document.removeEventListener("fullscreenchange", onFs);
+    return () => { document.removeEventListener("fullscreenchange", onFs); cancelAnimationFrame(tween.current); };
   }, []);
-  const choose = (id: string) => { const v = views.find((x) => x.id === id)!; setViewId(id); setHour(v.hour); setSpin(true); };
+  const setH = (h: number) => { hourRef.current = h; setHour(h); };
+  const tweenHour = (to: number) => {                                           // the sun moves smoothly from one stop's hour to the next
+    cancelAnimationFrame(tween.current);
+    const from = hourRef.current, t0 = performance.now();
+    const step = () => { const u = Math.min(1, (performance.now() - t0) / 2500); setH(from + (to - from) * u * u * (3 - 2 * u)); if (u < 1) tween.current = requestAnimationFrame(step); };
+    step();
+  };
+  const onUi = (u: TourUi) => setUi(u);
+  const poke = () => bridge.current && window.dispatchEvent(new Event("resize"));
+  const startStop = (i: number, play: boolean) => {                              // go straight to stop i
+    const c = ctl.current; c.idx = Math.max(0, Math.min(tour.length - 1, i)); c.t = 0; c.fade = 0; c.playing = play; c.jumped = !play;
+    c.phase = !play ? "turn" : tour[c.idx]!.orbit ? "orbit" : "move";
+    if (!play && tour[c.idx]!.orbit) c.phase = "orbit";
+    tweenHour(tour[c.idx]!.hour); setUi({ idx: c.idx, phase: c.phase, playing: c.playing, fade: 0 }); poke();
+  };
+  const play = () => { const c = ctl.current; if (c.idx < 0 || c.idx >= tour.length - 1 && c.phase === "idle") startStop(0, true); else { c.playing = true; if (c.phase === "idle") c.phase = tour[c.idx]!.orbit ? "orbit" : "move"; setUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); } poke(); };
+  const pause = () => { const c = ctl.current; c.playing = false; setUi({ idx: c.idx, phase: c.phase, playing: false, fade: c.fade }); poke(); };
+  const next = () => startStop(Math.min(tour.length - 1, ctl.current.idx + 1), true);
+  const prev = () => startStop(Math.max(0, ctl.current.idx - 1), true);
   useEffect(() => {
     window.__hotel = {
-      snapshot: () => bridge.current?.snapshot() ?? "", setView: choose, setHour, setRoofs: setRoofsOn,
-      state: () => ({ ...(bridge.current?.state() ?? {}), view: viewId, roofsOn, spin }),
+      snapshot: () => bridge.current?.snapshot() ?? "", setHour: setH, setRoofs: setRoofsOn, play, pause, next, prev, goto: (i) => startStop(i, true), jump: (i) => startStop(i, false),
+      state: () => ({ ...(bridge.current?.state() ?? {}), roofsOn, playing: ctl.current.playing, stop: ctl.current.idx, phase: ctl.current.phase, fade: ctl.current.fade }),
     };
     return () => { delete window.__hotel; };
   });
-  const shot = () => { const url = bridge.current?.snapshot(); if (!url) return; const a = document.createElement("a"); a.href = url; a.download = `earthworks-hotel-${viewId}-${formatSolarTime(hour).replace(":", "")}.png`; document.body.appendChild(a); a.click(); a.remove(); };
+  const shot = () => { const url = bridge.current?.snapshot(); if (!url) return; const a = document.createElement("a"); a.href = url; a.download = `earthworks-hotel-${formatSolarTime(hour).replace(":", "")}.png`; document.body.appendChild(a); a.click(); a.remove(); };
   const toggleFs = () => { const el = wrapRef.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); };
   const btn = "min-h-11 rounded border-2 border-charcoal px-3 py-2 text-sm font-semibold hover:bg-sand-dark focus-visible:outline-2 disabled:opacity-50";
   const on = "bg-terracotta text-white border-terracotta hover:bg-terracotta";
   if (!webgl) return <p className="rounded border-2 border-terracotta bg-white p-4" data-testid="no-webgl">This 3D view needs WebGL, which this browser does not offer.</p>;
   const active = activeId ? notes[`hotspot:${activeId}`] : null;
+  const stop = ui.idx >= 0 ? tour[ui.idx] : null;
+  const manual: "free" | "pano" = !ui.playing && stop && !stop.orbit && (ui.phase === "move" || ui.phase === "turn") ? "pano" : "free";
+  const finished = ui.idx >= tour.length - 1 && ui.phase === "idle" && !ui.playing;
 
   return (
-    <div ref={wrapRef} data-testid="hotel-viewer" data-ready={ready ? "true" : "false"} data-preset={viewId} data-hour={hour} data-roofs={roofsOn ? "on" : "off"} data-pano={views.find((v) => v.id === viewId)?.pano ? "true" : "false"} data-spin={spin ? "true" : "false"} className="bg-sand">
+    <div ref={wrapRef} data-testid="hotel-viewer" data-ready={ready ? "true" : "false"} data-hour={hour.toFixed(2)} data-roofs={roofsOn ? "on" : "off"}
+      data-tour-stop={stop ? stop.id : ""} data-tour-phase={ui.phase} data-tour-playing={ui.playing ? "true" : "false"} className="bg-sand">
       <div className="relative w-full overflow-hidden rounded border-2 border-charcoal" style={{ aspectRatio: fs ? undefined : "16 / 9", height: fs ? "70vh" : undefined, touchAction: "none" }}>
-        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 500, position: [-22, 36, 62] }} gl={{ antialias: true, toneMappingExposure: 1.35 }}>
-          <Scene {...props} hour={hour} viewId={viewId} roofsOn={roofsOn} spin={spin} onStopSpin={() => setSpin(false)} activeId={activeId} onSelect={setActiveId} onReady={() => setReady(true)} bridge={bridge} />
+        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 600, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 1.35 }}>
+          <Scene {...props} ctl={ctl} onUi={onUi} onHour={tweenHour} manual={manual} hour={hour} roofsOn={roofsOn} activeId={activeId} onSelect={setActiveId} onReady={() => setReady(true)} bridge={bridge} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
+        <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: ui.fade }} data-testid="hotel-fade" />
         <p className="pointer-events-none absolute left-2 top-2 rounded bg-white/85 px-2 py-1 text-xs font-semibold">Concept visual. Not a construction design.</p>
+        {stop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="hotel-tour-caption-bar">{ui.idx + 1} of {tour.length}: {stop.label}</p>}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Camera views">
-        {views.map((v) => <button key={v.id} type="button" data-testid={`hotel-preset-${v.id}`} aria-pressed={viewId === v.id} className={`${btn} ${viewId === v.id ? on : ""}`} onClick={() => choose(v.id)}>{v.label}</button>)}
-      </div>
+      <section className="mt-3 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="hotel-tour-panel">
+        <h2 className="text-lg font-semibold">{tourTitle}</h2>
+        <p className="text-xs">One walk through the whole hotel: from above, along the garden, into the lobby and the kitchen, the courtyard, the balcony, the restaurant, a guest room and its bathroom, and the hotel at dusk. At each place the camera stands still and turns right round. Pause to look around yourself by dragging.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {ui.playing
+            ? <button type="button" data-testid="hotel-tour-pause" className={`${btn} ${on}`} onClick={pause}>Pause</button>
+            : <button type="button" data-testid="hotel-tour-play" className={btn} onClick={play}>{finished ? "Play the tour again" : ui.idx >= 0 ? "Continue the tour" : "Play the hotel tour"}</button>}
+          <button type="button" data-testid="hotel-tour-prev" className={btn} onClick={prev} disabled={ui.idx <= 0}>Previous place</button>
+          <button type="button" data-testid="hotel-tour-next" className={btn} onClick={next} disabled={ui.idx >= tour.length - 1}>Next place</button>
+        </div>
+        <ol className="mt-2 flex flex-wrap gap-1" data-testid="hotel-tour-stops">
+          {tour.map((t, i) => (
+            <li key={t.id}><button type="button" data-testid={`hotel-stop-${t.id}`} aria-current={ui.idx === i ? "step" : undefined} className={`rounded border px-2 py-1 text-xs font-semibold hover:bg-sand-dark ${ui.idx === i ? "border-terracotta bg-terracotta text-white" : "border-charcoal"}`} onClick={() => startStop(i, true)}><span className="mr-1 font-bold">{i + 1}</span>{t.label}</button></li>
+          ))}
+        </ol>
+        <div className="mt-2 rounded bg-white/70 p-3" data-testid="hotel-tour-caption" aria-live="polite">
+          {stop ? (<><h3 className="text-base font-semibold" data-testid="hotel-tour-title">{stop.label}</h3><p className="mt-1 text-sm" data-testid="hotel-tour-text">{stop.caption}</p><p className="mt-2 text-xs font-semibold">Design choice in this illustration. It makes no technical claim, so it has no source.</p></>) : <p className="text-sm" data-testid="hotel-tour-hint">Press play to be walked through the hotel, or turn the model yourself with the mouse or one finger.</p>}
+        </div>
+      </section>
+
       <div className="mt-3 rounded border-2 border-charcoal p-3">
         <label htmlFor="hotel-sun" className="block text-sm font-semibold">Sun: <span data-testid="hotel-sun-time">{formatSolarTime(hour)}</span> local solar time, {sunCfg.day_label}</label>
-        <input id="hotel-sun" data-testid="hotel-sun-slider" type="range" min={5} max={20} step={0.25} value={hour} onChange={(e) => setHour(parseFloat(e.target.value))} className="mt-1 w-full" aria-valuetext={`${formatSolarTime(hour)} local solar time`} />
+        <input id="hotel-sun" data-testid="hotel-sun-slider" type="range" min={5} max={20} step={0.25} value={hour} onChange={(e) => { cancelAnimationFrame(tween.current); setH(parseFloat(e.target.value)); }} className="mt-1 w-full" aria-valuetext={`${formatSolarTime(hour)} local solar time`} />
         <p className="text-xs">Sun height {sun.altitudeDeg.toFixed(0)} degrees above the horizon, {sun.altitudeDeg > 0 ? "direction" : "below the horizon, was"} {sun.azimuthDeg.toFixed(0)} degrees from north. Shadows follow the sun for Mogadishu. Position source: {sunSource.label}, {sunSource.section}.</p>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" data-testid="hotel-roof-toggle" aria-pressed={!roofsOn} className={`${btn} ${!roofsOn ? on : ""}`} onClick={() => setRoofsOn((r) => !r)}>{roofsOn ? "Lift off the roofs" : "Put the roofs back"}</button>
-        {views.find((v) => v.id === viewId)?.pano && <button type="button" data-testid="hotel-spin" aria-pressed={spin} className={`${btn} ${spin ? on : ""}`} onClick={() => setSpin((x) => !x)}>{spin ? "Stop turning" : "Turn 360° by itself"}</button>}
         <button type="button" data-testid="hotel-fullscreen" className={btn} onClick={toggleFs}>{fs ? "Exit full screen" : "Full screen"}</button>
         <button type="button" data-testid="hotel-screenshot" className={btn} onClick={shot}>Save a PNG</button>
       </div>

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { model as hallSchema } from "../src/lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../src/lib/hallLayout";
-import { bestLayout, layoutHacienda, layoutHotel, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
+import { bathroomShaft, bestLayout, hotelTour, layoutHacienda, layoutHotel, railGaps, ventStacks, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
 
 const hall = hallSchema.parse(JSON.parse(readFileSync("content/models/meeting-hall.json", "utf8")));
 const hotel = JSON.parse(readFileSync("content/models/hotel.json", "utf8"));
@@ -13,9 +13,10 @@ const area = (r: Rect) => r.w * r.d;
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.z < b.z + b.d - 1e-9 && b.z < a.z + a.d - 1e-9;
 
 test.describe("site", () => {
-  test("seven plots of 20 m by 20 m make 2800 m2, and every site option has that area", () => {
-    expect(hotel.site.plots * hotel.site.plot_side_m ** 2).toBe(2800);
-    for (const o of hotel.site.options) expect(o.width_m * o.depth_m, o.label).toBeGreaterThan(2795);
+  test("ten plots of 20 m by 20 m (seven, then three more) make 4000 m2, and every site option has that area", () => {
+    expect(hotel.site.plots).toBe(hotel.site.plots_first + hotel.site.plots_added);
+    expect(hotel.site.plots * hotel.site.plot_side_m ** 2).toBe(4000);
+    for (const o of hotel.site.options) expect(o.width_m * o.depth_m, o.label).toBeGreaterThan(3995);
   });
 });
 
@@ -84,6 +85,42 @@ test.describe("hacienda: two floors of rooms around the courtyard", () => {
     expect(inside(H.deck, H.courtyard)).toBe(true);
     expect(inside(H.pool, H.deck)).toBe(true);
     expect(H.pool.x - H.deck.x).toBeCloseTo(hotel.dims.deck_width_m, 9);
+  });
+  test("the three extra plots become a garden between the hotel and the hall, with the hotel the same size as before", () => {
+    const G = H.garden;
+    expect(G.w).toBeGreaterThanOrEqual(hotel.dims.garden_m);
+    expect(G.x).toBeCloseTo(H.zone.w, 9);
+    expect(G.x + G.w).toBeCloseTo(H.hall.cx - H.hall.west, 6);
+    expect(G.d).toBe(site.depth_m);
+    expect(H.zone.w).toBeCloseTo(28.5, 6);                       // the hotel keeps the footprint it had on seven plots
+    expect(H.roomsPerFloor).toBe(19);
+    expect(hotel.dims.promenade_width_m + 2 * (hotel.dims.garden_pool_width_m + 0.3) + 2 * 1.3 + 2 * 0.3, "promenade, pools and walkways fit between the lawns").toBeLessThan(G.d);
+  });
+  test("every room has a bathroom shaft in the corner by the door wall, one chimney per room, all on the roof side inside the site", () => {
+    const sh = bathroomShaft(10, hotel.dims);
+    expect(sh.v[1]).toBe(hotel.dims.room_depth_m);                // against the door wall
+    expect(sh.u[1] - sh.u[0]).toBeCloseTo(0.3, 9); expect(sh.v[1] - sh.v[0]).toBeCloseTo(0.3, 9);
+    const stacks = ventStacks(H, hotel.dims);
+    expect(stacks.length).toBe(H.roomsPerFloor);
+    for (const v of stacks) { expect(v.x).toBeGreaterThan(0); expect(v.x).toBeLessThan(site.width_m); expect(v.z).toBeGreaterThan(0); expect(v.z).toBeLessThan(site.depth_m); }
+  });
+  test("the balcony rail has gaps where each stair arrives and where the restaurant terrace joins the galleries, so people can walk through", () => {
+    const g = railGaps(H, hotel.dims);
+    for (const wing of [g.n, g.s]) { expect(wing.length).toBe(2); for (const [a, b] of wing) expect(b - a, "wide enough to walk through").toBeGreaterThanOrEqual(1.0); }
+    const st = H.stairs[0]!;
+    expect(g.n[0]![0]).toBeGreaterThanOrEqual(st.x); expect(g.n[0]![1]).toBeLessThanOrEqual(st.x + st.w + 1e-9);          // the gap is where the top of the first stair is
+    expect(g.n[1]![0]).toBeGreaterThanOrEqual(H.block.x); expect(g.n[1]![1]).toBeLessThanOrEqual(H.block.x + H.block.w);   // and one lies in front of the restaurant terrace
+  });
+  test("the tour: ten places in order, a walked place starts where the previous one ended unless the picture fades, and every walked path stays inside the site", () => {
+    const tour = hotelTour(H, hotel.dims);
+    expect(tour.length).toBe(hotel.tour.stops.length);
+    expect(tour.map((t) => t.id)).toEqual(hotel.tour.stops.map((t: { id: string }) => t.id));
+    for (let i = 1; i < tour.length; i++) { const c = tour[i]!, p = tour[i - 1]!; if (!c.cut && c.walk && p.walk) expect(Math.hypot(c.walk[0]![0] - p.walk[p.walk.length - 1]![0], c.walk[0]![2] - p.walk[p.walk.length - 1]![2]), c.id).toBeLessThan(0.6); }
+    for (const t of tour) for (const q of t.walk ?? []) { expect(q[0]).toBeGreaterThan(-1); expect(q[0]).toBeLessThan(site.width_m + 1); expect(q[2]).toBeGreaterThan(-1); expect(q[2]).toBeLessThan(site.depth_m + 1); }
+    for (const t of tour.filter((x) => x.turnSeconds)) { expect(t.turnSeconds).toBeGreaterThanOrEqual(10); expect(t.look).toBeDefined(); }       // every walked place ends with a full turn
+    const room = tour.find((t) => t.id === "room")!;
+    expect(room.walk![0]![1]).toBeLessThan(2); expect(room.walk![room.walk!.length - 1]![2], "ends well inside the room").toBeLessThan(hotel.dims.room_depth_m - 1.5);
+    expect(room.look![2], "looks towards the outer wall with the window").toBeLessThan(0);
   });
   test("a lift: inside the public block at the courtyard end, big enough for a wheelchair, and clear of the stairs", () => {
     const L = H.lift, B = H.block;
