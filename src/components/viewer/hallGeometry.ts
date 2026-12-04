@@ -138,7 +138,10 @@ function beamGeo(a: THREE.Vector3, b: THREE.Vector3, thick: number, width: numbe
 }
 
 // ---------------------------------------------------------------- the hall
+/** A sliding door panel: it stays shut until someone comes near, then slides open along z by `travel` metres in direction `dir`. Positions are in the hall's own coordinates. */
+export interface HallDoor { id: string; centre: [number, number, number]; dir: 1 | -1; travel: number; glass: THREE.BufferGeometry; frame: THREE.BufferGeometry; handle: THREE.BufferGeometry; axis: "z"; radius: number }
 export interface HallParts {
+  entranceDoors: HallDoor[];
   earth: THREE.BufferGeometry;
   plinth: THREE.BufferGeometry;
   footing: THREE.BufferGeometry;
@@ -205,9 +208,23 @@ export function buildHall(d: HallDims, p: Palette): HallParts {
   const frames: THREE.BufferGeometry[] = [];
   const eRr = R + 0.12, ew = d.entrance_width_m;
   const atZ = (z: number, y0: number, y1: number, w: number, th: number) => { const x = -Math.sqrt(eRr * eRr - z * z); return box([x - th / 2, x + th / 2], [y0, y1], [z - w / 2, z + w / 2]); };
-  glass.push(atZ(0, 0, eh, ew, 0.04));
-  for (let i = 0; i <= 4; i++) frames.push(atZ(-ew / 2 + (ew * i) / 4, 0, eh, 0.1, 0.12));
-  frames.push(atZ(0, eh * 0.72, eh * 0.72 + 0.08, ew, 0.12));
+  for (const s of [-1, 1]) frames.push(atZ(s * ew / 2, 0, eh, 0.1, 0.16));                                     // the two jambs of the entrance
+  frames.push(atZ(0, eh - 0.08, eh + 0.04, ew + 0.1, 0.16));                                                  // the head with the track housing
+  frames.push(box([-Ro - 0.2, -R + 0.1], [0, 0.03], [-ew / 2, ew / 2]));                                       // threshold
+  // the entrance doors: two glass panels that slide apart as people come near
+  const entranceDoors: HallDoor[] = [];
+  { const pw = ew / 2 - 0.02, ph = eh - 0.1;
+    for (const s of [-1, 1] as const) {
+      const zc = s * ew / 4, xc = -Math.sqrt(eRr * eRr - zc * zc);
+      const lb = (z: [number, number], y: [number, number], x: [number, number]) => box(x, y, z);
+      entranceDoors.push({
+        id: s < 0 ? "hall-left" : "hall-right", centre: [xc, d.platform_height_m + ph / 2 + 0.04, zc], dir: s, travel: pw + 0.1, axis: "z", radius: 3.6,
+        glass: lb([-pw / 2 + 0.05, pw / 2 - 0.05], [-ph / 2 + 0.07, ph / 2 - 0.07], [-0.015, 0.015]),
+        frame: merge([lb([-pw / 2, pw / 2], [-ph / 2, -ph / 2 + 0.07], [-0.04, 0.04]), lb([-pw / 2, pw / 2], [ph / 2 - 0.07, ph / 2], [-0.04, 0.04]), lb([-pw / 2, -pw / 2 + 0.05], [-ph / 2, ph / 2], [-0.04, 0.04]), lb([pw / 2 - 0.05, pw / 2], [-ph / 2, ph / 2], [-0.04, 0.04])]),
+        handle: merge([lb([-s * (pw / 2 - 0.12) - 0.012, -s * (pw / 2 - 0.12) + 0.012], [-0.45, 0.45], [0.04, 0.06]), lb([-s * (pw / 2 - 0.12) - 0.012, -s * (pw / 2 - 0.12) + 0.012], [-0.45, 0.45], [-0.06, -0.04])]),
+      });
+    }
+  }
   frames.push(box([-Ro - 3.0, -Ro + 0.1], [eh + 0.5, eh + 0.62], [-ew / 2 - 1.2, ew / 2 + 1.2]));               // canopy
   for (const s of [1, -1]) frames.push(box([-Ro - 2.9, -Ro - 2.7], [0, eh + 0.5], [s * (ew / 2 + 1.1) - 0.1, s * (ew / 2 + 1.1) + 0.1]));
 
@@ -397,7 +414,7 @@ export function buildHall(d: HallDims, p: Palette): HallParts {
   const up = (ms: THREE.Matrix4[]) => ms.map((m) => m.clone().premultiply(T));
 
   return {
-    earth: lift(earthMerged), plinth: lift(plinth), footing, bondBeam: lift(bondBeam), glass: lift(merge(glass)), frames: lift(merge(frames)), roofCone: lift(roofCone), fascia: lift(fascia),
+    entranceDoors, earth: lift(earthMerged), plinth: lift(plinth), footing, bondBeam: lift(bondBeam), glass: lift(merge(glass)), frames: lift(merge(frames)), roofCone: lift(roofCone), fascia: lift(fascia),
     rafterGeo, rafterMatrices: up(rafterMatrices), compressionRing: lift(compressionRing), plasterSkin: lift(merge(plaster)), slatGeo, slatMatrices: up(slatMatrices), floor, inlay, tierRows,
     podium, platformTrim, platformInlay, stairsOut, ramp: rampBody, rails: merge(railParts), carpet: merge(carpetParts), stageWall, stage: stageGeo, stageSteps, stageRamp: stageRampGeo, toiletWalls, toiletRoof, toiletDoors, toiletSigns, stepLights,
     seatLeather, seatTimber, seatMatrices, seatRowCounts, ceilingBacking: lift(ceilingBacking), ceilingSlatGeo, ceilingSlatMatrices: up(ceilingSlatMatrices), ceilingRings: lift(ceilingRings),

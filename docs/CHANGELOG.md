@@ -130,3 +130,13 @@
 - Tests: tests/campus.spec.ts (wall, gate, chicane, barrier line, parking, trees, tours, label).
 
 
+
+## M4 fix round (2026-12-04)
+- Main gate: the two leaves now swing open inward on hinges as the visitor approaches. The walk from the gate to the arrival court is a straight line on the gate axis. The concrete chicane blocks are removed everywhere (layout, model, notes, tours, tests); barriers are mentioned in the notes only as standing where the road turns towards the hotel.
+- No tree, palm or shrub stands on any path (new `gardenPlan` in hotelLayout, tested). Every tree, palm and shrub stands in a soil bed, with a stone ring for courtyard and campus fruit trees.
+- Doors: every door except the guest-room door and its bathroom door now slides open on approach, including the meeting hall entrance, the kitchen doors, the lift doors and the pedestrian gate.
+- Campus pages: numbers removed (markers, hotspot list, stop list, caption bar); numbers stay on the standalone 3D pages.
+- Stair: added the second handrail on the wall between the flights and a guard along the top of that wall.
+- Courtyard trees no longer rise out of paving.
+- Both on-picture labels ("Concept visual, not a construction design" and the security label) are removed from all 3D pictures. Owner decision: they stay in the notes of each page, verbatim (SPEC 6.5 wording unchanged).
+- Whole-campus tour video: a "Save the whole tour as a video" button records the tour in the visitor's browser (WebM, real time) and downloads it to their computer.

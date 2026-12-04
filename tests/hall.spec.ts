@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { model as modelSchema, palette as paletteSchema } from "../src/lib/model-schema";
 import { hallTour } from "../src/lib/hallTour";
+import { buildHall } from "../src/components/viewer/hallGeometry";
 import { aisleAngles, ceilingY, concourseWidth, eaveRadius, liftHeight, outerStairSteps, platformOuterRadius, rampHeightAt, rampLayout, roofY, stageRamp, stageStairSteps, stageStairsFootRadius, toiletBlock, rows, seatingOuterRadius, seatingTopHeight, seats, stageSector } from "../src/lib/hallLayout";
 
 const model = modelSchema.parse(JSON.parse(readFileSync("content/models/meeting-hall.json", "utf8")));
@@ -189,5 +190,16 @@ test.describe("tour of the finished hall", () => {
     expect(Math.hypot(seat[0], seat[2])).toBeLessThan(d.arena_radius_m);
     expect(st[0]).toBeGreaterThan(d.stage_inner_radius_m); expect(st[0]).toBeLessThan(d.internal_radius_m);
     expect(Math.hypot(ap[0], ap[2])).toBeGreaterThan(seatingOuterRadius(d)); expect(Math.hypot(ap[0], ap[2])).toBeLessThan(d.internal_radius_m);
+  });
+});
+
+test.describe("the hall entrance doors slide", () => {
+  const parts = buildHall(d, palette);
+  test("two glass panels slide apart at the entrance, in opposite directions, far enough to clear the opening", () => {
+    expect(parts.entranceDoors.map((x) => x.id).sort()).toEqual(["hall-left", "hall-right"]);
+    const [a, b] = parts.entranceDoors;
+    expect(a!.dir).not.toBe(b!.dir);
+    expect(a!.travel).toBeGreaterThanOrEqual(d.entrance_width_m / 2 - 0.05);
+    for (const x of parts.entranceDoors) { expect(x.centre[1], "on the raised ring, at the level of the top row").toBeGreaterThan(d.platform_height_m); expect(x.centre[0], "in the west wall").toBeLessThan(-d.internal_radius_m + 0.5); expect(x.radius).toBeGreaterThan(2); }
   });
 });

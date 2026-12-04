@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { model as hallSchema } from "../src/lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../src/lib/hallLayout";
 import { buildHotel } from "../src/components/viewer/hotelGeometry";
-import { bathroomShaft, bestLayout, hotelTour, layoutHacienda, layoutHotel, railGaps, ventStacks, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
+import { bathroomShaft, bestLayout, gardenPlan, hotelTour, layoutHacienda, layoutHotel, railGaps, ventStacks, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
 
 const hall = hallSchema.parse(JSON.parse(readFileSync("content/models/meeting-hall.json", "utf8")));
 const hotel = JSON.parse(readFileSync("content/models/hotel.json", "utf8"));
@@ -158,10 +158,11 @@ test.describe("hotel model: doors, railings, details", () => {
     return n;
   };
   test("three sliding door panels: two at the lobby entrance and one to the courtyard, each wide enough to slide fully clear of its opening", () => {
-    expect(parts.doors.map((d) => d.id).sort()).toEqual(["courtyard", "entrance-left", "entrance-right"]);
+    expect(parts.doors.map((d) => d.id).sort()).toEqual(["courtyard", "entrance-left", "entrance-right", "kitchen-service", "kitchen-staff", "lift-ground-left", "lift-ground-right", "lift-upper-left", "lift-upper-right"]);   // every door slides except the guest room doors
     const ent = parts.doors.filter((d) => d.id.startsWith("entrance"));
+    const lifts = parts.doors.filter((d) => d.id.startsWith("lift-ground")); expect(lifts[0]!.dir).not.toBe(lifts[1]!.dir);
     expect(ent[0]!.dir).not.toBe(ent[1]!.dir);                                           // they slide apart
-    for (const d of parts.doors) { expect(d.travel).toBeGreaterThan(1.4); expect(d.centre[1]).toBeGreaterThan(1.2); }
+    for (const d of parts.doors) { expect(d.travel).toBeGreaterThan(0.4); expect(d.centre[1]).toBeGreaterThan(1.0); expect(d.swing, "slides, does not swing").toBeUndefined(); }
     expect(parts.doors.find((d) => d.id === "courtyard")!.centre[0]).toBeGreaterThan(H.block.x);   // inside the glass of the lobby, so it slides along the fixed pane
   });
   test("each stair has a railing: a handrail at about a metre above the landing, on the open sides", () => {
@@ -178,5 +179,24 @@ test.describe("hotel model: doors, railings, details", () => {
     expect(parts.leaves.attributes.position!.count, "a full canopy of leaf cards").toBeGreaterThan(20000);
     expect(parts.leaves.attributes.color, "each clump has its own shade of green").toBeDefined();
     expect(parts.sofa.attributes.position!.count, "rounded sofas have far more faces than plain boxes").toBeGreaterThan(2000);
+  });
+});
+
+test.describe("the garden: no trees on the paths", () => {
+  const site = hotel.site.options.find((o: { id: string }) => o.id === hotel.site.default_option);
+  const H = layoutHacienda({ w: site.width_m, d: site.depth_m }, fp, hotel.dims);
+  const plan = gardenPlan(H, hotel.dims);
+  const d2 = (x: number, z: number, r: Rect) => Math.hypot(Math.max(r.x - x, 0, x - (r.x + r.w)), Math.max(r.z - z, 0, z - (r.z + r.d)));
+  test("no tree, palm or shrub stands on any path of the garden, and there is a path from the south edge to the promenade", () => {
+    expect(plan.paths.length).toBeGreaterThan(8);
+    for (const [x, z] of [...plan.trees, ...plan.palms]) for (const p of plan.paths) expect(d2(x, z, p), `tree at ${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThanOrEqual(1.5);
+    for (const [x, z] of plan.shrubs) for (const p of plan.paths) expect(d2(x, z, p)).toBeGreaterThanOrEqual(1.0);
+    expect(plan.trees.length).toBeGreaterThanOrEqual(5); expect(plan.palms.length).toBeGreaterThanOrEqual(6);
+    const central = plan.paths.find((p) => p.w < 3 && Math.abs(p.x + p.w / 2 - plan.centreX) < 1e-9)!;
+    expect(central.z + central.d, "reaches the south edge of the site").toBeGreaterThanOrEqual(site.depth_m);
+  });
+  test("every tree of the hotel stands in a bed of soil: soil and borders are in the model", () => {
+    const parts = buildHotel(H, hotel.dims, 1.2);
+    expect(parts.soil.attributes.position!.count, "soil beds under the courtyard, outside and garden trees").toBeGreaterThan(30 * 40);
   });
 });

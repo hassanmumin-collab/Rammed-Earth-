@@ -27,7 +27,6 @@
     "aisle_m": 6,
     "road_width_m": 11,
     "drive_width_m": 5,
-    "chicane_blocks": 3,
     "dropoff_radius_m": 3.8,
     "dropoff_z_m": 44.5,
     "fruit_setback_m": 7,
@@ -74,7 +73,7 @@
       "title": "The main gate",
       "kind": "design",
       "sources": [],
-      "note": "The main gate is a gatehouse of rammed earth with a rounded arch framed in cut stone, tall timber doors with brass studs and straps that slide apart as a vehicle comes near, brass lanterns, a stone forecourt with water channels, and date palms in stone planters."
+      "note": "The main gate is a gatehouse of rammed earth with a rounded arch framed in cut stone, tall timber doors with brass studs and straps that swing open as a vehicle comes near, brass lanterns, a stone forecourt with water channels, and date palms in stone planters."
     },
     {
       "id": "pedestrian",
@@ -84,18 +83,18 @@
       "note": "Guests on foot use a separate gate beside the main gate, with its own arched timber door, so people and vehicles do not share an opening."
     },
     {
-      "id": "chicane",
-      "title": "Chicane and inspection bay",
+      "id": "inspection",
+      "title": "Guard post and inspection bay",
       "kind": "design",
       "sources": [],
-      "note": "Inside the gate the drive bends round staggered earth blocks and planters, so a vehicle must slow right down. A covered inspection bay and a guard post stand beside the lane before the drive opens out to the arrival court. This is a layout idea only and has not been designed by a security engineer."
+      "note": "Inside the gate the drive runs straight to a covered inspection bay, with a guard post beside the lane, before it opens out to the arrival court. This is a layout idea only and has not been designed by a security engineer."
     },
     {
       "id": "barrier",
       "title": "Vehicle barrier line and parking",
       "kind": "design",
       "sources": [],
-      "note": "Outside the wall a line of stone bollards and large planters stands between the road and the wall, to stop vehicles reaching the wall at speed. The car park lies beyond that line, along the wall, with shade trees between the bays. Nothing is parked against the wall. The exact position of the barrier line and of the parking is for a security engineer to set."
+      "note": "Outside the wall a line of stone bollards and large planters stands between the road and the wall, to stop vehicles reaching the wall at speed. The car park lies beyond that line, along the wall, with shade trees between the bays. Nothing is parked against the wall. More barriers will stand where the road turns towards the hotel; they are not shown in this model. The exact position of the barrier line and of the parking is for a security engineer to set."
     },
     {
       "id": "tower",
@@ -138,7 +137,7 @@
         "id": "arrival",
         "label": "Through the gate to the arrival court",
         "hour": 15,
-        "caption": "Through the gate as its doors slide apart, round the chicane, past the guard post and the inspection bay, and out into the arrival court with its fountain. The camera turns right round."
+        "caption": "Through the gate as its doors swing open, straight along the drive past the guard post and the inspection bay, and out into the arrival court with its fountain. The camera turns right round."
       },
       {
         "id": "garden",
@@ -245,13 +244,13 @@
         "id": "wall-gate",
         "label": "The main gate",
         "hour": 15,
-        "caption": "The main gate and its forecourt. The tall doors slide apart as a vehicle comes near."
+        "caption": "The main gate and its forecourt. The tall doors swing open as a vehicle comes near."
       },
       {
-        "id": "wall-chicane",
-        "label": "Chicane, guard post and inspection bay",
+        "id": "wall-inspection",
+        "label": "Guard post and inspection bay",
         "hour": 15,
-        "caption": "Inside the gate: the drive bends round staggered earth blocks, then passes the guard post and the covered inspection bay. The camera turns right round."
+        "caption": "Inside the gate: the drive runs straight past the guard post and through the covered inspection bay to the arrival court. The camera turns right round."
       },
       {
         "id": "wall-pedestrian",

@@ -4,9 +4,9 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { applyWorldUV } from "./earthMaterial";
-import { buildPalm, buildTree, mergeTree, rng, type PalmGeo, type TreeGeo } from "./treeGeometry";
+import { buildPalm, buildTree, mergeTree, rng, treePit, type PalmGeo, type TreeGeo } from "./treeGeometry";
 import type { HaciendaLayout, HotelDims, Rect } from "../../lib/hotelLayout";
-import { bathroomShaft, railGaps, showcaseRoom } from "../../lib/hotelLayout";
+import { bathroomShaft, gardenPlan, railGaps, showcaseRoom } from "../../lib/hotelLayout";
 
 type R = [number, number];
 type Wing = "n" | "s" | "w";
@@ -67,7 +67,7 @@ function arch(bay: number, h: number, thick: number, openW: number, spring: numb
   return g;
 }
 
-export interface SlidingDoor { id: string; centre: [number, number, number]; dir: 1 | -1; travel: number; glass: THREE.BufferGeometry; frame: THREE.BufferGeometry; handle: THREE.BufferGeometry; axis?: "x" | "z"; radius?: number }
+export interface SlidingDoor { id: string; centre: [number, number, number]; dir: 1 | -1; travel: number; glass: THREE.BufferGeometry; frame: THREE.BufferGeometry; handle: THREE.BufferGeometry; axis?: "x" | "z"; radius?: number; yTol?: number; mat?: "timber" | "timberDark" | "brass" | "leaf"; swing?: { sign: 1 | -1; angle: number } }
 
 export interface HotelParts {
   earth: THREE.BufferGeometry; plaster: THREE.BufferGeometry; timber: THREE.BufferGeometry; timberDark: THREE.BufferGeometry; tile: THREE.BufferGeometry;
@@ -93,12 +93,17 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   const T: TreeGeo = { bark: [], leaves: [], core: [] };
   const P2: PalmGeo = { trunk: [], fronds: [] };
   const doors: SlidingDoor[] = [];
-  /** A sliding door panel: it stays shut until someone comes near, then slides open along z by `travel` metres in direction `dir`. */
-  const slider = (id: string, cx0: number, cy0: number, cz0: number, w: number, h: number, dir: 1 | -1, travel: number) => {
-    const gl = box([-0.01, 0.01], [-h / 2 + 0.07, h / 2 - 0.07], [-w / 2 + 0.05, w / 2 - 0.05]);
-    const fr = [box([-0.03, 0.03], [-h / 2, -h / 2 + 0.07], [-w / 2, w / 2]), box([-0.03, 0.03], [h / 2 - 0.07, h / 2], [-w / 2, w / 2]), box([-0.03, 0.03], [-h / 2, h / 2], [-w / 2, -w / 2 + 0.05]), box([-0.03, 0.03], [-h / 2, h / 2], [w / 2 - 0.05, w / 2])];
-    const hz = -dir * (w / 2 - 0.12);
-    doors.push({ id, centre: [cx0, cy0, cz0], dir, travel, glass: merge([gl]), frame: merge(fr), handle: merge([box([0.03, 0.05], [-0.45, 0.45], [hz - 0.012, hz + 0.012]), box([-0.05, -0.03], [-0.45, 0.45], [hz - 0.012, hz + 0.012])]) });
+  /** A sliding door panel: it stays shut until someone comes near, then slides open by `travel` metres in direction `dir`, along z (a door in a wall that runs north-south) or along x. */
+  const slider = (id: string, cx0: number, cy0: number, cz0: number, w: number, h: number, dir: 1 | -1, travel: number, o: { axis?: "x" | "z"; solid?: boolean; mat?: "timber" | "brass" | "leaf"; radius?: number } = {}) => {
+    const ax = o.axis ?? "z", L = (a: R, th: R) => (ax === "z" ? box(th, [0, 0], a) : box(a, [0, 0], th));
+    const bxy = (a: R, y: R, th: R) => (ax === "z" ? box(th, y, a) : box(a, y, th));
+    const hz = -dir * (w / 2 - 0.12), th: R = [-0.03, 0.03];
+    void L;
+    const fr = o.solid ? [bxy([-w / 2, w / 2], [-h / 2, h / 2], [-0.025, 0.025])]
+      : [bxy([-w / 2, w / 2], [-h / 2, -h / 2 + 0.07], th), bxy([-w / 2, w / 2], [h / 2 - 0.07, h / 2], th), bxy([-w / 2, -w / 2 + 0.05], [-h / 2, h / 2], th), bxy([w / 2 - 0.05, w / 2], [-h / 2, h / 2], th)];
+    const gl = o.solid ? new THREE.BufferGeometry() : bxy([-w / 2 + 0.05, w / 2 - 0.05], [-h / 2 + 0.07, h / 2 - 0.07], [-0.01, 0.01]);
+    const hd = o.solid ? new THREE.BufferGeometry() : merge([bxy([hz - 0.012, hz + 0.012], [-0.45, 0.45], [0.03, 0.05]), bxy([hz - 0.012, hz + 0.012], [-0.45, 0.45], [-0.05, -0.03])]);
+    doors.push({ id, centre: [cx0, cy0, cz0], dir, travel, glass: o.solid ? gl : merge([gl]), frame: merge(fr), handle: hd, axis: ax, mat: o.mat, radius: o.radius, yTol: o.radius ? 2.6 : undefined });
   };
   const mapFor = (wing: Wing) => (u: number, v: number, y: number) => wing === "n" ? new THREE.Vector3(u, y, v) : wing === "s" ? new THREE.Vector3(u, y, D - v) : new THREE.Vector3(v, y, u);
   /** A box in wing coordinates: u along the wing, v from the outside wall towards the courtyard. */
@@ -206,7 +211,7 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   for (const z of [cz - 1.9, cz + 1.9]) bx("timber", [E + 2.05, E + 2.15], [0, 3.0], [z - 0.06, z + 0.06]);
   // west wall towards the courtyard: solid at the lift, service and kitchen; glass at the lobby
   bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z, Kt.z + Kt.d - 1.4]); bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z + Kt.d - 0.3, Kt.z + Kt.d]); bx("plaster", [B.x, B.x + 0.25], [2.2, wall], [Kt.z + Kt.d - 1.4, Kt.z + Kt.d - 0.3]);
-  bx("leaf", [B.x + 0.02, B.x + 0.08], [0, 2.2], [Kt.z + Kt.d - 1.37, Kt.z + Kt.d - 0.33]);                  // kitchen service door onto the courtyard
+  slider("kitchen-service", B.x + 0.13, 1.1, Kt.z + Kt.d - 0.85, 1.02, 2.2, 1, 1.0, { axis: "z", solid: true, mat: "leaf", radius: 2.6 });                  // kitchen service door onto the courtyard: slides
   const bay0 = Lb.z + 6.0, bay1 = Lb.z + 8.0, zEnd = Lb.z + Lb.d - 0.3;                                               // the bay between these mullions is the glass door to the courtyard
   bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [Lb.z, bay0]); bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [bay1, zEnd]);
   for (let z = Lb.z; z <= zEnd + 1e-6; z += 2.0) bx("timber", [B.x - 0.03, B.x + 0.1], [0, wall], [z - 0.04, z + 0.04]);
@@ -216,13 +221,15 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   bx("plaster", [Sv.x, E - 0.4], [0, wall], [Kt.z - 0.1, Kt.z + 0.1]);
   const kd0 = Kt.x + 0.5, kd1 = Kt.x + 1.6;
   bx("plaster", [Kt.x, kd0], [0, wall], [Lb.z - 0.1, Lb.z + 0.1]); bx("plaster", [kd0, kd1], [2.2, wall], [Lb.z - 0.1, Lb.z + 0.1]); bx("plaster", [kd1, E - 0.4], [0, wall], [Lb.z - 0.1, Lb.z + 0.1]);
-  bx("leaf", [kd0 + 0.03, kd1 - 0.03], [0, 2.2], [Lb.z - 0.05, Lb.z + 0.05]);
+  slider("kitchen-staff", (kd0 + kd1) / 2, 1.1, Lb.z, kd1 - kd0 - 0.06, 2.2, -1, 1.0, { axis: "x", solid: true, mat: "leaf", radius: 2.6 });   // the staff door from the lobby into the kitchen: slides
   // ---- lift: a shaft of rammed earth, with a door on the courtyard side (ground) and one on the restaurant terrace (first floor)
   const lx1 = Lf.x + Lf.w, lz1 = Lf.z + Lf.d, top = fh + 3.1;
   bx("earth", [Lf.x, lx1], [0, top], [Lf.z, lz1]);
   bx("timberDark", [Lf.x - 0.15, lx1 + 0.15], [top, top + 0.15], [Lf.z - 0.15, lz1 + 0.15]);
-  bx("brass", [Lf.x - 0.05, Lf.x + 0.01], [0, 2.2], [Lf.z + 0.7, Lf.z + 1.7]);
-  bx("brass", [Lf.x + 0.7, Lf.x + 1.7], [fh, fh + 2.2], [lz1 - 0.01, lz1 + 0.05]);
+  for (const [k, sg] of [["left", -1], ["right", 1]] as const) {                                       // lift doors: two brass panels on each landing, sliding apart
+    slider(`lift-ground-${k}`, Lf.x - 0.03, 1.1, Lf.z + 1.2 + sg * 0.25, 0.5, 2.2, sg, 0.5, { axis: "z", solid: true, mat: "brass", radius: 2.6 });
+    slider(`lift-upper-${k}`, Lf.x + 1.2 + sg * 0.25, fh + 1.1, lz1 + 0.03, 0.5, 2.2, sg, 0.5, { axis: "x", solid: true, mat: "brass", radius: 2.6 });
+  }
   bx("glow", [Lf.x - 0.06, Lf.x - 0.03], [1.2, 1.35], [Lf.z + 1.8, Lf.z + 1.9]); bx("glow", [Lf.x + 1.8, Lf.x + 1.9], [fh + 1.2, fh + 1.35], [lz1 + 0.03, lz1 + 0.06]);
 
   // ---- helpers: oriented furniture, framed art, plants. Local axes: a runs out from the back of the piece (or the wall), b along it. facing: E, W, N or S.
@@ -418,6 +425,15 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
       bx("timber", [xR - 0.013, xR + 0.013], [fh / 2 + k * riser, fh + hand - (sd2 / tread) * riser], span(sd2 - 0.013, sd2 + 0.013));
     }
     for (let x = xL + 0.12; x < xR - 0.05; x += 0.14) bx("timber", [x - 0.013, x + 0.013], [fh / 2, fh / 2 + hand], span(n * tread + 0.4 - 0.013, n * tread + 0.4 + 0.013));
+    // the second handrail of each flight, fixed to the wall between the flights on brass brackets, and a guard along the top of that wall at the upper floor
+    const xW1 = st.x + half - 0.1, xW2 = st.x + half + 0.1;
+    rail(P(xW1, riser + hand, 0), P(xW1, n * riser + hand, (n - 1) * tread)); rail(P(xW2, fh / 2 + riser + hand, n * tread), P(xW2, fh + hand, 0));
+    for (const sd of [0.5, 1.5, 2.5, 3.5, 4.5].map((k) => (k / 5) * n * tread)) {
+      const f = sd / tread; bx("brass", [xW1 - 0.05, xW1], [riser + f * riser + hand - 0.1, riser + f * riser + hand], span(sd - 0.02, sd + 0.02)); bx("brass", [xW2, xW2 + 0.05], [fh - f * riser + hand - 0.1, fh - f * riser + hand], span(sd - 0.02, sd + 0.02));
+    }
+    rail(P(st.x + half, fh + hand, 0), P(st.x + half, fh + hand, n * tread));
+    for (const sd of [0, n * tread / 2, n * tread]) bx("timber", [st.x + half - 0.04, st.x + half + 0.04], [fh, fh + hand + 0.03], span(sd - 0.04, sd + 0.04));
+    for (let sd = 0.2; sd < n * tread; sd += 0.14) bx("timber", [st.x + half - 0.013, st.x + half + 0.013], [fh, fh + hand], span(sd - 0.013, sd + 0.013));
   });
   // ---- covered link from the hotel entrance to the foot of the hall's stairs, with paving
   const Lk = H.link, xe = Lk.x + Lk.w;
@@ -443,12 +459,13 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   }
   // ---- trees: broad shade trees in the courtyard, tall shade trees outside the outer walls (set apart from the walls)
   const inner: [number, number][] = [[c.x + 1.1, c.z + c.d * 0.45], [c.x + c.w - 1.0, c.z + c.d * 0.3], [c.x + c.w - 1.0, c.z + c.d * 0.72], [c.x + 1.1, c.z + c.d * 0.82]];
-  inner.forEach(([x, z], i) => buildTree({ x, z, height: 7.4 + (i % 2) * 0.8, spread: 3.0, trunkR: 0.2, leaves: 260, leafSize: 1.15, seed: 101 + i * 37 }, T));
+  const pit = { soil: [] as THREE.BufferGeometry[], ring: [] as THREE.BufferGeometry[] };     // every tree stands in a bed of soil, not out of paving
+  inner.forEach(([x, z], i) => { const y = treePit(x, z, 1.3, 0, 0.34, pit, true); buildTree({ x, z, y, height: 7.4 + (i % 2) * 0.8, spread: 3.0, trunkR: 0.2, leaves: 260, leafSize: 1.15, seed: 101 + i * 37 }, T); });
   const outer: [number, number][] = [];
   const zoneW = H.zone.w;
   for (let x = 3.0; x < zoneW - 1.5; x += 6.4) { outer.push([x, -dims.tree_gap_m]); outer.push([x + 2.0, D + dims.tree_gap_m]); }
   for (let z = wd + 3.0; z < D - wd - 2; z += 6.4) outer.push([-dims.tree_gap_m, z]);
-  outer.forEach(([x, z], i) => buildTree({ x, z, height: 10.5 + (i % 3) * 0.9, spread: 3.2, trunkR: 0.28, leaves: 300, leafSize: 1.3, seed: 900 + i * 53 }, T));
+  outer.forEach(([x, z], i) => { const y = treePit(x, z, 1.25, -0.22, 0.34, pit, false); buildTree({ x, z, y, height: 10.5 + (i % 3) * 0.9, spread: 3.2, trunkR: 0.28, leaves: 300, leafSize: 1.3, seed: 900 + i * 53 }, T); });
 
   // =====================================================================================================================
   // Garden between the hotel and the hall: a stone promenade on the hall's axis with a slatted covered walk over it, two long reflecting pools,
@@ -479,9 +496,10 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
       const bedN = fr() < 0.5, zz = bedN ? 0.8 + fr() * 1.6 : D - 2.4 + fr() * 1.6, xx = gx0 + 0.8 + fr() * (G.w - 1.6);
       const blob = new THREE.IcosahedronGeometry(0.09 + fr() * 0.05, 0); blob.translate(xx, 0.16 + fr() * 0.12, zz); add(["flowerA", "flowerB", "flowerC"][i % 3]!, blob);
     }
-    for (let x = gx0 + 1.6; x < gx1 - 1; x += 3.2) for (const zz of [1.7, D - 1.7]) buildTree({ x, z: zz, height: 1.35, spread: 0.85, trunkR: 0.04, leaves: 44, leafSize: 0.5, seed: 3000 + Math.floor(x * 7 + zz) }, T);   // shrubs
-    for (let x = px0 + 1.5, k = 0; x < px1; x += 4.5, k++) for (const side of [-1, 1]) buildPalm(x, cz + side * 9.9, 8.2 + ((k + (side > 0 ? 1 : 0)) % 3) * 0.7, 5000 + k * 31 + (side > 0 ? 7 : 0), P2);   // date palms
-    for (const [x, z] of [[gx0 + 8, 5.8], [gx0 + 16.5, 6.6], [gx0 + 25, 5.6], [gx0 + 8, D - 5.8], [gx0 + 16.5, D - 6.6], [gx0 + 25, D - 5.6]] as const) buildTree({ x, z, height: 8.4, spread: 2.9, trunkR: 0.22, leaves: 250, leafSize: 1.15, seed: 7000 + Math.floor(x + z) }, T);   // shade trees on the lawns
+    const plan = gardenPlan(H, dims);
+    for (const [x, zz] of plan.shrubs) buildTree({ x, z: zz, y: 0.1, height: 1.35, spread: 0.85, trunkR: 0.04, leaves: 44, leafSize: 0.5, seed: 3000 + Math.floor(x * 7 + zz) }, T);   // shrubs, in the flower beds
+    plan.palms.forEach(([x, z], k) => { treePit(x, z, 0.9, -0.04, 0.2, pit, true); buildPalm(x, z, 8.2 + (k % 3) * 0.7, 5000 + k * 31, P2); });   // date palms in their own beds
+    for (const [x, z] of plan.trees) { const y = treePit(x, z, 1.1, -0.04, 0.22, pit, true); buildTree({ x, z, y, height: 8.4, spread: 2.9, trunkR: 0.22, leaves: 250, leafSize: 1.15, seed: 7000 + Math.floor(x + z) }, T); }   // shade trees on the lawns, off the paths
     for (const x0 of [gx0 + 9, gx0 + 22]) for (const side of [-1, 1]) {                                        // benches along the walkways, facing the promenade
       const zc = cz + side * 8.25;
       bx("timber", [x0, x0 + 1.8], [0.42, 0.47], [zc - 0.22, zc + 0.22]);
@@ -592,6 +610,7 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   // surface textures are laid on in world space; each material has its own scale (metres per repeat of its texture)
   const uvScale: Record<string, number> = { timber: 1.2, timberDark: 1.2, leaf: 0.9, stone: 1.5, stoneDark: 1.2, deck: 1.0, plaster: 2.0, tadelakt: 1.5, fabric: 0.6, sofa: 0.6, cushion: 0.5, linen: 0.7, steel: 0.8, rug: 3.2, tileW: 0.6, tileD: 0.8 };
   const flatten = (k: string) => { const g = merge(L[k] ?? []); if (uvScale[k] && g.attributes.position) applyWorldUV(g, uvScale[k]!); return g; };
+  for (const g of pit.soil) add("soil", g); for (const g of pit.ring) add("stone", g);
   const earth = flatten("earth"); applyWorldUV(earth, tile);
   return {
     earth, plaster: flatten("plaster"), timber: flatten("timber"), timberDark: flatten("timberDark"), tile: flatten("tile"), stone: flatten("stone"), stoneDark: flatten("stoneDark"), deck: flatten("deck"),

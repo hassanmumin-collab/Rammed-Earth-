@@ -60,6 +60,7 @@ function Scene(props: SceneProps) {
 
   // Every part of the model that the animation shows or hides is registered here by name.
   const reg = useRef<Record<string, any>>({});
+  const doorRef = useRef<Record<string, THREE.Object3D | null>>({}), doorOpen = useRef<Record<string, number>>({});
   const setRef = (k: string) => (o: any) => { reg.current[k] = o; };
 
   // Geometry is built at once. The earth texture data is made in a Web Worker so the page stays responsive.
@@ -183,7 +184,7 @@ function Scene(props: SceneProps) {
         fw.rotation.y = tt < lifts.from ? 0 : -(((p * lifted) % 1) * Math.PI * 2);
       }
     }
-    show(done || tt >= opens.from, "glass", "frames");
+    show(done || tt >= opens.from, "glass", "frames", "doors");
     show(done || tt >= bond.from, "bondBeam");
     show(done || tt >= appr.from, "stairsOut", "ramp", "rails", "toiletWalls", "toiletRoof", "toiletDoors", "toiletSigns");
     show(done || tt >= appr.from + 0.5 * (appr.to - appr.from), "carpet");
@@ -277,6 +278,13 @@ function Scene(props: SceneProps) {
     const sq = seq.current, c = tctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
     if (sq.playing) { sq.t = Math.min(1, sq.t + (dt * sq.speed) / model.build_sequence.duration_s); if (sq.t >= 1) sq.playing = false; st.invalidate(); }
     applySeq(sq.active ? sq.t : 1, sq.active);
+    if (built) for (const dd of built.hall.entranceDoors) {                                   // the entrance doors slide open as the camera comes near and shut when it leaves
+      const g0 = doorRef.current[dd.id]; if (!g0) continue;
+      const near = Math.hypot((camera.position.x - dd.centre[0]) * 0.8, camera.position.z - dd.centre[2]) < dd.radius && Math.abs(camera.position.y - dd.centre[1]) < 2.8 ? 1 : 0;
+      const cur = doorOpen.current[dd.id] ?? 0, nxt = cur + (near - cur) * Math.min(1, dt * 3.2);
+      if (Math.abs(nxt - cur) > 0.0005) { doorOpen.current[dd.id] = nxt; g0.position.z = dd.centre[2] + dd.dir * dd.travel * nxt; }
+      if (Math.abs(near - nxt) > 0.004) st.invalidate();
+    }
     const g = goal.current;
     if (stop && c.playing) {
       st.invalidate(); g.moving = false;
@@ -312,7 +320,7 @@ function Scene(props: SceneProps) {
       at: (i, t, phase) => { tctl.current.idx = i; tctl.current.phase = phase; placeStop(i, t, phase); invalidate(); },
       state: () => ({
         camera: camera.position.toArray(), altitude: alt, azimuth: sun.azimuthDeg, night, cutaway,
-        seq: { active: seq.current.active, t: seq.current.t, playing: seq.current.playing, wallH: seq.current.wallH }, tour: { stop: tctl.current.idx, phase: tctl.current.phase, playing: tctl.current.playing, fov: (camera as THREE.PerspectiveCamera).fov },
+        seq: { active: seq.current.active, t: seq.current.t, playing: seq.current.playing, wallH: seq.current.wallH }, doors: Object.fromEntries(built ? built.hall.entranceDoors.map((dd) => [dd.id, doorOpen.current[dd.id] ?? 0]) : []), tour: { stop: tctl.current.idx, phase: tctl.current.phase, playing: tctl.current.playing, fov: (camera as THREE.PerspectiveCamera).fov },
         // which parts of the model are shown right now, and how many seats
         parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o.visible])),
         seats: (reg.current.seatLeather as THREE.InstancedMesh | undefined)?.count ?? 0,
@@ -351,6 +359,13 @@ function Scene(props: SceneProps) {
         <mesh ref={setRef("bondBeam")} geometry={h.bondBeam} material={M.timber} castShadow receiveShadow />
         <mesh ref={setRef("glass")} geometry={h.glass} material={M.glass} renderOrder={2} />
         <mesh ref={setRef("frames")} geometry={h.frames} material={M.timber} castShadow receiveShadow />
+        <group ref={setRef("doors")}>
+          {h.entranceDoors.map((dd) => (
+            <group key={dd.id} ref={(o) => { doorRef.current[dd.id] = o; }} position={dd.centre}>
+              <mesh geometry={dd.glass} material={M.glass} renderOrder={2} /><mesh geometry={dd.frame} material={M.timber} castShadow /><mesh geometry={dd.handle} material={M.brass} />
+            </group>
+          ))}
+        </group>
         <mesh ref={setRef("formwork")} geometry={b.formwork} material={M.timberDark} castShadow visible={false} />
 
         <instancedMesh frustumCulled={false} ref={setRef("rafters")} args={[h.rafterGeo, M.timber, d.rafter_count]} castShadow />
@@ -534,7 +549,6 @@ export default function Viewer(props: ViewerProps) {
           <Scene {...props} tctl={tctl} onTourUi={setTui} onTourHour={tweenHour} manual={manual} hour={hour} presetId={presetId} cutaway={cutaway} activeId={activeId} seqOn={ui.active} seq={seq} bridge={bridge} onSelect={setActiveId} onReady={() => setReady(true)} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="viewer-loading">Loading the 3D model</p>}
-        <p className="pointer-events-none absolute left-2 top-2 rounded bg-white/85 px-2 py-1 text-xs font-semibold">Concept visual. Not a construction design.</p>
         <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: tui.fade }} data-testid="viewer-fade" />
         {ui.active && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="seq-caption">{stage.title}</p>}
         {tstop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="tour-caption-bar">{tui.idx + 1} of {tour.length}: {tstop.label}</p>}

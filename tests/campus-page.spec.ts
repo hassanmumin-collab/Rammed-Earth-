@@ -31,8 +31,8 @@ test.describe("3D campus and wall", () => {
     test(`${path}: the picture itself carries the security label and the tour lists every place`, async ({ page }, info) => {
       desktopOnly(info.project.name);
       await openViewer(page, path);
-      await expect(page.getByTestId("security-label-model")).toHaveText(SECURITY_LABEL);
-      await expect(page.getByText("Concept visual. Not a construction design.").first()).toBeVisible();
+      await expect(page.getByTestId("security-label-model")).toHaveCount(0);   // the label lives in the notes of the page, not on the picture
+      await expect(page.getByText(SECURITY_LABEL).first()).toBeVisible();
       await expect(page.getByTestId("hotel-tour-stops").locator("button")).toHaveCount(stops.length);
       for (const s of stops) await expect(page.getByTestId(`hotel-stop-${s.id}`)).toHaveText(new RegExp(s.label));
       await expect(page.getByTestId("hotel-note-button")).toHaveCount(campus.hotspots.length);

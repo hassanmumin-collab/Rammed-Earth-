@@ -30,12 +30,13 @@ export interface HotelViewerProps {
   tour: TourStopData[];
   tourTitle: string;
   startTitle?: string; startText?: string;
+  /** Shows a button that records the whole tour on the visitor's own computer and downloads it as a video file. */
+  canRecord?: boolean;
   /** What the tour page is about, for the text under the picture. */
   tourIntro?: string;
   /** The campus: the wall, gate, car park and trees, with the full hall interior. Absent on the hotel page. */
   campus?: { layout: CampusLayout; dims: CampusDims; shadowHalf: [number, number] };
-  /** Spec 6.5: shown on the picture of the perimeter wall and the campus. */
-  securityLabel?: string;
+
   anchors: Record<string, V3>;
   roomCount: number; roomsPerFloor: number;
 }
@@ -61,6 +62,7 @@ function Scene(props: SceneProps) {
   const setRef = (k: string) => (o: THREE.Object3D | null) => { reg.current[k] = o; };
   const doorRef = useRef<Record<string, THREE.Object3D | null>>({}), doorOpen = useRef<Record<string, number>>({});
   const setDoor = (id: string) => (o: THREE.Object3D | null) => { doorRef.current[id] = o; };
+  type AnyDoor = { id: string; centre: [number, number, number]; dir: 1 | -1; travel: number; glass: THREE.BufferGeometry; frame: THREE.BufferGeometry; handle: THREE.BufferGeometry; axis?: "x" | "z"; radius?: number; yTol?: number; mat?: string; swing?: { sign: 1 | -1; angle: number } };
   // reflections: a soft studio environment, so steel, glass, stone and polished wood reflect something and look real
   useEffect(() => {
     const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -110,7 +112,7 @@ function Scene(props: SceneProps) {
           fronds: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }),
           // the campus: the wall in a slightly deeper shade of the same earth, the road, cars, fruit, and the inside of the hall
           campusEarth: createEarthMaterial(tex, palette, palette.building_shades.perimeter_wall?.multiply ?? "#ffffff", props.campus ? props.campus.dims.wall_height_m : 4, 0),
-          asphalt: std("#3b3a38", 0.95), paint: std("#e8e4d8", 0.7), carGlass: new THREE.MeshStandardMaterial({ color: "#1c2a33", roughness: 0.05, metalness: 0.4 }), tyre: std("#161616", 0.9),
+          asphalt: std("#3b3a38", 0.95), paint: std("#e8e4d8", 0.7), carGlass: new THREE.MeshStandardMaterial({ color: "#1c2a33", roughness: 0.05, metalness: 0.4 }), tyre: std("#161616", 0.85), rim: std("#b9bcc0", 0.25, 0.9), tail: new THREE.MeshStandardMaterial({ color: "#7d0f12", roughness: 0.3, emissive: "#3a0507" }),
           car0: std("#f1efe9", 0.35, 0.3), car1: std("#8e9296", 0.35, 0.5), car2: std("#26292e", 0.3, 0.5), car3: std("#9b3b27", 0.35, 0.4),
           fruit0: std("#d9902b", 0.6), fruit1: std("#8fbf3a", 0.6), fruit2: std("#e8d44a", 0.6), fruit3: std("#e8812a", 0.6),
           seatLeather: std("#8c4330", 0.55), slat: std("#5e3f27", 0.5), ceilingBack: std("#3a281b", 1, 0, THREE.DoubleSide), ceilingSlat: std("#8f6a43", 0.5), ceilingRing: std("#a67c4d", 0.5, 0, THREE.DoubleSide),
@@ -143,6 +145,11 @@ function Scene(props: SceneProps) {
     l.target.position.set(mid[0], 0, mid[2]); l.target.updateMatrixWorld(); invalidate();
   }, [sun, mid, invalidate]);
   useEffect(() => { if (!built) return; built.mats.glass.emissiveIntensity = night * 0.9; built.mats.water.emissiveIntensity = night * 0.6; invalidate(); }, [night, built, invalidate]);
+  // every door of the scene: the hotel's, the campus gates, and the hall entrance (moved to where the hall stands)
+  const allDoors = useMemo<AnyDoor[]>(() => !built ? [] : [
+    ...built.hotel.doors, ...(built.campus?.doors ?? []),
+    ...built.hall.entranceDoors.map((d) => ({ ...d, centre: [d.centre[0] + layout.hall.cx, d.centre[1], d.centre[2] + layout.hall.cz] as [number, number, number], yTol: 2.8, mat: "timber" })),
+  ], [built, layout]);
   // the inside of the hall: seats, slats and ceiling slats are instanced
   useEffect(() => {
     if (!built || !props.campus) return;
@@ -207,12 +214,17 @@ function Scene(props: SceneProps) {
       const cp = camera.position, order = campusLamps.map((q, i) => ({ i, d: (q[0] - cp.x) ** 2 + (q[1] - cp.y) ** 2 + (q[2] - cp.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 4);
       order.forEach((o, k) => { const L = campusLight.current[k], q = campusLamps[o.i]!; if (L) { L.position.set(q[0], q[1], q[2]); L.intensity = 38 * Math.max(night, 0.35); } });
     }
-    // sliding doors open as the camera comes near and close again when it leaves
-    if (built) for (const d of built.hotel.doors) {
+    // doors open as the camera comes near and close again when it leaves: they slide, except the main gate, whose leaves swing inwards on hinges
+    for (const d of allDoors) {
       const g = doorRef.current[d.id]; if (!g) continue;
-      const dx = camera.position.x - d.centre[0], dz = camera.position.z - d.centre[2], near = (d.axis === "x" ? Math.hypot(dx, dz) : Math.hypot(dx * 0.8, dz)) < (d.radius ?? 3.4) && Math.abs(camera.position.y - d.centre[1]) < (d.radius ? 9 : 2.6) ? 1 : 0;
-      const cur = doorOpen.current[d.id] ?? 0, nxt = cur + (near - cur) * Math.min(1, dt * 3.2);
-      if (Math.abs(nxt - cur) > 0.0005) { doorOpen.current[d.id] = nxt; if (d.axis === "x") g.position.x = d.centre[0] + d.dir * d.travel * nxt; else g.position.z = d.centre[2] + d.dir * d.travel * nxt; }
+      const dx = camera.position.x - d.centre[0], dz = camera.position.z - d.centre[2], r = d.radius ?? 3.4, yTol = d.yTol ?? (d.radius ? 9 : 2.6);
+      const near = (d.axis === "x" ? Math.hypot(dx, dz) : Math.hypot(dx * 0.8, dz)) < r && Math.abs(camera.position.y - d.centre[1]) < yTol ? 1 : 0;
+      const cur = doorOpen.current[d.id] ?? 0, nxt = cur + (near - cur) * Math.min(1, dt * (d.swing ? 1.4 : 3.2));
+      if (Math.abs(nxt - cur) > 0.0005) {
+        doorOpen.current[d.id] = nxt;
+        if (d.swing) g.rotation.y = d.swing.sign * d.swing.angle * nxt;
+        else if (d.axis === "x") g.position.x = d.centre[0] + d.dir * d.travel * nxt; else g.position.z = d.centre[2] + d.dir * d.travel * nxt;
+      }
       if (Math.abs(near - nxt) > 0.004) st.invalidate();
     }
     { const cam = camera as THREE.PerspectiveCamera, near = c.playing && stop && !stop.orbit && (c.phase === "move" || c.phase === "turn") ? 0.1 : c.playing ? 0.45 : manual === "pano" ? 0.1 : 0.4; if (Math.abs(cam.near - near) > 0.001) { cam.near = near; cam.updateProjectionMatrix(); } }
@@ -236,7 +248,7 @@ function Scene(props: SceneProps) {
     bridge.current = {
       snapshot: () => { gl.render(scene, camera); return gl.domElement.toDataURL("image/png"); },
       at: (i, t, phase) => { ctl.current.idx = i; ctl.current.phase = phase; place(i, t, phase); invalidate(); },
-      state: () => ({ doors: Object.fromEntries(built ? built.hotel.doors.map((d) => [d.id, doorOpen.current[d.id] ?? 0]) : []), camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour, stop: ctl.current.idx, phase: ctl.current.phase, fov: (camera as THREE.PerspectiveCamera).fov }),
+      state: () => ({ doors: Object.fromEntries(allDoors.map((d) => [d.id, doorOpen.current[d.id] ?? 0])), camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour, stop: ctl.current.idx, phase: ctl.current.phase, fov: (camera as THREE.PerspectiveCamera).fov }),
     };
     return () => { bridge.current = null; };
   });
@@ -302,13 +314,6 @@ function Scene(props: SceneProps) {
           <mesh ref={setRef("art0")} geometry={h.art0} material={M.art0} />
           <mesh ref={setRef("art1")} geometry={h.art1} material={M.art1} />
           <mesh ref={setRef("art2")} geometry={h.art2} material={M.art2} />
-          {h.doors.map((d) => (
-            <group key={d.id} ref={setDoor(d.id)} position={d.centre}>
-              <mesh geometry={d.glass} material={M.glass} renderOrder={2} />
-              <mesh geometry={d.frame} material={M.timber} castShadow />
-              <mesh geometry={d.handle} material={M.brass} />
-            </group>
-          ))}
           <mesh ref={setRef("grass")} geometry={h.grass} material={M.grass} receiveShadow />
           <mesh ref={setRef("soil")} geometry={h.soil} material={M.soil} receiveShadow />
           <mesh ref={setRef("flowerA")} geometry={h.flowerA} material={M.flowerA} castShadow />
@@ -321,14 +326,15 @@ function Scene(props: SceneProps) {
         {built.campus && (
           <group>
             {Object.entries(built.campus.geo).map(([k, g]) => g.attributes.position && g.attributes.position.count > 0 ? <mesh key={k} geometry={g} material={M[k === "earth" ? "campusEarth" : k] ?? M.stone} castShadow={!["grass", "asphalt", "paint", "glow", "water", "soil"].includes(k)} receiveShadow={!["glow", "glass"].includes(k)} renderOrder={k === "glass" ? 2 : 0} /> : null)}
-            {built.campus.doors.map((d) => (
-              <group key={d.id} ref={setDoor(d.id)} position={d.centre}>
-                <mesh geometry={d.frame} material={M.timberDark} castShadow />
-                <mesh geometry={d.handle} material={M.brass} castShadow />
-              </group>
-            ))}
           </group>
         )}
+        {allDoors.map((d) => (
+          <group key={d.id} ref={setDoor(d.id)} position={d.centre}>
+            {d.glass.attributes.position && d.glass.attributes.position.count > 0 && <mesh geometry={d.glass} material={M.glass} renderOrder={2} />}
+            <mesh geometry={d.frame} material={M[d.mat ?? "timber"] ?? M.timber} castShadow />
+            <mesh geometry={d.handle} material={M.brass} castShadow />
+          </group>
+        ))}
         <group position={[layout.hall.cx, 0, layout.hall.cz]}>
           {props.campus && (
             <>
@@ -368,7 +374,7 @@ function Scene(props: SceneProps) {
           <mesh geometry={hl.toiletRoof} material={M.trim} castShadow receiveShadow />
           <mesh geometry={hl.toiletDoors} material={M.stageM} castShadow />
         </group>
-        {markersOn && !ctl.current.playing && hotspots.map((hs, i) => anchors[hs.id] && (
+        {markersOn && !props.campus && !ctl.current.playing && hotspots.map((hs, i) => anchors[hs.id] && (
           <Html key={hs.id} position={anchors[hs.id]!} center zIndexRange={[20, 0]} occlude={occluders}>
             <button type="button" data-testid="hotel-hotspot-marker" data-hotspot={hs.id} aria-label={`Hotspot ${i + 1}: ${hs.title}`} style={markerStyle(activeId === hs.id)} onClick={() => onSelect(hs.id)}>{i + 1}</button>
           </Html>
@@ -430,6 +436,30 @@ export default function HotelViewer(props: HotelViewerProps) {
     };
     return () => { delete window.__hotel; };
   });
+  // Save the whole tour as a video: the tour plays once in real time while the picture is recorded in the browser, then the file is downloaded.
+  const [recording, setRecording] = useState(false);
+  const [recStatus, setRecStatus] = useState("");
+  const record = async () => {
+    const canvas = wrapRef.current?.querySelector("canvas") as HTMLCanvasElement | null;
+    if (!canvas || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) { setRecStatus("This browser cannot record video. Use Chrome or Edge on a computer."); return; }
+    const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
+    setRecording(true); setRecStatus("Recording the whole tour. It plays once, in real time. Keep this tab open and in front until it says it is saved.");
+    rec.start(500); startStop(0, true);
+    const t0 = Date.now();
+    await new Promise<void>((res) => { const id = window.setInterval(() => { const c = ctl.current; if ((c.idx >= tour.length - 1 && c.phase === "idle" && !c.playing) || Date.now() - t0 > 45 * 60 * 1000) { window.clearInterval(id); res(); } }, 500); });
+    await new Promise((r) => window.setTimeout(r, 1500));
+    rec.stop(); await stopped;
+    const blob = new Blob(chunks, { type: mime ?? "video/webm" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "earthworks-campus-tour.webm";
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    setRecording(false); setRecStatus(`Saved a video of ${(blob.size / 1024 / 1024).toFixed(0)} MB to your Downloads folder as earthworks-campus-tour.webm.`);
+  };
   const shot = () => { const url = bridge.current?.snapshot(); if (!url) return; const a = document.createElement("a"); a.href = url; a.download = `earthworks-hotel-${formatSolarTime(hour).replace(":", "")}.png`; document.body.appendChild(a); a.click(); a.remove(); };
   const toggleFs = () => { const el = wrapRef.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); };
   const btn = "min-h-11 rounded border-2 border-charcoal px-3 py-2 text-sm font-semibold hover:bg-sand-dark focus-visible:outline-2 disabled:opacity-50";
@@ -449,9 +479,7 @@ export default function HotelViewer(props: HotelViewerProps) {
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
         <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: ui.fade }} data-testid="hotel-fade" />
-        <p className="pointer-events-none absolute left-2 top-2 rounded bg-white/85 px-2 py-1 text-xs font-semibold">Concept visual. Not a construction design.</p>
-        {props.securityLabel && <p className="pointer-events-none absolute right-2 top-2 max-w-[48%] rounded border-2 border-terracotta bg-white/95 px-2 py-1 text-[10px] font-semibold leading-tight sm:text-xs" data-testid="security-label-model">{props.securityLabel}</p>}
-        {stop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="hotel-tour-caption-bar">{ui.idx + 1} of {tour.length}: {stop.label}</p>}
+        {stop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="hotel-tour-caption-bar">{props.campus ? stop.label : `${ui.idx + 1} of ${tour.length}: ${stop.label}`}</p>}
       </div>
 
       <section className="mt-3 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="hotel-tour-panel">
@@ -466,7 +494,7 @@ export default function HotelViewer(props: HotelViewerProps) {
         </div>
         <ol className="mt-2 flex flex-wrap gap-1" data-testid="hotel-tour-stops">
           {tour.map((t, i) => (
-            <li key={t.id}><button type="button" data-testid={`hotel-stop-${t.id}`} aria-current={ui.idx === i ? "step" : undefined} className={`rounded border px-2 py-1 text-xs font-semibold hover:bg-sand-dark ${ui.idx === i ? "border-terracotta bg-terracotta text-white" : "border-charcoal"}`} onClick={() => startStop(i, true)}><span className="mr-1 font-bold">{i + 1}</span>{t.label}</button></li>
+            <li key={t.id}><button type="button" data-testid={`hotel-stop-${t.id}`} aria-current={ui.idx === i ? "step" : undefined} className={`rounded border px-2 py-1 text-xs font-semibold hover:bg-sand-dark ${ui.idx === i ? "border-terracotta bg-terracotta text-white" : "border-charcoal"}`} onClick={() => startStop(i, true)}>{!props.campus && <span className="mr-1 font-bold">{i + 1}</span>}{t.label}</button></li>
           ))}
         </ol>
         <div className="mt-2 rounded bg-white/70 p-3" data-testid="hotel-tour-caption" aria-live="polite">
@@ -483,13 +511,15 @@ export default function HotelViewer(props: HotelViewerProps) {
         <button type="button" data-testid="hotel-roof-toggle" aria-pressed={!roofsOn} className={`${btn} ${!roofsOn ? on : ""}`} onClick={() => setRoofsOn((r) => !r)}>{roofsOn ? "Lift off the roofs" : "Put the roofs back"}</button>
         <button type="button" data-testid="hotel-fullscreen" className={btn} onClick={toggleFs}>{fs ? "Exit full screen" : "Full screen"}</button>
         <button type="button" data-testid="hotel-screenshot" className={btn} onClick={shot}>Save a PNG</button>
+        {props.canRecord && <button type="button" data-testid="hotel-record" className={btn} onClick={() => void record()} disabled={recording}>{recording ? `Recording: ${stop?.label ?? "starting"}` : "Save the whole tour as a video"}</button>}
       </div>
+      {props.canRecord && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. For a larger picture, press Full screen first. It is saved as a WebM file."}</p>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section aria-label="Hotspots">
           <h2 className="mb-2 text-lg font-semibold">Hotspots</h2>
           <ol className="space-y-1" data-testid="hotel-note-list">
             {hotspots.map((h, i) => (
-              <li key={h.id}><button type="button" data-testid="hotel-note-button" data-note={h.id} className={`w-full rounded border border-charcoal px-3 py-2 text-left text-sm hover:bg-sand-dark ${activeId === h.id ? "bg-white font-semibold" : ""}`} onClick={() => setActiveId(h.id)}><span className="mr-2 font-bold text-terracotta">{i + 1}</span>{h.title}</button></li>
+              <li key={h.id}><button type="button" data-testid="hotel-note-button" data-note={h.id} className={`w-full rounded border border-charcoal px-3 py-2 text-left text-sm hover:bg-sand-dark ${activeId === h.id ? "bg-white font-semibold" : ""}`} onClick={() => setActiveId(h.id)}>{!props.campus && <span className="mr-2 font-bold text-terracotta">{i + 1}</span>}{h.title}</button></li>
             ))}
           </ol>
         </section>

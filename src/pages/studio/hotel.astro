@@ -44,7 +44,7 @@ const floorSvg = (floor: 0 | 1) => {
     parts.push(rect({ x: G.x + 0.4, z: 0.6, w: G.w - 0.8, d: cz - 8.9 - 0.6 }, "lawn"), rect({ x: G.x + 0.4, z: cz + 8.9, w: G.w - 0.8, d: H.site.d - 0.6 - cz - 8.9 }, "lawn"));
     parts.push(rect({ x: G.x, z: cz - pw / 2, w: G.w, d: pw }, "prom"));
     parts.push(rect({ x: G.x + 3, z: cz - pw / 2 - 0.3 - pwd, w: G.w - 6, d: pwd }, "pool"), rect({ x: G.x + 3, z: cz + pw / 2 + 0.3, w: G.w - 6, d: pwd }, "pool"));
-    for (let x = G.x + 4.5; x < G.x + G.w - 3; x += 4.5) for (const sd of [-1, 1]) parts.push(`<circle cx="${px(x)}" cy="${px(cz + sd * 9.9)}" r="${(1.6 * S).toFixed(1)}" class="palm"/>`);
+    for (let x = G.x + 4.5; x < G.x + G.w - 3; x += 4.5) for (const sd of [-1, 1]) parts.push(`<circle cx="${px(x)}" cy="${px(cz + sd * 10.6)}" r="${(1.6 * S).toFixed(1)}" class="palm"/>`);
     for (const [x, z] of [[8, 5.8], [16.5, 6.6], [25, 5.6], [8, H.site.d - 5.8], [16.5, H.site.d - 6.6], [25, H.site.d - 5.6]] as const) parts.push(`<circle cx="${px(G.x + x)}" cy="${px(z)}" r="${(2.6 * S).toFixed(1)}" class="tree"/>`);
     parts.push(`<text x="${(M + (G.x + G.w / 2) * S).toFixed(1)}" y="${(M + (cz - 11.8) * S).toFixed(1)}" text-anchor="middle" font-size="11" class="lbl">Garden and covered walkway</text>`);
   }

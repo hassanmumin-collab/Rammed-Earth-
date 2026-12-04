@@ -1,5 +1,5 @@
 /**
- * Plan layout of the whole campus: the perimeter wall with its gate, towers, chicane and inspection bay, the vehicle barrier line and car park outside,
+ * Plan layout of the whole campus: the perimeter wall with its gate, towers, guard post and inspection bay, the vehicle barrier line and car park outside,
  * the open ground and the fruit trees inside, and the tours. Pure functions, metres. Plan axes are the hotel's: x east, z south; the hotel and
  * the meeting hall sit inside the rectangle (0,0)-(site.w, site.d). Every size comes from content/models/campus.json.
  *
@@ -16,7 +16,7 @@ export interface CampusDims {
   tower_size_m: number; tower_height_m: number; gate_width_m: number; gate_height_m: number; gate_tower_width_m: number; gate_depth_m: number;
   ped_gate_offset_m: number; ped_gate_width_m: number; barrier_offset_m: number; bollard_spacing_m: number; gap_m: number;
   parking_depth_m: number; parking_width_m: number; parking_offset_m: number; aisle_m: number; road_width_m: number; drive_width_m: number;
-  chicane_blocks: number; dropoff_radius_m: number; dropoff_z_m: number; fruit_setback_m: number; shrub_setback_m: number; fruit_spacing_m: number;
+  dropoff_radius_m: number; dropoff_z_m: number; fruit_setback_m: number; shrub_setback_m: number; fruit_spacing_m: number;
   sight_clear_m: number; lamp_spacing_m: number;
 }
 export type FruitKind = "mango" | "lime" | "lemon" | "orange" | "grapefruit" | "guava" | "papaya" | "date palm" | "tamarind";
@@ -27,7 +27,7 @@ export interface CampusLayout {
   wall: { x0: number; x1: number; z0: number; z1: number; t: number; h: number };       // centre lines of the four wall runs
   gateX: number;
   gate: Rect; gateTowers: Rect[]; ped: Rect; corners: Rect[];
-  guard: Rect; bay: Rect; chicane: Rect[]; chicaneLane: number[];                        // x of the lane through each chicane step
+  guard: Rect; bay: Rect;
   drive: Rect; dropoff: { x: number; z: number; r: number }; apron: Rect; road: Rect; aisle: Rect;
   bollards: [number, number][]; planters: [number, number][];
   stalls: Stall[];
@@ -49,11 +49,6 @@ export function layoutCampus(H: HaciendaLayout, c: CampusDims): CampusLayout {
   const inner = wall.z1 - t / 2;                                                              // inner face of the south wall
   const guard: Rect = { x: gate.x - 9.5, z: inner - 6.4, w: 4.2, d: 4.6 };
   const bay: Rect = { x: gateX - 3.6, z: inner - 16.4, w: 7.2, d: 6.2 };
-  const chicane: Rect[] = []; const lane: number[] = [];
-  for (let i = 0; i < c.chicane_blocks; i++) {
-    const z = inner - 3.4 - i * 2.8, east = i % 2 === 1, w = 3.3;
-    chicane.push({ x: east ? gateX - 0.1 : gateX - 3.2, z: z - 0.7, w, d: 1.4 }); lane.push(east ? gateX - 1.9 : gateX + 1.9);
-  }
   const drive: Rect = { x: gateX - c.drive_width_m / 2, z: c.dropoff_z_m + c.dropoff_radius_m, w: c.drive_width_m, d: wall.z1 - (c.dropoff_z_m + c.dropoff_radius_m) };
   const dropoff = { x: gateX, z: c.dropoff_z_m, r: c.dropoff_radius_m };
   const barrierZ = wall.z1 + t / 2 + c.barrier_offset_m;
@@ -88,7 +83,7 @@ export function layoutCampus(H: HaciendaLayout, c: CampusDims): CampusLayout {
   for (let z = wall.z0 + 8; z <= wall.z1 - 8; z += 2.6) for (const x of [faceW + ss, faceE - ss]) shrubs.push([x, z]);
   const lamps: [number, number][] = [];
   for (let z = dropoff.z + dropoff.r + 2; z < wall.z1 - 2; z += c.lamp_spacing_m) for (const sx of [-1, 1]) lamps.push([gateX + sx * (c.drive_width_m / 2 + 0.7), z]);
-  return { site: { w: W, d: D }, wall, gateX, gate, gateTowers, ped, corners, guard, bay, chicane, chicaneLane: lane, drive, dropoff, apron, road, aisle, bollards, planters, stalls, fruit, shrubs, streetTrees, lamps, barrierZ };
+  return { site: { w: W, d: D }, wall, gateX, gate, gateTowers, ped, corners, guard, bay, drive, dropoff, apron, road, aisle, bollards, planters, stalls, fruit, shrubs, streetTrees, lamps, barrierZ };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -100,23 +95,28 @@ const shift = (st: TourStop, dx: number, dz: number): TourStop => ({
   walk: st.walk?.map(([x, y, z]) => [x + dx, y, z + dz] as V3),
 });
 
+/** The six date palms round the arrival court: none on the drive that comes in from the gate, none on the path out to the garden. */
+export function dropoffPalms(C: CampusLayout): [number, number][] {
+  return [0, 35, 145, 180, 215, 325].map((a) => [C.dropoff.x + Math.cos((a * Math.PI) / 180) * (C.dropoff.r + 1.8), C.dropoff.z + Math.sin((a * Math.PI) / 180) * (C.dropoff.r + 1.8)] as [number, number]);
+}
 export function forecourtWalk(C: CampusLayout): V3[] {
   const gx = C.gateX, z1 = C.wall.z1, az = C.aisle.z + C.aisle.d / 2, y = 1.7;
   return [[gx - 46, y, az], [gx - 20, y, az], [gx - 6, y, az], [gx - 2.2, y, z1 + 13.5], [gx, y, z1 + 10.5]];
 }
 export function gateWalk(C: CampusLayout): V3[] {
   const gx = C.gateX, z1 = C.wall.z1, y = 1.7, inner = z1 - C.wall.t / 2;
-  const bendPts: V3[] = C.chicane.map((b, i) => [C.chicaneLane[i]!, y, b.z + b.d / 2] as V3);
-  return [[gx, y, z1 + 10.5], [gx, y, z1 + 4.5], [gx, y, z1 - 0.2], [gx, y, inner - 1.4], ...bendPts, [gx, y, C.bay.z + C.bay.d + 0.6], [gx, y, C.bay.z + C.bay.d / 2], [gx, y, C.bay.z - 1.2]];
+    return [[gx, y, z1 + 10.5], [gx, y, z1 + 4.5], [gx, y, z1 - 0.2], [gx, y, inner - 1.4], [gx, y, C.bay.z + C.bay.d + 0.6], [gx, y, C.bay.z + C.bay.d / 2], [gx, y, C.bay.z - 1.2]];
 }
+/** Where the camera stands to turn in the arrival court: on the court, south of the fountain, facing the garden. */
+export function arrivalStand(C: CampusLayout): V3 { return [C.gateX, 1.7, C.dropoff.z + C.dropoff.r - 1.0]; }
 export function arrivalWalk(C: CampusLayout): V3[] {
   const y = 1.7, gx = C.gateX;
-  return [...gateWalk(C), [gx, y, C.dropoff.z + C.dropoff.r + 2.4], [gx, y, C.dropoff.z + C.dropoff.r + 0.4]];
+  return [...gateWalk(C), arrivalStand(C)];
 }
 
 export function campusTour(C: CampusLayout, H: HaciendaLayout, hotel: HotelDims, hall: HallDims): TourStop[] {
   const y = 1.7, gx = C.gateX, cx = C.site.w / 2, cz = C.site.d / 2;
-  const gardenPath: V3[] = [[gx, y, C.dropoff.z + C.dropoff.r + 0.4], [gx, y, 41.0], [gx, y, 28.4], [40, y, 28.2], [31.0, y, 26.5], [30.6, y, 22.0], [31.7, 1.6, H.hall.cz]];
+  const gardenPath: V3[] = [arrivalStand(C), [gx, y, 41.0], [gx, y, 28.4], [40, y, 28.2], [31.0, y, 26.5], [30.6, y, 22.0], [31.7, 1.6, H.hall.cz]];
   const hotelStops = hotelTour(H, hotel).filter((s) => ["lobby", "kitchen", "court", "balcony", "restaurant", "room", "bath"].includes(s.id));
   const hallStops = hallTour(hall).filter((s) => ["outside", "approach", "seating", "stage", "ceiling"].includes(s.id)).map((s) => shift(s, H.hall.cx, H.hall.cz));
   const id = (st: TourStop, to: string): TourStop => ({ ...st, id: to });
@@ -140,7 +140,7 @@ export function wallTour(C: CampusLayout): TourStop[] {
     { id: "wall-overview", cut: true, orbit: { centre: [cx, 3, cz], radius: 128, height: 62, from: Math.PI / 2, sweep: Math.PI * 2, seconds: 24 } },
     { id: "wall-outside", cut: true, walk: [[C.wall.x0 + 10, y, zo], [C.wall.x0 + 40, y, zo], [gx - 22, y, zo]], look: [1, -0.05, -0.2], pace: 2.0, turnSeconds: 14 },
     { id: "wall-gate", cut: true, walk: forecourtWalk(C), look: [0, -0.05, -1], pace: 2.2, turnSeconds: 12 },
-    { id: "wall-chicane", cut: false, walk: gateWalk(C), look: [0.6, -0.05, -1], pace: 1.6, turnSeconds: 13 },
+    { id: "wall-inspection", cut: false, walk: gateWalk(C), look: [0.6, -0.05, -1], pace: 1.6, turnSeconds: 13 },
     { id: "wall-pedestrian", cut: true, walk: [[C.ped.x + C.ped.w / 2, y, C.aisle.z + 3], [C.ped.x + C.ped.w / 2, y, z1 + 9], [C.ped.x + C.ped.w / 2, y, z1 + 3.4]], look: [0, -0.05, -1], pace: 1.6, turnSeconds: 10 },
     { id: "wall-inside", cut: true, walk: [[gx + 20, y, inZ], [gx + 40, y, inZ], [gx + 60, y, inZ]], look: [1, -0.05, 0.1], pace: 1.8, turnSeconds: 14 },
     { id: "wall-tower", cut: true, walk: [[tower.x + tower.w / 2 - 1.1, top + 1.6, tower.z + tower.d / 2 - 1.1], [tower.x + tower.w / 2 - 1.2, top + 1.6, tower.z + tower.d / 2 - 1.2]], look: [-1, -0.12, -1], turnSeconds: 14 },
@@ -153,7 +153,7 @@ export function campusAnchors(C: CampusLayout): Record<string, V3> {
   const { wall: w } = C;
   return {
     wall: [C.gateX - 28, w.h + 0.6, w.z1], standoff: [C.gateX + 26, 1.4, w.z1 - 12], fruit: [w.x1 - 20, 4.2, w.z0 + 7.5 + 2],
-    gate: [C.gateX, 5.4, w.z1 + 0.5], pedestrian: [C.ped.x + C.ped.w / 2, 3.2, w.z1 + 0.5], chicane: [C.gateX, 2.0, C.chicane[1]!.z], barrier: [C.gateX - 24, 1.6, C.barrierZ],
+    gate: [C.gateX, 5.4, w.z1 + 0.5], pedestrian: [C.ped.x + C.ped.w / 2, 3.2, w.z1 + 0.5], inspection: [C.gateX, 2.0, C.bay.z + C.bay.d / 2], barrier: [C.gateX - 24, 1.6, C.barrierZ],
     tower: [C.corners[0]!.x + C.corners[0]!.w / 2, w.h + 5, C.corners[0]!.z + C.corners[0]!.d / 2], arrival: [C.dropoff.x, 1.8, C.dropoff.z], road: [C.gateX + 30, 1.2, C.road.z + C.road.d / 2],
   };
 }

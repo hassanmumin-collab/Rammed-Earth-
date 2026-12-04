@@ -260,3 +260,5 @@ Soil samples or test blocks from the site, photographed in daylight with a colou
 Horticulturist to confirm fruit species and planting setbacks.
 A qualified security and blast engineer if the perimeter concept is to move beyond a visual.
 Optional: a 3D modeller for Blender-quality final models.
+
+> **Change note (2026-12-04, owner decision):** the labels "Concept visual. Not a construction design." and the security label (6.5) are shown in the notes section of each page, not as overlays on the 3D picture or video. Wording of the security label is unchanged.

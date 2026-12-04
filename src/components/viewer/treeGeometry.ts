@@ -170,3 +170,17 @@ export function frondTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
+
+/**
+ * A tree pit: the tree stands in a bed of soil with a low border ring, never straight out of paving. Returns the height of the soil, where the trunk starts.
+ * `ring` false gives only a mound of soil (for a tree on a lawn or on open ground).
+ */
+export function treePit(x: number, z: number, r: number, y0: number, h: number, out: { soil: THREE.BufferGeometry[]; ring: THREE.BufferGeometry[] }, ring = true): number {
+  const top = y0 + h * 0.8;
+  const soil = new THREE.CylinderGeometry(r - 0.06, r - 0.02, top - y0 + 0.25, 20); soil.translate(x, (top + y0 - 0.25) / 2, z); out.soil.push(soil);
+  if (ring) {
+    const prof = [[r - 0.14, y0 - 0.1], [r, y0 - 0.1], [r, y0 + h], [r - 0.14, y0 + h], [r - 0.14, y0 - 0.1]].map(([a, b]) => new THREE.Vector2(a, b));
+    const lathe = new THREE.LatheGeometry(prof, 24); lathe.translate(x, 0, z); out.ring.push(lathe);
+  }
+  return top;
+}

@@ -216,3 +216,28 @@ export function hotelTour(H: HaciendaLayout, dims: HotelDims): TourStop[] {
     { id: "dusk", cut: true, orbit: { centre: [mx + 4, 3, cz], radius: 70, height: 30, from: 1.2, sweep: Math.PI * 1.1, seconds: 14 } },
   ];
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The garden between the hotel and the hall: where the walkways are, and where trees, palms and shrubs may stand. No tree stands on a path.
+// ---------------------------------------------------------------------------------------------------------------------
+export interface GardenPlan { paths: Rect[]; palms: [number, number][]; trees: [number, number][]; shrubs: [number, number][]; centreX: number }
+const distToRect = (x: number, z: number, r: Rect) => Math.hypot(Math.max(r.x - x, 0, x - (r.x + r.w)), Math.max(r.z - z, 0, z - (r.z + r.d)));
+export function gardenPlan(H: HaciendaLayout, dims: HotelDims): GardenPlan {
+  const G = H.garden, cz = H.hall.cz, pw = dims.promenade_width_m, D = H.site.d, gx0 = G.x, gx1 = G.x + G.w, px0 = gx0 + 3, px1 = gx1 - 3, cx = gx0 + G.w / 2;
+  const paths: Rect[] = [
+    { x: gx0, z: cz - pw / 2, w: G.w, d: pw },                                                                    // the promenade, with the covered walk over it
+    { x: gx0, z: cz - 8.9, w: 3, d: 17.8 }, { x: px1, z: cz - 8.9, w: 3, d: 17.8 },                               // the plazas at both ends
+    { x: gx0, z: cz - 8.9, w: G.w, d: 1.3 }, { x: gx0, z: cz + 7.6, w: G.w, d: 1.3 },                             // the walkways along the outer edge of the pools
+    { x: px0 + 6 - 0.8, z: 2.6, w: 1.6, d: cz - 8.9 - 2.6 }, { x: px0 + 6 - 0.8, z: cz + 8.9, w: 1.6, d: D - 2.6 - cz - 8.9 },
+    { x: px1 - 6 - 0.8, z: 2.6, w: 1.6, d: cz - 8.9 - 2.6 }, { x: px1 - 6 - 0.8, z: cz + 8.9, w: 1.6, d: D - 2.6 - cz - 8.9 },   // paths across the lawns
+    { x: cx - 0.9, z: cz + 8.9, w: 1.8, d: D - cz - 8.9 + 1.2 },                                                  // the path from the arrival court, over the south bed
+  ];
+  const clear = (x: number, z: number, m: number) => paths.every((p) => distToRect(x, z, p) >= m);
+  const palms: [number, number][] = [];
+  for (let x = px0 + 1.5; x < px1; x += 4.5) for (const side of [-1, 1]) if (clear(x, cz + side * 10.6, 1.5)) palms.push([x, cz + side * 10.6]);
+  const trees: [number, number][] = [];
+  for (const dx of [4.5, 12.75, 20.25, 28.5]) for (const [z, j] of [[5.8, 0], [D - 5.8, 0.8]] as const) { const x = gx0 + dx + j; if (clear(x, z, 1.6)) trees.push([x, z]); }
+  const shrubs: [number, number][] = [];
+  for (let x = gx0 + 1.6; x < gx1 - 1; x += 3.2) for (const z of [1.7, D - 1.7]) if (clear(x, z, 1.0)) shrubs.push([x, z]);
+  return { paths, palms, trees, shrubs, centreX: cx };
+}
