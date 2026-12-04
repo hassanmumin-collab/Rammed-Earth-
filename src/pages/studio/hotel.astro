@@ -2,13 +2,90 @@
 import Base from "../../layouts/Base.astro";
 import ConceptLabel from "../../components/ConceptLabel.astro";
 import ViewerPlaceholder from "../../components/ViewerPlaceholder.astro";
+import hotelJson from "../../../content/models/hotel.json";
+import hallJson from "../../../content/models/meeting-hall.json";
+import { model as hallSchema } from "../../lib/model-schema";
+import { outerStairSteps, platformOuterRadius, rampLayout } from "../../lib/hallLayout";
+import { layoutHacienda, type Rect } from "../../lib/hotelLayout";
+
+// Plan of the hotel, drawn from the same layout code that the tests check. Every size comes from content/models/hotel.json.
+const hall = hallSchema.parse(hallJson), hd = hall.dims;
+const hotel = hotelJson;
+const site = hotel.site.options.find((o) => o.id === hotel.site.default_option)!;
+const fp = { east: platformOuterRadius(hd), west: platformOuterRadius(hd) + outerStairSteps(hd) * hd.outer_stairs_tread_m, northSouth: platformOuterRadius(hd), rampSide: rampLayout(hd).rOut };
+const H = layoutHacienda({ w: site.width_m, d: site.depth_m }, fp, hotel.dims);
+const S = 10, M = 16;                                   // pixels per metre, margin
+const W = site.width_m * S + 2 * M, D = site.depth_m * S + 2 * M;
+const px = (v: number) => (M + v * S).toFixed(1);
+const rect = (r: Rect, cls: string, label?: string, size = 9, rotate = false) =>
+  `<rect x="${px(r.x)}" y="${px(r.z)}" width="${(r.w * S).toFixed(1)}" height="${(r.d * S).toFixed(1)}" class="${cls}"/>` +
+  (label ? `<text x="${(M + (r.x + r.w / 2) * S).toFixed(1)}" y="${(M + (r.z + r.d / 2) * S + 3).toFixed(1)}" text-anchor="middle" font-size="${size}" class="lbl"${rotate ? ` transform="rotate(-90 ${(M + (r.x + r.w / 2) * S).toFixed(1)} ${(M + (r.z + r.d / 2) * S).toFixed(1)})"` : ""}>${label}</text>` : "");
+const gallery = (r: Rect, side: "n" | "s" | "w") => {   // the gallery strip on the courtyard side of a room
+  const g = hotel.dims.gallery_depth_m;
+  const gr: Rect = side === "n" ? { x: r.x, z: r.z + r.d, w: r.w, d: g } : side === "s" ? { x: r.x, z: r.z - g, w: r.w, d: g } : { x: r.x + r.w, z: r.z, w: g, d: r.d };
+  return rect(gr, "gal");
+};
+const hallParts = () => {
+  const cx = M + H.hall.cx * S, cz = M + H.hall.cz * S;
+  return `<circle cx="${cx}" cy="${cz}" r="${(fp.east * S).toFixed(1)}" class="ring"/><circle cx="${cx}" cy="${cz}" r="${((hd.internal_radius_m + hd.wall_thickness_m) * S).toFixed(1)}" class="wall"/>` +
+    `<circle cx="${cx}" cy="${cz}" r="${(hd.arena_radius_m * S).toFixed(1)}" class="arena"/>` +
+    `<rect x="${(cx - fp.west * S).toFixed(1)}" y="${(cz - hd.outer_stairs_width_m / 2 * S).toFixed(1)}" width="${((fp.west - fp.east) * S).toFixed(1)}" height="${(hd.outer_stairs_width_m * S).toFixed(1)}" class="carpet"/>` +
+    `<text x="${cx}" y="${cz + 4}" text-anchor="middle" font-size="12" class="lbl">Meeting hall</text>`;
+};
+const floorSvg = (floor: 0 | 1) => {
+  const parts: string[] = [`<rect x="${M}" y="${M}" width="${site.width_m * S}" height="${site.depth_m * S}" class="site"/>`, hallParts()];
+  parts.push(rect(H.courtyard, "court"), rect(H.deck, "deck"), rect(H.pool, "pool", "Pool"));
+  for (const r of H.north) parts.push(rect(r, "room"), gallery(r, "n"));
+  for (const r of H.south) parts.push(rect(r, "room"), gallery(r, "s"));
+  for (const r of H.west) parts.push(rect(r, "room"), gallery(r, "w"));
+  parts.push(rect(H.block, floor === 0 ? "pub" : "terr", floor === 0 ? "Lobby, restaurant, kitchen" : "Terrace over the lobby", 9, true));
+  for (const s of H.stairs) parts.push(rect(s, "stair", "stair", 7));
+  if (floor === 0) parts.push(rect(H.link, "link"));
+  return `<svg viewBox="0 0 ${W} ${D}" role="img" aria-label="${floor === 0 ? "Ground floor" : "First floor"} plan of the hotel next to the meeting hall" data-testid="hotel-plan-${floor}" class="w-full">${parts.join("")}</svg>`;
+};
+const total = H.roomCount, per = H.roomsPerFloor;
 ---
 <Base title="Hotel">
   <div class="mx-auto max-w-5xl px-6 py-16">
     <p class="mb-2 text-sm"><a href="/studio/" class="underline">3D Studio</a></p>
     <h1 class="mb-4 text-4xl font-semibold">Hotel</h1>
-    <p class="mb-6 max-w-2xl">A single-storey hotel arranged around a central courtyard.</p>
+    <p class="mb-6 max-w-2xl">A two-storey hotel built round a central courtyard, like a Spanish hacienda. Rooms stand on three sides of the courtyard on both floors, each opening onto a shaded gallery. The reception, lobby, restaurant and kitchen stand on the fourth side, facing the meeting hall.</p>
     <div class="mb-6"><ConceptLabel /></div>
+
+    <section class="mb-10" aria-labelledby="plan-h" data-testid="hotel-plan-section">
+      <h2 id="plan-h" class="mb-2 text-2xl font-semibold">Plan of the hotel and the meeting hall</h2>
+      <p class="mb-3 max-w-2xl text-sm" data-testid="hotel-summary">
+        <strong>{per} rooms on each floor, {total} rooms in all</strong>, on a site of about {site.width_m * site.depth_m} m² ({hotel.site.plots} plots of {hotel.site.plot_side_m} m by {hotel.site.plot_side_m} m). The meeting hall keeps its place at the east end of the site, and the hotel fills the land to the west of it. The perimeter wall is outside these plots.
+      </p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <figure><div set:html={floorSvg(0)} /><figcaption class="mt-1 text-sm font-semibold">Ground floor: {per} rooms, reception, lobby, restaurant, kitchen, the courtyard with its pool, and a covered link to the hall</figcaption></figure>
+        <figure><div set:html={floorSvg(1)} /><figcaption class="mt-1 text-sm font-semibold">First floor: {per} rooms, the gallery balcony round the courtyard, and a terrace over the lobby</figcaption></figure>
+      </div>
+      <ul class="mt-4 list-disc space-y-1 pl-6 text-sm" data-testid="hotel-assumptions">
+        <li>The site is drawn as one rectangle of {site.width_m} m by {site.depth_m} m. The real outline has not been given yet; when it is, the plan and the number of rooms are recalculated.</li>
+        <li>Every room is at least {hotel.dims.room_min_width_m} m wide and {hotel.dims.room_depth_m} m deep, with a gallery {hotel.dims.gallery_depth_m} m deep on the courtyard side. The courtyard is about {H.courtyard.w.toFixed(0)} m by {H.courtyard.d.toFixed(0)} m. These are design assumptions for this illustration, not engineering values.</li>
+        <li>The hotel was first briefed as one floor (SPEC 6.4). The owner changed it to two floors on 2026-12-04, because one floor held only about 17 rooms next to the hall.</li>
+        <li>No stair, fire-escape, structural or accessibility design has been done. Two stairs are shown in the courtyard corners as a concept only, and a lift for the upper floor still has to be placed.</li>
+      </ul>
+    </section>
+
     <ViewerPlaceholder name="hotel" />
   </div>
 </Base>
+<style is:global>
+  [data-testid^="hotel-plan-"] .site { fill: #efe3cc; stroke: #2b2623; stroke-width: 1.5; }
+  [data-testid^="hotel-plan-"] .ring { fill: #cdbd9b; stroke: #a8977a; }
+  [data-testid^="hotel-plan-"] .wall { fill: #b98a5a; stroke: #7d5a38; }
+  [data-testid^="hotel-plan-"] .arena { fill: #e9dcc0; }
+  [data-testid^="hotel-plan-"] .carpet { fill: #9b1c1c; }
+  [data-testid^="hotel-plan-"] .court { fill: #e6d6b4; }
+  [data-testid^="hotel-plan-"] .deck { fill: #d6c6a2; }
+  [data-testid^="hotel-plan-"] .pool { fill: #8fb9c4; stroke: #5a8794; }
+  [data-testid^="hotel-plan-"] .room { fill: #c9976a; stroke: #7d5a38; stroke-width: 0.8; }
+  [data-testid^="hotel-plan-"] .gal { fill: #e3c9a6; stroke: #7d5a38; stroke-width: 0.4; }
+  [data-testid^="hotel-plan-"] .pub { fill: #b9835a; stroke: #7d5a38; }
+  [data-testid^="hotel-plan-"] .terr { fill: #d8bf98; stroke: #7d5a38; }
+  [data-testid^="hotel-plan-"] .stair { fill: #a8977a; stroke: #5b4a35; }
+  [data-testid^="hotel-plan-"] .link { fill: #cdbd9b; stroke: #5b4a35; stroke-dasharray: 3 2; }
+  [data-testid^="hotel-plan-"] .lbl { fill: #2b2623; font-family: Inter, Segoe UI, Arial, sans-serif; font-weight: 600; }
+</style>

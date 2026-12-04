@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { model as hallSchema } from "../src/lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../src/lib/hallLayout";
-import { bestLayout, layoutHotel, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
+import { bestLayout, layoutHacienda, layoutHotel, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
 
 const hall = hallSchema.parse(JSON.parse(readFileSync("content/models/meeting-hall.json", "utf8")));
 const hotel = JSON.parse(readFileSync("content/models/hotel.json", "utf8"));
@@ -50,5 +50,45 @@ test.describe("hotel layout", () => {
     lines.push(`hall footprint: east ${fp.east} m, west ${fp.west} m, north/south ${fp.northSouth} m; wing depth ${wingDepth(hotel.dims)} m`);
     console.log(lines.join("\n"));
     expect(lines.length).toBeGreaterThan(4);
+  });
+});
+
+test.describe("hacienda: two floors of rooms around the courtyard", () => {
+  const site = hotel.site.options.find((o: { id: string }) => o.id === hotel.site.default_option);
+  const H = layoutHacienda({ w: site.width_m, d: site.depth_m }, fp, hotel.dims);
+  test("the owner's brief is met: at least two floors of seventeen rooms", () => {
+    expect(H.ok, H.reasons.join(" ")).toBe(true);
+    expect(H.floors).toBe(2);
+    expect(H.roomsPerFloor).toBeGreaterThanOrEqual(17);
+    expect(H.roomCount).toBe(H.roomsPerFloor * 2);
+  });
+  test("rooms stand on three sides of the courtyard and the public block on the fourth, which faces the hall", () => {
+    expect(H.north.length).toBeGreaterThan(0); expect(H.south.length).toBeGreaterThan(0); expect(H.west.length).toBeGreaterThan(0);
+    expect(H.block.x).toBeGreaterThan(H.courtyard.x);
+    expect(H.block.x + H.block.w).toBeCloseTo(H.zone.w, 6);
+  });
+  test("rooms are not narrower than the minimum, and fill their wings exactly", () => {
+    for (const r of [...H.north, ...H.south]) expect(r.w).toBeGreaterThanOrEqual(hotel.dims.room_min_width_m - 1e-9);
+    expect(H.north.reduce((a, r) => a + r.w, 0)).toBeCloseTo(H.zone.w, 6);
+    for (const r of H.west) expect(r.d).toBeGreaterThanOrEqual(hotel.dims.room_min_width_m - 1e-9);
+  });
+  test("nothing overlaps, everything is inside the site and clear of the hall", () => {
+    const rooms = [...H.north, ...H.south, ...H.west], rest = [H.block, H.courtyard];
+    for (const r of [...rooms, ...rest, H.link]) { expect(r.x).toBeGreaterThanOrEqual(-1e-9); expect(r.z).toBeGreaterThanOrEqual(-1e-9); expect(r.x + r.w).toBeLessThanOrEqual(site.width_m + 1e-9); expect(r.z + r.d).toBeLessThanOrEqual(site.depth_m + 1e-9); }
+    const all = [...rooms, ...rest];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(overlap(all[i]!, all[j]!), `${i} and ${j}`).toBe(false);
+    for (const r of all) expect(r.x + r.w, "west of the hall's plaza").toBeLessThanOrEqual(H.hall.cx - H.hall.west - hotel.dims.plaza_m + 1e-9);
+  });
+  test("the pool and its deck are inside the courtyard, with the deck between the pool and every wall (no earth wall on the pool edge)", () => {
+    const inside = (a: Rect, b: Rect) => a.x >= b.x - 1e-9 && a.z >= b.z - 1e-9 && a.x + a.w <= b.x + b.w + 1e-9 && a.z + a.d <= b.z + b.d + 1e-9;
+    expect(inside(H.deck, H.courtyard)).toBe(true);
+    expect(inside(H.pool, H.deck)).toBe(true);
+    expect(H.pool.x - H.deck.x).toBeCloseTo(hotel.dims.deck_width_m, 9);
+  });
+  test("two stairs, inside the courtyard corners, and the covered link reaches the foot of the hall's stairs", () => {
+    expect(H.stairs.length).toBe(hotel.dims.stair_count);
+    for (const s of H.stairs) expect(s.x).toBeGreaterThanOrEqual(H.courtyard.x - 1e-9);
+    expect(H.link.x + H.link.w).toBeCloseTo(H.hall.cx - H.hall.west, 6);
+    expect(H.link.x).toBeCloseTo(H.zone.w, 6);
   });
 });

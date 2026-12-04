@@ -79,3 +79,11 @@
 - Stage: the steps are part of the stage (same timber) along both side edges. A low ramp (stage lowered to a stage height of 0.6 m in the model so the slope is gentle) runs across the middle of the front. No handrails, so nothing blocks the view. The ramp slope is a concept value and has not been checked against any accessibility rule.
 - Toilet block on the raised ring on the side away from the entrance, built against the outside wall: three doors (women, men, larger room). Concept only: no plumbing, drainage or sanitary count has been designed.
 - Tests: stage steps, stage ramp and toilet block layout; new parts in the viewer.
+
+## M3 start: hotel layout (2026-12-04)
+- Owner decision: the hotel is two floors of rooms round a courtyard, like a Spanish hacienda (replaces the single-storey brief in SPEC 6.4). The site is seven plots of 20 m by 20 m (2800 m2), the perimeter wall is outside it, and the meeting hall stays where it is.
+- Capacity study with the hall fixed: one floor holds only about 17 rooms (19 with smaller rooms) on a 70 m by 40 m site; squarer shapes did not fit that simple layout. So two floors.
+- Hacienda plan: rooms on the north, south and west sides of the courtyard on both floors (19 per floor, 38 in all on the assumed 70 m by 40 m site), reception, lobby, restaurant and kitchen on the fourth side facing the hall, first-floor terrace over the lobby, pool with a stone deck, two stairs, a covered link to the hall.
+- The site is assumed to be one rectangle until the real outline is known. All hotel sizes are design assumptions in content/models/hotel.json.
+- Hotel page shows the plan of both floors. The 3D model is the next step.
+- Tests: tests/hotel.spec.ts (pure layout, run with `pnpm exec playwright test -c playwright.unit.config.ts`) and tests/hotel-page.spec.ts.

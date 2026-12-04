@@ -111,6 +111,7 @@ High-level openings for cross ventilation; shaded glazed entrance.
 Pre-function foyer, stage end, service corridor, toilets.
 Interior view: theatre seating, stage, daylight from clerestory openings.
 6.4 Model 2: Single-storey hotel (illustrative)
+OWNER CHANGE 2026-12-04: the hotel is now two storeys, with two floors of rooms (about 17 or more each) round the courtyard like a Spanish hacienda. The one-floor lines below are replaced by this. See docs/CHANGELOG.md.
 One floor only, arranged around a central courtyard with a swimming pool and networking terrace (see 6.9).
 About 24 guest rooms in wings, each room opening onto a shaded gallery facing the courtyard.
 Reception and lobby at the entrance, restaurant facing the courtyard, kitchen and back-of-house to one side.

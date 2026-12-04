@@ -7,7 +7,7 @@
  * a block with reception, restaurant and kitchen on the side facing the hall, and the courtyard with the pool in the middle.
  * Every room opens onto a shaded gallery facing the courtyard, and its back (bathroom) is against the edge of the site.
  */
-export interface HotelDims { room_width_m: number; room_depth_m: number; gallery_depth_m: number; compact_room_width_m: number; courtyard_min_width_m: number; courtyard_min_depth_m: number; block_depth_m: number; plaza_m: number; hall_edge_gap_m: number; wing_gap_m: number; hall_clearance_m: number }
+export interface HotelDims { room_width_m: number; room_depth_m: number; gallery_depth_m: number; compact_room_width_m: number; courtyard_min_width_m: number; courtyard_min_depth_m: number; block_depth_m: number; plaza_m: number; hall_edge_gap_m: number; wing_gap_m: number; hall_clearance_m: number; room_min_width_m: number; floors: number; floor_height_m: number; gallery_column_spacing_m: number; stair_count: number; pool_length_m: number; pool_width_m: number; deck_width_m: number }
 export interface Rect { x: number; z: number; w: number; d: number }
 /** The hall's footprint on the ground, as distances from the middle of the hall. `rampSide` is the radius on the south-west side where the ramp runs round the ring. */
 export interface HallFootprint { east: number; west: number; northSouth: number; rampSide: number }
@@ -74,4 +74,49 @@ export function bestLayout(site: { w: number; d: number }, hall: HallFootprint, 
   const tries = [false, true].map((westWing) => layoutHotel(site, hall, dims, { roomWidth, westWing }));
   const good = tries.filter((t) => t.ok).sort((a, b) => b.roomCount - a.roomCount);
   return good[0] ?? tries.sort((a, b) => b.roomCount - a.roomCount)[0]!;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The hacienda: rooms on every side of the courtyard, on each of two floors
+// ---------------------------------------------------------------------------------------------------------------------
+export interface HaciendaLayout {
+  ok: boolean; reasons: string[];
+  site: { w: number; d: number };
+  hall: { cx: number; cz: number } & HallFootprint;
+  zone: Rect;                        // the rectangle west of the hall that the hotel occupies
+  wingDepth: number; roomWidth: { ns: number; w: number };
+  north: Rect[]; south: Rect[]; west: Rect[];      // rooms on each floor (the same plan is repeated)
+  block: Rect;                       // ground floor: reception, lobby, restaurant, kitchen. First floor: a terrace over it, facing the hall.
+  courtyard: Rect;
+  pool: Rect; deck: Rect;
+  stairs: Rect[];                    // two stairs in the courtyard corners
+  link: Rect;                        // covered walkway from the block to the foot of the hall's stairs
+  roomsPerFloor: number; floors: number; roomCount: number;
+}
+
+/** Rooms are stretched so each wing is filled exactly: n rooms of at least `room_min_width_m`. */
+const spread = (len: number, min: number) => { const n = Math.max(0, Math.floor(len / min + 1e-9)); return { n, w: n ? len / n : min }; };
+
+export function layoutHacienda(site: { w: number; d: number }, hall: HallFootprint, dims: HotelDims): HaciendaLayout {
+  const wd = wingDepth(dims), reasons: string[] = [];
+  const cx = site.w - hall.east - dims.hall_edge_gap_m, cz = site.d / 2;
+  if (site.d < 2 * hall.northSouth + 2 * dims.hall_edge_gap_m) reasons.push("The hall does not fit across the width of the site.");
+  const zoneW = Math.max(0, cx - hall.west - dims.plaza_m);
+  const zone: Rect = { x: 0, z: 0, w: zoneW, d: site.d };
+  const ns = spread(zoneW, dims.room_min_width_m), wsz = spread(Math.max(0, site.d - 2 * wd), dims.room_min_width_m);
+  const north: Rect[] = Array.from({ length: ns.n }, (_, i) => ({ x: i * ns.w, z: 0, w: ns.w, d: dims.room_depth_m }));
+  const south: Rect[] = Array.from({ length: ns.n }, (_, i) => ({ x: i * ns.w, z: site.d - dims.room_depth_m, w: ns.w, d: dims.room_depth_m }));
+  const west: Rect[] = Array.from({ length: wsz.n }, (_, i) => ({ x: 0, z: wd + i * wsz.w, w: dims.room_depth_m, d: wsz.w }));
+  const blockW = Math.min(dims.block_depth_m, zoneW);
+  const block: Rect = { x: zoneW - blockW, z: wd, w: blockW, d: Math.max(0, site.d - 2 * wd) };
+  const courtyard: Rect = { x: wd, z: wd, w: Math.max(0, zoneW - blockW - wd), d: Math.max(0, site.d - 2 * wd) };
+  if (courtyard.w < dims.courtyard_min_width_m) reasons.push(`The courtyard is ${courtyard.w.toFixed(1)} m wide, less than the minimum for the pool and terrace.`);
+  if (courtyard.d < dims.courtyard_min_depth_m) reasons.push(`The courtyard is ${courtyard.d.toFixed(1)} m deep, less than the minimum for the pool and terrace.`);
+  const pool: Rect = { x: courtyard.x + (courtyard.w - dims.pool_width_m) / 2, z: courtyard.z + (courtyard.d - dims.pool_length_m) / 2, w: dims.pool_width_m, d: dims.pool_length_m };
+  const deck: Rect = { x: pool.x - dims.deck_width_m, z: pool.z - dims.deck_width_m, w: pool.w + 2 * dims.deck_width_m, d: pool.d + 2 * dims.deck_width_m };
+  const sw = 2.4, sd = wd - dims.room_depth_m + 0.6;   // a stair is as wide as 2.4 m and sits beside the gallery in two courtyard corners
+  const stairs: Rect[] = [{ x: courtyard.x, z: courtyard.z, w: sw, d: sd }, { x: courtyard.x + courtyard.w - sw, z: courtyard.z + courtyard.d - sd, w: sw, d: sd }];
+  const link: Rect = { x: zoneW, z: cz - 1.25, w: Math.max(0, cx - hall.west - zoneW), d: 2.5 };
+  const per = north.length + south.length + west.length;
+  return { ok: reasons.length === 0, reasons, site: { w: site.w, d: site.d }, hall: { cx, cz, ...hall }, zone, wingDepth: wd, roomWidth: { ns: ns.w, w: wsz.w }, north, south, west, block, courtyard, pool, deck, stairs, link, roomsPerFloor: per, floors: dims.floors, roomCount: per * dims.floors };
 }

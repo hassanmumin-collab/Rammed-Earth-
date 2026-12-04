@@ -2,7 +2,7 @@
   "id": "hotel",
   "title": "Hotel",
   "status": "illustrative",
-  "status_note": "Concept layout for a single-storey courtyard hotel. All sizes are design assumptions for this illustration, not engineering values. The site shape is assumed to be a rectangle until the real outline is known.",
+  "status_note": "Concept layout for a two-storey courtyard hotel in the style of a hacienda. All sizes are design assumptions for this illustration, not engineering values. The site shape is assumed to be a rectangle until the real outline is known.",
   "site": {
     "plots": 7,
     "plot_side_m": 20,
@@ -47,13 +47,21 @@
     "room_depth_m": 6.0,
     "gallery_depth_m": 2.2,
     "compact_room_width_m": 3.6,
-    "courtyard_min_width_m": 14,
+    "courtyard_min_width_m": 12,
     "courtyard_min_depth_m": 14,
-    "block_depth_m": 10,
+    "block_depth_m": 8.2,
     "plaza_m": 3,
     "hall_edge_gap_m": 0.5,
     "wing_gap_m": 0,
-    "hall_clearance_m": 0.5
+    "hall_clearance_m": 0.5,
+    "room_min_width_m": 4.0,
+    "floors": 2,
+    "floor_height_m": 3.4,
+    "gallery_column_spacing_m": 4.0,
+    "stair_count": 2,
+    "pool_length_m": 9,
+    "pool_width_m": 3.6,
+    "deck_width_m": 2.0
   },
   "programme": {
     "reception_and_lobby": true,
@@ -62,5 +70,6 @@
     "pool": true,
     "terrace": true,
     "covered_link_to_hall": true
-  }
+  },
+  "decision": "Owner decision 2026-12-04: two floors of rooms around the courtyard, like a Spanish hacienda. This replaces the single-storey brief in SPEC 6.4."
 }
