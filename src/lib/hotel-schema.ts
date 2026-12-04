@@ -12,11 +12,11 @@ export const hotelModel = z
     dims: z.object({
       room_width_m: num, room_depth_m: num, gallery_depth_m: num, compact_room_width_m: num, courtyard_min_width_m: num, courtyard_min_depth_m: num, block_depth_m: num,
       plaza_m: num, hall_edge_gap_m: z.number().min(0), wing_gap_m: z.number().min(0), hall_clearance_m: z.number().min(0), room_min_width_m: num, floors: z.literal(2), floor_height_m: num,
-      gallery_column_spacing_m: num, stair_count: z.literal(2), pool_length_m: num, pool_width_m: num, deck_width_m: num, stair_width_m: num, stair_length_m: num, lift_size_m: num, slab_m: num, back_wall_m: num,
+      gallery_column_spacing_m: num, stair_count: z.literal(2), pool_length_m: num, pool_width_m: num, deck_width_m: num, stair_width_m: num, stair_length_m: num, lift_size_m: num, slab_m: num, back_wall_m: num, kitchen_length_m: num, service_length_m: num, window_width_m: num, tree_gap_m: num, restaurant_roof_clear_m: num,
     }).strict(),
     programme: z.record(z.string(), z.boolean()),
     hotspots: z.array(z.object({ id: z.string(), title: z.string(), kind: z.literal("design"), sources: z.array(z.any()).max(0), note: z.string() }).strict()).min(1),
-    views: z.array(z.object({ id: z.string(), label: z.string(), hour: z.number().min(0).max(24), inside: z.boolean() }).strict()).min(1),
+    views: z.array(z.object({ id: z.string(), label: z.string(), hour: z.number().min(0).max(24), inside: z.boolean(), pano: z.boolean() }).strict()).min(1),
   })
   .strict()
   .superRefine((m, ctx) => {

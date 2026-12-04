@@ -93,3 +93,13 @@
 - One guest room and its bathroom are furnished (bed with timber headboard on a bare rammed-earth feature wall, clay plaster, timber floor and ceiling, tadelakt wet wall, floating stone vanity, walk-in shower with a linear drain, brass fittings, plant). Camera views: Aerial, Courtyard, First-floor balcony, Entrance and link, Guest room, Bathroom, Night. Sun slider, roofs can be lifted off, fullscreen, PNG.
 - All notes are design notes (no figures, no sources), checked by a schema. Lift added to the plan and to the layout tests.
 - Not done: Lighthouse and 4G load-time checks for the hotel page; stair, fire-escape, structural and accessibility design; the other 36 rooms are closed boxes (only one room is furnished); the hotel is not yet in the Campus view.
+
+## M3 follow-up: lobby, kitchen, restaurant, Hilton-style room, trees (2026-12-04)
+- Lobby: front desk in polished stone with a darker top, timber slat feature wall, brass sign and pendants; waiting lounge with two sofas, a stone coffee table, armchairs, side tables, rug, lamps and plants.
+- Kitchen next to the lobby (staff door from the lobby, service door to the courtyard): cold room, cooking island under an extract hood, wall ovens, sink run, prep table, shelves. Concept only, not designed by a catering consultant.
+- Restaurant: the first-floor terrace over the lobby and kitchen now has a roof on timber posts and is open on the pool side and on the hall side (low timber rail only). Eight round tables with chairs, a serving counter, pendants, plants. The lift opens straight onto it.
+- Rooms: one large window in each outer wall, no window on the courtyard side (door only). Tall shade trees stand outside the outer walls, set 3.5 m from them. Their placement against the security brief (SPEC 6.10: no planting against building faces where it gives cover) is flagged for the security engineer.
+- Guest room re-laid out in the typical international hotel pattern: entrance hall with wardrobe and bathroom, bed with its head on the side wall, TV on a console opposite, desk and lounge chair at the window. Bathroom: soaking bath with rain shower and glass screen, wall-hung toilet, floating stone vanity, large backlit mirror, round brass shaving mirror. I do not have any hotel chain's floor plan; this is the common pattern, not a copy.
+- New views: all-round (360 degree) views of the lobby, kitchen, restaurant, guest room and bathroom. The camera stands at chest height and turns on the spot, automatically or by dragging.
+- Trees rebuilt: branched trunks and a canopy of many leaf cards with a leaf texture, over a dark core.
+- Tests: layout of the block (lift, service, kitchen, lobby, restaurant); viewer tests for the all-round views, restaurant and kitchen.

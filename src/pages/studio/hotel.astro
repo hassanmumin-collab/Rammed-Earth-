@@ -43,7 +43,8 @@ const floorSvg = (floor: 0 | 1) => {
   for (const r of H.north) parts.push(rect(r, "room"), gallery(r, "n"));
   for (const r of H.south) parts.push(rect(r, "room"), gallery(r, "s"));
   for (const r of H.west) parts.push(rect(r, "room"), gallery(r, "w"));
-  parts.push(rect(H.block, floor === 0 ? "pub" : "terr", floor === 0 ? "Lobby, restaurant, kitchen" : "Terrace over the lobby", 9, true));
+  if (floor === 0) parts.push(rect(H.kitchen, "kit", "Kitchen", 9, true), rect(H.lobby, "pub", "Lobby", 9, true), rect(H.service, "svc"));
+  else parts.push(rect(H.restaurant, "terr", "Restaurant, roofed, open sides", 9, true));
   for (const s of H.stairs) parts.push(rect(s, "stair", "stair", 7));
   parts.push(rect(H.lift, "lift", "lift", 7));
   if (floor === 0) parts.push(rect(H.link, "link"));
@@ -72,12 +73,12 @@ const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coo
         <strong>{per} rooms on each floor, {total} rooms in all</strong>, on a site of about {site.width_m * site.depth_m} m² ({hotel.site.plots} plots of {hotel.site.plot_side_m} m by {hotel.site.plot_side_m} m). The meeting hall keeps its place at the east end of the site, and the hotel fills the land to the west of it. The perimeter wall is outside these plots.
       </p>
       <div class="grid gap-4 md:grid-cols-2">
-        <figure><div set:html={floorSvg(0)} /><figcaption class="mt-1 text-sm font-semibold">Ground floor: {per} rooms, reception, lobby, restaurant, kitchen, the courtyard with its pool, and a covered link to the hall</figcaption></figure>
-        <figure><div set:html={floorSvg(1)} /><figcaption class="mt-1 text-sm font-semibold">First floor: {per} rooms, the gallery balcony round the courtyard, and a terrace over the lobby</figcaption></figure>
+        <figure><div set:html={floorSvg(0)} /><figcaption class="mt-1 text-sm font-semibold">Ground floor: {per} rooms, the lobby with its front desk and lounge, the kitchen next to it, the lift, the courtyard with its pool, and a covered link to the hall</figcaption></figure>
+        <figure><div set:html={floorSvg(1)} /><figcaption class="mt-1 text-sm font-semibold">First floor: {per} rooms, the gallery balcony round the courtyard, and the restaurant, a roofed terrace over the lobby and kitchen that is open at the pool side and at the hall side</figcaption></figure>
       </div>
       <ul class="mt-4 list-disc space-y-1 pl-6 text-sm" data-testid="hotel-assumptions">
         <li>The site is drawn as one rectangle of {site.width_m} m by {site.depth_m} m. The real outline has not been given yet; when it is, the plan and the number of rooms are recalculated.</li>
-        <li>Every room is at least {hotel.dims.room_min_width_m} m wide and {hotel.dims.room_depth_m} m deep, with a gallery {hotel.dims.gallery_depth_m} m deep on the courtyard side. The courtyard is about {H.courtyard.w.toFixed(0)} m by {H.courtyard.d.toFixed(0)} m. These are design assumptions for this illustration, not engineering values.</li>
+        <li>Every room is at least {hotel.dims.room_min_width_m} m wide and {hotel.dims.room_depth_m} m deep, with a large window in its outer wall and a door, but no window, on the courtyard side, where a gallery {hotel.dims.gallery_depth_m} m deep runs. The courtyard is about {H.courtyard.w.toFixed(0)} m by {H.courtyard.d.toFixed(0)} m. These are design assumptions for this illustration, not engineering values.</li>
         <li>The hotel was first briefed as one floor (SPEC 6.4). The owner changed it to two floors on 2026-12-04, because one floor held only about 17 rooms next to the hall.</li>
         <li>No stair, fire-escape, structural or accessibility design has been done. Two stairs and one lift are shown as a concept only. The lift stands at the courtyard end of the lobby block and serves both floors; its size and machinery are not designed.</li>
       </ul>
@@ -102,6 +103,8 @@ const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coo
   [data-testid^="hotel-plan-"] .room { fill: #c9976a; stroke: #7d5a38; stroke-width: 0.8; }
   [data-testid^="hotel-plan-"] .gal { fill: #e3c9a6; stroke: #7d5a38; stroke-width: 0.4; }
   [data-testid^="hotel-plan-"] .pub { fill: #b9835a; stroke: #7d5a38; }
+  [data-testid^="hotel-plan-"] .kit { fill: #a9a9a2; stroke: #5b4a35; }
+  [data-testid^="hotel-plan-"] .svc { fill: #c9bba2; stroke: #5b4a35; }
   [data-testid^="hotel-plan-"] .terr { fill: #d8bf98; stroke: #7d5a38; }
   [data-testid^="hotel-plan-"] .stair { fill: #a8977a; stroke: #5b4a35; }
   [data-testid^="hotel-plan-"] .lift { fill: #c8a24a; stroke: #5b4a35; }

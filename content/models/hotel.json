@@ -66,7 +66,12 @@
     "stair_length_m": 3.2,
     "lift_size_m": 2.4,
     "slab_m": 0.25,
-    "back_wall_m": 0.45
+    "back_wall_m": 0.45,
+    "kitchen_length_m": 7.0,
+    "service_length_m": 2.4,
+    "window_width_m": 2.9,
+    "tree_gap_m": 3.5,
+    "restaurant_roof_clear_m": 3.5
   },
   "programme": {
     "reception_and_lobby": true,
@@ -83,7 +88,7 @@
       "title": "The courtyard",
       "kind": "design",
       "sources": [],
-      "note": "The rooms stand on three sides of a central courtyard, with the reception and restaurant on the fourth. Everything opens onto the courtyard, so it is the heart of the hotel, like the patio of a Spanish hacienda."
+      "note": "The rooms stand on three sides of a central courtyard, with the reception, restaurant and kitchen on the fourth. Everything opens onto the courtyard, so it is the heart of the hotel, like the patio of a Spanish hacienda."
     },
     {
       "id": "arcade",
@@ -97,7 +102,14 @@
       "title": "Timber balcony on the first floor",
       "kind": "design",
       "sources": [],
-      "note": "The upper rooms open onto a continuous timber balcony that runs round the courtyard. The deep roof above it keeps sun and rain off the walkway."
+      "note": "The upper rooms open onto a continuous timber balcony that runs round the courtyard. The deep roof above it keeps sun and rain off the walkway. The walls facing the courtyard have a door only and no windows, so nobody looks into a room from the pool."
+    },
+    {
+      "id": "windows",
+      "title": "Large windows, shaded by tall trees",
+      "kind": "design",
+      "sources": [],
+      "note": "Each room has a large window in its outer wall, looking out over the grounds, and tall shade trees stand a little way from the wall to cool it. The trees are set apart from the building. Their placement against the security brief still has to be confirmed by the security engineer."
     },
     {
       "id": "pool",
@@ -118,21 +130,28 @@
       "title": "Lift",
       "kind": "design",
       "sources": [],
-      "note": "A lift serves the ground floor and the first floor, so every guest can reach every room. It stands beside the lobby, opens onto the courtyard at ground level, and opens onto the terrace above. Its size and machinery are not designed."
+      "note": "A lift serves the ground floor and the first floor, so every guest can reach every room and the restaurant. It stands beside the kitchen, opens onto the courtyard at ground level, and opens onto the restaurant terrace above. Its size and machinery are not designed."
     },
     {
-      "id": "terrace",
-      "title": "Terrace over the lobby",
+      "id": "restaurant",
+      "title": "Restaurant terrace",
       "kind": "design",
       "sources": [],
-      "note": "The roof of the reception, lobby and restaurant is a stone terrace on the first floor, joined to the balcony on both sides, with a timber rail along the courtyard edge."
+      "note": "The hotel restaurant is on the first floor, above the lobby. It has a roof but no walls: it is open on the side facing the pool and on the outer side facing the meeting hall, with only a low timber rail. The kitchen is directly below, next to the lift."
     },
     {
-      "id": "lobby",
-      "title": "Reception and entrance",
+      "id": "reception",
+      "title": "Lobby, front desk and lounge",
       "kind": "design",
       "sources": [],
-      "note": "The reception, lobby, restaurant and kitchen stand on the side facing the meeting hall. A glazed entrance opens under a timber canopy onto the covered link to the hall."
+      "note": "The lobby has a front desk in polished stone with a timber slat wall behind it, and a waiting lounge with sofas, armchairs, a stone coffee table, a rug, pendant lights and plants. A glazed entrance opens under a timber canopy onto the covered link to the hall."
+    },
+    {
+      "id": "kitchen",
+      "title": "Kitchen",
+      "kind": "design",
+      "sources": [],
+      "note": "The kitchen is next to the lobby, with a door from the lobby for staff and a service door onto the courtyard. It is shown with a cold room, a central cooking island under an extract hood, wall ovens, sinks and prep tables. It is a concept layout and has not been designed by a catering consultant."
     },
     {
       "id": "link",
@@ -146,7 +165,14 @@
       "title": "A guest room",
       "kind": "design",
       "sources": [],
-      "note": "Each room opens onto the gallery through a timber door and has a window onto it. The wall behind the bed is bare rammed earth. The other walls are smooth clay plaster, the ceiling is timber and the floor is timber. Use the Guest room and Bathroom views to go inside."
+      "note": "The room follows a typical international hotel layout: an entrance hall with the wardrobe and the bathroom, then the bedroom with the bed's head on a side wall, the television opposite on a console, and a desk and a lounge chair at the window. The floor and ceiling are timber and the walls are clay plaster. Use the all-round guest room view to turn right round inside it."
+    },
+    {
+      "id": "bathroom",
+      "title": "Bathroom",
+      "kind": "design",
+      "sources": [],
+      "note": "A soaking bath with a rain shower over it, a wall-hung toilet, a floating stone vanity with a basin, a large backlit mirror and a round brass shaving mirror. The walls are polished lime plaster and the floor is honed stone. Use the all-round bathroom view to turn right round inside it."
     },
     {
       "id": "hall",
@@ -161,43 +187,71 @@
       "id": "aerial",
       "label": "Aerial",
       "hour": 10,
-      "inside": false
+      "inside": false,
+      "pano": false
     },
     {
       "id": "courtyard",
       "label": "Courtyard",
       "hour": 11,
-      "inside": false
+      "inside": false,
+      "pano": false
     },
     {
       "id": "balcony",
       "label": "First-floor balcony",
       "hour": 11,
-      "inside": false
+      "inside": false,
+      "pano": false
     },
     {
       "id": "entrance",
       "label": "Entrance and link",
       "hour": 15,
-      "inside": false
+      "inside": false,
+      "pano": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby 360°",
+      "hour": 11,
+      "inside": true,
+      "pano": true
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen 360°",
+      "hour": 11,
+      "inside": true,
+      "pano": true
+    },
+    {
+      "id": "restaurant",
+      "label": "Restaurant 360°",
+      "hour": 11,
+      "inside": true,
+      "pano": true
     },
     {
       "id": "room",
-      "label": "Guest room",
+      "label": "Guest room 360°",
       "hour": 11,
-      "inside": true
+      "inside": true,
+      "pano": true
     },
     {
-      "id": "bathroom",
-      "label": "Bathroom",
+      "id": "bath",
+      "label": "Bathroom 360°",
       "hour": 11,
-      "inside": true
+      "inside": true,
+      "pano": true
     },
     {
       "id": "night",
       "label": "Night",
       "hour": 20,
-      "inside": false
+      "inside": false,
+      "pano": false
     }
   ]
 }

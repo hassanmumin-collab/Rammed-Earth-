@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { applyWorldUV } from "./earthMaterial";
+import { buildTree, mergeTree, type TreeGeo } from "./treeGeometry";
 import type { HaciendaLayout, HotelDims, Rect } from "../../lib/hotelLayout";
 import { showcaseRoom } from "../../lib/hotelLayout";
 
@@ -53,25 +54,28 @@ function arch(bay: number, h: number, thick: number, openW: number, spring: numb
 
 export interface HotelParts {
   earth: THREE.BufferGeometry; plaster: THREE.BufferGeometry; timber: THREE.BufferGeometry; timberDark: THREE.BufferGeometry; tile: THREE.BufferGeometry;
-  stone: THREE.BufferGeometry; deck: THREE.BufferGeometry; tadelakt: THREE.BufferGeometry; water: THREE.BufferGeometry; poolTile: THREE.BufferGeometry;
-  glass: THREE.BufferGeometry; brass: THREE.BufferGeometry; linen: THREE.BufferGeometry; leaf: THREE.BufferGeometry; trunk: THREE.BufferGeometry; foliage: THREE.BufferGeometry;
-  glow: THREE.BufferGeometry; boundary: THREE.BufferGeometry; rug: THREE.BufferGeometry;
-  /** Light points (warm) for the courtyard and the guest room. */
-  courtLights: [number, number, number][]; roomLight: [number, number, number];
+  stone: THREE.BufferGeometry; stoneDark: THREE.BufferGeometry; deck: THREE.BufferGeometry; tadelakt: THREE.BufferGeometry; water: THREE.BufferGeometry; poolTile: THREE.BufferGeometry;
+  glass: THREE.BufferGeometry; mirror: THREE.BufferGeometry; tv: THREE.BufferGeometry; curtain: THREE.BufferGeometry; brass: THREE.BufferGeometry; steel: THREE.BufferGeometry;
+  linen: THREE.BufferGeometry; fabric: THREE.BufferGeometry; sofa: THREE.BufferGeometry; cushion: THREE.BufferGeometry; rug: THREE.BufferGeometry; leaf: THREE.BufferGeometry;
+  trunk: THREE.BufferGeometry; foliage: THREE.BufferGeometry; glow: THREE.BufferGeometry; boundary: THREE.BufferGeometry;
+  bark: THREE.BufferGeometry; leaves: THREE.BufferGeometry; core: THREE.BufferGeometry;
+  /** Warm light points: the courtyard, the guest room, its bathroom, the lobby, the kitchen, the restaurant. */
+  courtLights: [number, number, number][]; roomLights: [number, number, number][];
   height: number;
 }
 
 export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): HotelParts {
-  const D = H.site.d, fh = dims.floor_height_m, rd = dims.room_depth_m, wd = H.wingDepth, slab = dims.slab_m, back = dims.back_wall_m, party = 0.3, front = 0.25;
-  const H2 = 2 * fh, yOut = H2 + 0.9, yIn = H2 + 0.25;
+  const D = H.site.d, fh = dims.floor_height_m, rd = dims.room_depth_m, wd = H.wingDepth, slab = dims.slab_m, back = dims.back_wall_m;
+  const front = 0.25, H2 = 2 * fh, yOut = H2 + 0.9, yIn = H2 + 0.25, wall = fh - slab;
   const L: Record<string, THREE.BufferGeometry[]> = {};
   const add = (k: string, g: THREE.BufferGeometry) => { (L[k] ??= []).push(g); };
+  const bx = (k: string, x: R, y: R, z: R) => add(k, box(x, y, z));
   const mapFor = (wing: Wing) => (u: number, v: number, y: number) => wing === "n" ? new THREE.Vector3(u, y, v) : wing === "s" ? new THREE.Vector3(u, y, D - v) : new THREE.Vector3(v, y, u);
   /** A box in wing coordinates: u along the wing, v from the outside wall towards the courtyard. */
   const wb = (wing: Wing, k: string, u0: number, u1: number, v0: number, v1: number, y0: number, y1: number) => {
-    if (wing === "n") add(k, box([u0, u1], [y0, y1], [v0, v1]));
-    else if (wing === "s") add(k, box([u0, u1], [y0, y1], [D - v1, D - v0]));
-    else add(k, box([v0, v1], [y0, y1], [u0, u1]));
+    if (wing === "n") bx(k, [u0, u1], [y0, y1], [v0, v1]);
+    else if (wing === "s") bx(k, [u0, u1], [y0, y1], [D - v1, D - v0]);
+    else bx(k, [v0, v1], [y0, y1], [u0, u1]);
   };
   const wings: [Wing, Rect[]][] = [["n", H.north], ["s", H.south], ["w", H.west]];
   const uOf = (wing: Wing, r: Rect): R => (wing === "w" ? [r.z, r.z + r.d] : [r.x, r.x + r.w]);
@@ -82,25 +86,26 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     const [uStart] = uOf(wing, rooms[0]!), [, uEnd] = uOf(wing, rooms[rooms.length - 1]!);
     rooms.forEach((r, i) => {
       const [u0, u1] = uOf(wing, r), rw = u1 - u0, uc = (u0 + u1) / 2;
-      wb(wing, "earth", u0, u1, 0, back, 0, H2 + 0.55);                                             // outer wall of rammed earth, up to the roof line
+      const wl = uc - dims.window_width_m / 2, wr = uc + dims.window_width_m / 2;
       for (let f = 0; f < 2; f++) {
         const y0 = f * fh, top = (f + 1) * fh - slab;
+        // outer wall of rammed earth with one large window; the window looks out over the grounds, never at the courtyard
+        wb(wing, "earth", u0, wl, 0, back, y0, top); wb(wing, "earth", wr, u1, 0, back, y0, top);
+        wb(wing, "earth", wl, wr, 0, back, y0, y0 + 0.35); wb(wing, "earth", wl, wr, 0, back, y0 + 2.75, top);
+        wb(wing, "glass", wl, wr, 0.2, 0.23, y0 + 0.35, y0 + 2.75);
+        for (const y of [y0 + 0.33, y0 + 2.72]) wb(wing, "timber", wl - 0.03, wr + 0.03, 0.16, 0.3, y, y + 0.06);
+        for (const u of [wl, uc, wr]) wb(wing, "timber", u - 0.03, u + 0.03, 0.16, 0.3, y0 + 0.35, y0 + 2.75);
         wb(wing, "earth", u0 - 0.15, u0 + 0.15, back, rd, y0, top);                                // party wall
         if (i === rooms.length - 1) wb(wing, "earth", u1 - 0.15, u1 + 0.15, back, rd, y0, top);
-        const dA = u0 + 0.12 * rw, dB = dA + 1.0, wA = u0 + 0.5 * rw, wB = u1 - 0.12 * rw;           // front wall under the gallery: door, then window
+        // front wall under the gallery: a door only. No window looks onto the courtyard or the pool.
+        const dA = u0 + 0.12 * rw, dB = dA + 1.0;
         wb(wing, "plaster", u0, dA, rd, rd + front, y0, top);
         wb(wing, "plaster", dA, dB, rd, rd + front, y0 + 2.2, top);
-        wb(wing, "plaster", dB, wA, rd, rd + front, y0, top);
-        wb(wing, "plaster", wA, wB, rd, rd + front, y0, y0 + 0.9);
-        wb(wing, "plaster", wA, wB, rd, rd + front, y0 + 2.3, top);
-        wb(wing, "plaster", wB, u1, rd, rd + front, y0, top);
+        wb(wing, "plaster", dB, u1, rd, rd + front, y0, top);
         wb(wing, "leaf", dA + 0.03, dB - 0.03, rd + 0.02, rd + 0.08, y0, y0 + 2.2);
-        wb(wing, "glass", wA, wB, rd + 0.09, rd + 0.12, y0 + 0.9, y0 + 2.3);
-        wb(wing, "timber", wA - 0.04, wB + 0.04, rd + 0.05, rd + 0.16, y0 + 0.86, y0 + 0.93);
-        wb(wing, "timber", wA - 0.04, wB + 0.04, rd + 0.05, rd + 0.16, y0 + 2.3, y0 + 2.37);
-        wb(wing, "timber", (wA + wB) / 2 - 0.02, (wA + wB) / 2 + 0.02, rd + 0.05, rd + 0.14, y0 + 0.9, y0 + 2.3);
-        wb(wing, "glass", uc - 0.4, uc + 0.4, -0.04, -0.01, y0 + 2.2, y0 + 2.8);                      // high window in the outer wall (bathroom)
+        wb(wing, "brass", dB - 0.15, dB - 0.12, rd + 0.08, rd + 0.11, y0 + 1.0, y0 + 1.2);
       }
+      wb(wing, "earth", u0, u1, 0, back, fh - slab, fh); wb(wing, "earth", u0, u1, 0, back, H2 - slab, H2 + 0.55);
       wb(wing, "stone", u0, u1, rd, wd, -0.2, 0);                                                     // paving of the ground gallery
       wb(wing, "timber", u0, u1, 0, wd, fh - slab, fh);                                               // first-floor slab, also the balcony floor
       wb(wing, "timber", u0, u1, 0, wd, H2 - slab, H2);                                               // first-floor ceiling, also the balcony soffit
@@ -120,166 +125,284 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     const ends: R = wing === "w" ? [uStart + 0.7, uEnd - 0.7] : [uStart - 0.3, uEnd + 0.3];
     add("tile", prism(mapFor(wing), roofPoly, ends[0], ends[1]));
     add("timberDark", prism(mapFor(wing), [[wd + 0.64, yIn - 0.02], [wd + 0.7, yIn], [wd + 0.7, yIn - 0.3], [wd + 0.64, yIn - 0.3]], ends[0], ends[1]));   // fascia board
-    // end walls of the wing
     if (wing !== "w") {
-      wb(wing, "earth", uStart - 0.0, uStart + back, back, wd, 0, H2 + 0.55);
+      wb(wing, "earth", uStart, uStart + back, back, wd, 0, H2 + 0.55);
       wb(wing, "earth", uEnd - back, uEnd, back, wd, 0, H2 + 0.55);
     }
   }
   // ---- stone floor of the courtyard around the pool, and the deck
   const c = H.courtyard, P = H.pool, K = H.deck;
   const slabs: [R, R][] = [[[c.x, c.x + c.w], [c.z, K.z]], [[c.x, c.x + c.w], [K.z + K.d, c.z + c.d]], [[c.x, K.x], [K.z, K.z + K.d]], [[K.x + K.w, c.x + c.w], [K.z, K.z + K.d]]];
-  for (const [x, z] of slabs) add("stone", box(x, [-0.2, 0], z));
+  for (const [x, z] of slabs) bx("stone", x, [-0.2, 0], z);
   const deckBars: [R, R][] = [[[K.x, K.x + K.w], [K.z, P.z]], [[K.x, K.x + K.w], [P.z + P.d, K.z + K.d]], [[K.x, P.x], [P.z, P.z + P.d]], [[P.x + P.w, K.x + K.w], [P.z, P.z + P.d]]];
-  for (const [x, z] of deckBars) add("deck", box(x, [0, 0.05], z));
-  // pool: coping, basin walls, floor and water
+  for (const [x, z] of deckBars) bx("deck", x, [0, 0.05], z);
   const cop = 0.3;
-  for (const [x, z] of [[[P.x - cop, P.x + P.w + cop], [P.z - cop, P.z]], [[P.x - cop, P.x + P.w + cop], [P.z + P.d, P.z + P.d + cop]], [[P.x - cop, P.x], [P.z, P.z + P.d]], [[P.x + P.w, P.x + P.w + cop], [P.z, P.z + P.d]]] as [R, R][]) add("stone", box(x, [0.05, 0.12], z));
-  add("poolTile", box([P.x, P.x + P.w], [-1.35, -1.3], [P.z, P.z + P.d]));
-  for (const [x, z] of [[[P.x - 0.1, P.x], [P.z, P.z + P.d]], [[P.x + P.w, P.x + P.w + 0.1], [P.z, P.z + P.d]], [[P.x, P.x + P.w], [P.z - 0.1, P.z]], [[P.x, P.x + P.w], [P.z + P.d, P.z + P.d + 0.1]]] as [R, R][]) add("poolTile", box(x, [-1.35, -0.2], z));
-  add("water", box([P.x, P.x + P.w], [-0.14, -0.12], [P.z, P.z + P.d]));
+  for (const [x, z] of [[[P.x - cop, P.x + P.w + cop], [P.z - cop, P.z]], [[P.x - cop, P.x + P.w + cop], [P.z + P.d, P.z + P.d + cop]], [[P.x - cop, P.x], [P.z, P.z + P.d]], [[P.x + P.w, P.x + P.w + cop], [P.z, P.z + P.d]]] as [R, R][]) bx("stone", x, [0.05, 0.12], z);
+  bx("poolTile", [P.x, P.x + P.w], [-1.35, -1.3], [P.z, P.z + P.d]);
+  for (const [x, z] of [[[P.x - 0.1, P.x], [P.z, P.z + P.d]], [[P.x + P.w, P.x + P.w + 0.1], [P.z, P.z + P.d]], [[P.x, P.x + P.w], [P.z - 0.1, P.z]], [[P.x, P.x + P.w], [P.z + P.d, P.z + P.d + 0.1]]] as [R, R][]) bx("poolTile", x, [-1.35, -0.2], z);
+  bx("water", [P.x, P.x + P.w], [-0.14, -0.12], [P.z, P.z + P.d]);
 
-  // ---- the public block: reception, lobby, restaurant, kitchen. Its roof is the first-floor terrace.
-  const B = H.block, E = B.x + B.w, cz = H.hall.cz;
-  add("stone", box([B.x, E], [-0.2, 0], [B.z, B.z + B.d]));                                                // floor
-  add("stone", box([B.x - 0.05, E], [fh - slab, fh], [B.z, B.z + B.d]));                                    // terrace slab
-  add("earth", box([B.x, E], [0, fh], [B.z, B.z + 0.3]));                                                 // north wall
-  add("earth", box([B.x, E], [0, fh], [B.z + B.d - 0.3, B.z + B.d]));                                     // south wall
-  const eg = 1.6;                                                                                         // east wall with the entrance opening
-  add("earth", box([E - 0.4, E], [0, fh + 0.9], [B.z + 0.3, cz - eg]));
-  add("earth", box([E - 0.4, E], [0, fh + 0.9], [cz + eg, B.z + B.d - 0.3]));
-  add("earth", box([E - 0.4, E], [2.9, fh + 0.9], [cz - eg, cz + eg]));
-  add("glass", box([E - 0.25, E - 0.2], [0, 2.9], [cz - eg, cz + eg]));
-  for (const z of [cz - eg, cz - eg / 2, cz, cz + eg / 2, cz + eg]) add("timber", box([E - 0.28, E - 0.17], [0, 2.9], [z - 0.04, z + 0.04]));
-  add("timber", box([E - 0.28, E - 0.17], [2.85, 2.93], [cz - eg, cz + eg]));
-  add("timber", box([E, E + 2.2], [3.0, 3.12], [cz - 2.0, cz + 2.0]));                                    // canopy
-  for (const z of [cz - 1.9, cz + 1.9]) add("timber", box([E + 2.05, E + 2.15], [0, 3.0], [z - 0.06, z + 0.06]));
-  // glazed wall of the restaurant towards the courtyard, with timber mullions
-  const gz0 = B.z + H.lift.d, gz1 = B.z + B.d;
-  add("glass", box([B.x, B.x + 0.05], [0, fh - slab - 0.05], [gz0, gz1]));
-  for (let z = gz0; z <= gz1 + 1e-6; z += 2.0) add("timber", box([B.x - 0.03, B.x + 0.1], [0, fh - slab], [z - 0.04, z + 0.04]));
-  add("timber", box([B.x - 0.03, B.x + 0.1], [fh - slab - 0.1, fh - slab], [gz0, gz1]));
-  // terrace: parapet on the hall side, timber rail on the courtyard side, a pergola over half of it
-  add("plaster", box([E - 0.3, E], [fh, fh + 0.9], [B.z, B.z + B.d]));
-  for (let z = B.z + H.lift.d + 0.3; z <= B.z + B.d - 0.2; z += 1.1) add("timber", box([B.x - 0.05, B.x + 0.05], [fh, fh + 1.0], [z - 0.04, z + 0.04]));
-  add("timber", box([B.x - 0.06, B.x + 0.06], [fh + 0.95, fh + 1.03], [B.z + H.lift.d, B.z + B.d]));
-  for (const x of [B.x + 1.2, E - 1.2]) for (let z = B.z + 3.4; z <= B.z + B.d - 1.5; z += 4.6) add("timber", box([x - 0.08, x + 0.08], [fh, fh + 2.6], [z - 0.08, z + 0.08]));
-  for (let z = B.z + 3.4; z <= B.z + B.d - 1.5; z += 4.6) add("timber", box([B.x + 0.9, E - 0.9], [fh + 2.6, fh + 2.72], [z - 0.07, z + 0.07]));
-  for (let x = B.x + 1.0; x <= E - 1.0; x += 0.55) add("timber", box([x - 0.03, x + 0.03], [fh + 2.72, fh + 2.78], [B.z + 3.2, B.z + B.d - 1.3]));
-  for (const [tx, tz] of [[B.x + 2.6, B.z + 6], [B.x + 4.4, B.z + 9], [B.x + 3.2, B.z + 12], [B.x + 5.2, B.z + 14.5]] as const) {   // standing tables on the terrace
-    add("timberDark", box([tx - 0.05, tx + 0.05], [fh, fh + 1.05], [tz - 0.05, tz + 0.05]));
-    add("deck", new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20).translate(tx, fh + 1.08, tz));
+  // =====================================================================================================================
+  // The public block. Ground floor: lift and service in the north, then the kitchen, then the lobby with the entrance.
+  // First floor: the restaurant, a roofed terrace that is open on the pool side and on the hall side.
+  // =====================================================================================================================
+  const B = H.block, E = B.x + B.w, cz = H.hall.cz, Lf = H.lift, Kt = H.kitchen, Lb = H.lobby, Sv = H.service;
+  bx("stone", [B.x, E], [-0.2, 0], [B.z, B.z + B.d]);                                                        // floor
+  bx("stone", [B.x - 0.05, E], [fh - slab, fh], [B.z, B.z + B.d]);                                           // restaurant floor (slab)
+  bx("plaster", [B.x, E - 0.4], [wall - 0.04, wall], [B.z + 0.3, B.z + B.d - 0.3]);                          // ceiling under the restaurant
+  bx("earth", [B.x, E], [0, wall], [B.z, B.z + 0.3]);                                                        // north wall
+  bx("earth", [B.x, E], [0, wall], [B.z + B.d - 0.3, B.z + B.d]);                                            // south wall
+  const eg = 1.6;                                                                                            // east wall with the entrance opening
+  bx("earth", [E - 0.4, E], [0, wall], [B.z + 0.3, cz - eg]); bx("earth", [E - 0.4, E], [0, wall], [cz + eg, B.z + B.d - 0.3]); bx("earth", [E - 0.4, E], [2.9, wall], [cz - eg, cz + eg]);
+  bx("glass", [E - 0.25, E - 0.2], [0, 2.9], [cz - eg, cz + eg]);
+  for (const z of [cz - eg, cz - eg / 2, cz, cz + eg / 2, cz + eg]) bx("timber", [E - 0.28, E - 0.17], [0, 2.9], [z - 0.04, z + 0.04]);
+  bx("timber", [E - 0.28, E - 0.17], [2.85, 2.93], [cz - eg, cz + eg]);
+  bx("timber", [E, E + 2.2], [3.0, 3.12], [cz - 2.0, cz + 2.0]);                                             // canopy
+  for (const z of [cz - 1.9, cz + 1.9]) bx("timber", [E + 2.05, E + 2.15], [0, 3.0], [z - 0.06, z + 0.06]);
+  // west wall towards the courtyard: solid at the lift, service and kitchen; glass at the lobby
+  bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z, Kt.z + Kt.d - 1.4]); bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z + Kt.d - 0.3, Kt.z + Kt.d]); bx("plaster", [B.x, B.x + 0.25], [2.2, wall], [Kt.z + Kt.d - 1.4, Kt.z + Kt.d - 0.3]);
+  bx("leaf", [B.x + 0.02, B.x + 0.08], [0, 2.2], [Kt.z + Kt.d - 1.37, Kt.z + Kt.d - 0.33]);                  // kitchen service door onto the courtyard
+  bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [Lb.z, Lb.z + Lb.d - 0.3]);
+  for (let z = Lb.z; z <= Lb.z + Lb.d - 0.3 + 1e-6; z += 2.0) bx("timber", [B.x - 0.03, B.x + 0.1], [0, wall], [z - 0.04, z + 0.04]);
+  bx("timber", [B.x - 0.03, B.x + 0.1], [wall - 0.1, wall], [Lb.z, Lb.z + Lb.d - 0.3]);
+  // partitions inside: service | kitchen | lobby, with a staff door from the lobby into the kitchen
+  bx("plaster", [Sv.x, E - 0.4], [0, wall], [Kt.z - 0.1, Kt.z + 0.1]);
+  const kd0 = Kt.x + 0.5, kd1 = Kt.x + 1.6;
+  bx("plaster", [Kt.x, kd0], [0, wall], [Lb.z - 0.1, Lb.z + 0.1]); bx("plaster", [kd0, kd1], [2.2, wall], [Lb.z - 0.1, Lb.z + 0.1]); bx("plaster", [kd1, E - 0.4], [0, wall], [Lb.z - 0.1, Lb.z + 0.1]);
+  bx("leaf", [kd0 + 0.03, kd1 - 0.03], [0, 2.2], [Lb.z - 0.05, Lb.z + 0.05]);
+  // ---- lift: a shaft of rammed earth, with a door on the courtyard side (ground) and one on the restaurant terrace (first floor)
+  const lx1 = Lf.x + Lf.w, lz1 = Lf.z + Lf.d, top = fh + 3.1;
+  bx("earth", [Lf.x, lx1], [0, top], [Lf.z, lz1]);
+  bx("timberDark", [Lf.x - 0.15, lx1 + 0.15], [top, top + 0.15], [Lf.z - 0.15, lz1 + 0.15]);
+  bx("brass", [Lf.x - 0.05, Lf.x + 0.01], [0, 2.2], [Lf.z + 0.7, Lf.z + 1.7]);
+  bx("brass", [Lf.x + 0.7, Lf.x + 1.7], [fh, fh + 2.2], [lz1 - 0.01, lz1 + 0.05]);
+  bx("glow", [Lf.x - 0.06, Lf.x - 0.03], [1.2, 1.35], [Lf.z + 1.8, Lf.z + 1.9]); bx("glow", [Lf.x + 1.8, Lf.x + 1.9], [fh + 1.2, fh + 1.35], [lz1 + 0.03, lz1 + 0.06]);
+
+  // ---- helper: oriented furniture. Local axes: a runs towards the front of the piece, b along its length. facing: E, W, N or S.
+  type Face = "E" | "W" | "N" | "S";
+  const place = (cx0: number, cz0: number, face: Face) => (k: string, a0: number, a1: number, b0: number, b1: number, y0: number, y1: number) => {
+    const pt = (a: number, b: number): [number, number] => face === "E" ? [cx0 + a, cz0 + b] : face === "W" ? [cx0 - a, cz0 - b] : face === "N" ? [cx0 + b, cz0 - a] : [cx0 - b, cz0 + a];
+    const p = pt(a0, b0), q = pt(a1, b1);
+    bx(k, [Math.min(p[0], q[0]), Math.max(p[0], q[0])], [y0, y1], [Math.min(p[1], q[1]), Math.max(p[1], q[1])]);
+  };
+  const sofa = (cx0: number, cz0: number, face: Face, len: number, mat = "sofa") => {
+    const p = place(cx0, cz0, face), h = len / 2;
+    p(mat, -0.45, 0.35, -h, h, 0.12, 0.4);                              // seat base
+    p(mat, -0.45, -0.25, -h, h, 0.4, 0.9);                              // back
+    p(mat, -0.45, 0.35, -h, -h + 0.18, 0.4, 0.62); p(mat, -0.45, 0.35, h - 0.18, h, 0.4, 0.62);   // arms
+    p("cushion", -0.22, 0.32, -h + 0.2, h - 0.2, 0.4, 0.52);            // seat cushions
+    for (const s of [-1, 1]) p("brass", 0.25, 0.3, s * (h - 0.15), s * (h - 0.15) + 0.04, 0, 0.12);
+    p("cushion", -0.25, -0.1, -h + 0.25, -h + 0.7, 0.52, 0.82); p("cushion", -0.25, -0.1, h - 0.7, h - 0.25, 0.52, 0.82);
+  };
+  const pot = (x: number, z: number, h: number, r: number, y0 = 0, k = "foliage") => {
+    add("stone", new THREE.CylinderGeometry(0.22, 0.17, 0.4, 14).translate(x, y0 + 0.2, z));
+    add("trunk", new THREE.CylinderGeometry(0.03, 0.04, h * 0.55, 6).translate(x, y0 + 0.4 + h * 0.27, z));
+    const f = new THREE.IcosahedronGeometry(r, 1); f.scale(1, 1.4, 1); f.translate(x, y0 + 0.4 + h * 0.7, z); add(k, f);
+  };
+
+  // ---- lobby: front desk in polished stone, timber slat feature wall, waiting lounge with sofas
+  const lx0 = Lb.x + 0.1, lx1b = E - 0.5, lzN = Lb.z + 0.1, lzS = Lb.z + Lb.d - 0.4;
+  bx("stoneDark", [lx0, lx1b], [0, 0.03], [lzN, lzS]);                                                       // dark inlay border of the polished floor
+  bx("stone", [lx0 + 0.1, lx1b - 0.1], [0.03, 0.035], [lzN + 0.1, lzS - 0.1]);
+  const dx0 = Lb.x + 2.4, dx1 = Lb.x + 6.4, dz0 = Lb.z + 0.55;
+  bx("stone", [dx0, dx1], [0, 1.05], [dz0, dz0 + 0.8]);                                                       // front desk
+  bx("stoneDark", [dx0 - 0.08, dx1 + 0.08], [1.05, 1.12], [dz0 - 0.05, dz0 + 0.95]);                          // darker top, with overhang
+  bx("stone", [dx0, dx0 + 0.8], [0, 1.05], [dz0 + 0.8, dz0 + 1.7]);                                          // return
+  bx("stoneDark", [dx0 - 0.08, dx0 + 0.88], [1.05, 1.12], [dz0 + 0.8, dz0 + 1.75]);
+  bx("brass", [dx0 + 0.1, dx1 - 0.1], [0.55, 0.6], [dz0 + 0.8, dz0 + 0.83]);                                  // brass inlay line
+  bx("glow", [dx0 + 0.1, dx1 - 0.1], [0.06, 0.1], [dz0 + 0.8, dz0 + 0.83]);                                   // soft light at the foot
+  for (const x of [dx0 + 1.0, dx0 + 2.6]) { bx("tv", [x, x + 0.45], [1.12, 1.5], [dz0 + 0.3, dz0 + 0.34]); bx("steel", [x + 0.2, x + 0.25], [1.12, 1.2], [dz0 + 0.3, dz0 + 0.4]); }   // screens
+  for (let x = dx0 - 0.2; x <= dx1 + 0.4; x += 0.2) bx("timber", [x, x + 0.1], [0.15, 2.9], [Lb.z + 0.1, Lb.z + 0.2]);   // slat wall behind the desk
+  bx("brass", [dx0 + 0.9, dx1 - 0.9], [2.2, 2.45], [Lb.z + 0.2, Lb.z + 0.24]);                                // sign plate
+  for (const x of [dx0 + 0.8, dx0 + 2.0, dx0 + 3.2]) { bx("brass", [x - 0.005, x + 0.005], [1.9, 3.0], [dz0 + 0.4, dz0 + 0.41]); add("glow", new THREE.SphereGeometry(0.13, 14, 10).translate(x, 1.85, dz0 + 0.4)); }   // pendants
+  // lounge on a rug: two sofas facing each other, a stone coffee table, armchairs, side tables, lamps, plants
+  const lcx = Lb.x + 3.4, lcz = Lb.z + 10.2;
+  bx("rug", [lcx - 2.6, lcx + 2.6], [0.035, 0.05], [lcz - 2.2, lcz + 2.2]);
+  bx("brass", [lcx - 2.6, lcx + 2.6], [0.05, 0.055], [lcz - 2.2, lcz - 2.17]); bx("brass", [lcx - 2.6, lcx + 2.6], [0.05, 0.055], [lcz + 2.17, lcz + 2.2]);
+  sofa(lcx - 1.9, lcz, "E", 2.4); sofa(lcx + 1.9, lcz, "W", 2.4);
+  bx("stone", [lcx - 0.7, lcx + 0.7], [0.3, 0.36], [lcz - 0.5, lcz + 0.5]); bx("brass", [lcx - 0.62, lcx - 0.58], [0, 0.3], [lcz - 0.42, lcz - 0.38]); bx("brass", [lcx + 0.58, lcx + 0.62], [0, 0.3], [lcz + 0.38, lcz + 0.42]);
+  bx("brass", [lcx - 0.62, lcx - 0.58], [0, 0.3], [lcz + 0.38, lcz + 0.42]); bx("brass", [lcx + 0.58, lcx + 0.62], [0, 0.3], [lcz - 0.42, lcz - 0.38]);
+  add("brass", new THREE.CylinderGeometry(0.1, 0.1, 0.1, 14).translate(lcx, 0.41, lcz));
+  const arm = (x: number, z: number, f: Face) => { const p = place(x, z, f); p("fabric", -0.4, 0.4, -0.4, 0.4, 0.12, 0.42); p("fabric", -0.4, -0.22, -0.4, 0.4, 0.42, 0.88); p("cushion", -0.2, 0.38, -0.34, 0.34, 0.42, 0.52); };
+  arm(lcx - 0.6, lcz + 2.0, "N"); arm(lcx + 0.6, lcz + 2.0, "N");
+  for (const [x, z] of [[lcx - 1.9, lcz - 1.7], [lcx + 1.9, lcz + 1.7]] as const) { add("stone", new THREE.CylinderGeometry(0.22, 0.22, 0.5, 18).translate(x, 0.25, z)); add("brass", new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6).translate(x, 0.95, z)); add("glow", new THREE.SphereGeometry(0.16, 14, 10).translate(x, 1.45, z)); }
+  pot(lx1b - 0.5, lzS - 0.5, 1.9, 0.55); pot(lx0 + 0.5, lzS - 0.5, 1.6, 0.5); pot(lx1b - 0.5, cz + 2.4, 1.5, 0.45); pot(lx0 + 0.5, Lb.z + 1.0, 1.7, 0.5);
+  for (const [x, z] of [[lcx - 1.2, lcz - 1.2], [lcx + 1.2, lcz + 1.2], [lcx + 1.2, lcz - 1.2], [lcx - 1.2, lcz + 1.2]] as const) { bx("brass", [x - 0.006, x + 0.006], [2.0, 3.1], [z - 0.006, z + 0.006]); add("glow", new THREE.SphereGeometry(0.12, 14, 10).translate(x, 1.95, z)); }
+
+  // ---- kitchen: cold room, cooking island under an extract hood, wall ovens, sinks, prep tables, pass shelf
+  const kx0 = Kt.x + 0.3, kx1 = E - 0.45, kz0 = Kt.z + 0.2, kz1 = Kt.z + Kt.d - 0.2;
+  bx("stoneDark", [kx0, kx1], [0, 0.03], [kz0, kz1]);
+  bx("steel", [kx1 - 2.0, kx1], [0, 2.3], [kz0, kz0 + 2.4]); bx("brass", [kx1 - 2.0 - 0.02, kx1 - 2.0], [1.0, 1.05], [kz0 + 0.3, kz0 + 1.2]);   // cold room
+  const ix0 = kx0 + 2.0, ix1 = ix0 + 2.6, iz0 = kz0 + 2.9, iz1 = iz0 + 1.3;
+  bx("steel", [ix0, ix1], [0, 0.9], [iz0, iz1]); bx("steel", [ix0 - 0.03, ix1 + 0.03], [0.9, 0.95], [iz0 - 0.03, iz1 + 0.03]);                        // cooking island
+  for (let k = 0; k < 4; k++) add("stoneDark", new THREE.CylinderGeometry(0.14, 0.14, 0.03, 14).translate(ix0 + 0.4 + k * 0.58, 0.965, iz0 + 0.65));
+  bx("steel", [ix0, ix1], [2.1, 2.55], [iz0 + 0.05, iz1 - 0.05]); bx("steel", [ix0 + 0.9, ix1 - 0.9], [2.55, 3.1], [iz0 + 0.4, iz1 - 0.4]);            // hood and duct
+  bx("glow", [ix0 + 0.2, ix1 - 0.2], [2.08, 2.1], [iz0 + 0.2, iz1 - 0.2]);
+  bx("steel", [kx0, kx0 + 0.7], [0, 0.9], [kz0, kz1 - 1.6]); bx("steel", [kx0 - 0.0, kx0 + 0.72], [0.9, 0.94], [kz0, kz1 - 1.6]);                       // west counter with ovens
+  for (const z of [kz0 + 0.5, kz0 + 1.8, kz0 + 3.1]) { bx("stoneDark", [kx0 + 0.7, kx0 + 0.73], [0.15, 0.75], [z, z + 1.0]); bx("brass", [kx0 + 0.73, kx0 + 0.76], [0.7, 0.74], [z + 0.1, z + 0.9]); }
+  bx("steel", [kx0, kx0 + 0.35], [1.4, 1.5], [kz0 + 0.2, kz1 - 1.8]); bx("steel", [kx0, kx0 + 0.35], [1.9, 1.95], [kz0 + 0.2, kz1 - 1.8]);          // shelves
+  bx("steel", [kx1 - 0.7, kx1], [0, 0.9], [iz0 - 0.2, kz1]); bx("steel", [kx1 - 0.72, kx1], [0.9, 0.94], [iz0 - 0.2, kz1]);                           // sink run
+  for (const z of [iz0 + 0.5, iz0 + 1.5]) { bx("stoneDark", [kx1 - 0.55, kx1 - 0.15], [0.9, 0.95], [z, z + 0.7]); add("brass", new THREE.CylinderGeometry(0.02, 0.02, 0.45, 6).translate(kx1 - 0.25, 1.15, z + 0.35)); }
+  bx("steel", [kx0 + 2.0, kx0 + 4.4], [0, 0.9], [kz1 - 1.1, kz1 - 0.5]); bx("steel", [kx0 + 2.0, kx0 + 4.4], [0.35, 0.38], [kz1 - 1.1, kz1 - 0.5]);   // prep table
+  bx("steel", [kx0 + 1.1, kx0 + 1.8], [1.05, 1.1], [Lb.z - 0.5, Lb.z - 0.2]);                                                                          // pass shelf
+  for (const x of [kx0 + 3.0, kx0 + 5.0]) bx("glow", [x, x + 0.8], [wall - 0.05, wall - 0.03], [Kt.z + 1.5, Kt.z + 5.5]);
+
+  // =====================================================================================================================
+  // Restaurant: the terrace over the lobby and kitchen. It has a roof and is open at the pool side and at the hall side.
+  // =====================================================================================================================
+  const rz0 = H.wingDepth + 0.8, rz1 = D - H.wingDepth - 0.8;
+  for (let z = B.z + 0.3; z <= B.z + B.d - 0.3 + 1e-6; z += 1.1) {                                           // low open timber rail on the hall side and on the pool side
+    bx("timber", [E - 0.12, E - 0.04], [fh, fh + 1.0], [z - 0.03, z + 0.03]);
+    if (z < B.z + Lf.d - 0.1 || z > B.z + Lf.d + 0.1) bx("timber", [B.x - 0.05, B.x + 0.05], [fh, fh + 1.0], [z - 0.03, z + 0.03]);
   }
-  // lift: a shaft of rammed earth that rises above the terrace, with a door on the courtyard side (ground) and one on the terrace side (first floor)
-  const Lf = H.lift, lx1 = Lf.x + Lf.w, lz1 = Lf.z + Lf.d, top = fh + 3.1;
-  add("earth", box([Lf.x, lx1], [0, top], [Lf.z, lz1]));
-  add("timberDark", box([Lf.x - 0.15, lx1 + 0.15], [top, top + 0.15], [Lf.z - 0.15, lz1 + 0.15]));
-  add("brass", box([Lf.x - 0.05, Lf.x + 0.01], [0, 2.2], [Lf.z + 0.7, Lf.z + 1.7]));
-  add("brass", box([Lf.x + 0.7, Lf.x + 1.7], [fh, fh + 2.2], [lz1 - 0.01, lz1 + 0.05]));
-  add("glow", box([Lf.x - 0.06, Lf.x - 0.03], [1.2, 1.35], [Lf.z + 1.8, Lf.z + 1.9]));
-  add("glow", box([Lf.x + 1.8, Lf.x + 1.9], [fh + 1.2, fh + 1.35], [lz1 + 0.03, lz1 + 0.06]));
+  bx("timber", [E - 0.14, E - 0.02], [fh + 0.97, fh + 1.05], [B.z + 0.3, B.z + B.d - 0.3]);
+  bx("timber", [B.x - 0.06, B.x + 0.06], [fh + 0.97, fh + 1.05], [B.z + Lf.d, B.z + B.d - 0.3]);
+  bx("glass", [E - 0.09, E - 0.07], [fh + 0.1, fh + 0.95], [B.z + 0.3, B.z + B.d - 0.3]);                    // clear glass behind the rail on the hall side
+  for (const x of [B.x + 0.35, E - 0.35]) for (let z = rz0 + 0.2; z <= rz1 + 1e-6; z += (rz1 - rz0 - 0.4) / 5) bx("timber", [x - 0.1, x + 0.1], [fh, fh + dims.restaurant_roof_clear_m + 0.2], [z - 0.1, z + 0.1]);
+  const yLo = fh + dims.restaurant_roof_clear_m + 0.35, yHi = yLo + 0.4;
+  add("tile", prism(mapFor("w"), [[B.x - 0.7, yLo], [E + 0.6, yHi], [E + 0.6, yHi - 0.16], [B.x - 0.7, yLo - 0.16]], rz0, rz1));
+  add("timberDark", prism(mapFor("w"), [[B.x - 0.76, yLo - 0.02], [B.x - 0.7, yLo], [B.x - 0.7, yLo - 0.3], [B.x - 0.76, yLo - 0.3]], rz0, rz1));
+  for (let z = rz0 + 0.3; z <= rz1 - 0.2; z += 2.0) bx("timber", [B.x - 0.4, E + 0.3], [yLo - 0.42, yLo - 0.2], [z - 0.07, z + 0.07]);   // roof beams
+  for (const [tx, tz] of [[B.x + 2.2, 14.5], [B.x + 5.6, 14.5], [B.x + 2.2, 18.4], [B.x + 5.6, 18.4], [B.x + 2.2, 22.3], [B.x + 5.6, 22.3], [B.x + 2.2, 26.2], [B.x + 5.6, 26.2]] as const) {
+    bx("timber", [tx - 0.04, tx + 0.04], [fh, fh + 0.72], [tz - 0.04, tz + 0.04]);
+    add("linen", new THREE.CylinderGeometry(0.55, 0.55, 0.04, 24).translate(tx, fh + 0.74, tz));              // round table with a white cloth
+    add("linen", new THREE.CylinderGeometry(0.58, 0.5, 0.2, 24, 1, true).translate(tx, fh + 0.64, tz));
+    add("glow", new THREE.SphereGeometry(0.035, 8, 6).translate(tx, fh + 0.82, tz));                           // candle
+    const place0 = (cx1: number, cz1: number, f: Face) => { const p = place(cx1, cz1, f); const y = fh; const k0 = "timberDark"; p(k0, -0.21, 0.21, -0.21, 0.21, y + 0.42, y + 0.47); p(k0, -0.21, -0.17, -0.21, 0.21, y + 0.47, y + 0.95); for (const [a, b] of [[-0.19, -0.19], [0.17, -0.19], [-0.19, 0.17], [0.17, 0.17]] as const) p(k0, a, a + 0.03, b, b + 0.03, y, y + 0.42); };
+    place0(tx - 0.85, tz, "E"); place0(tx + 0.85, tz, "W"); place0(tx, tz - 0.85, "S"); place0(tx, tz + 0.85, "N");
+  }
+  for (const [tx, tz] of [[B.x + 3.9, 14.5], [B.x + 3.9, 18.4], [B.x + 3.9, 22.3], [B.x + 3.9, 26.2]] as const) { bx("brass", [tx - 0.005, tx + 0.005], [fh + 2.3, yLo - 0.2], [tz - 0.005, tz + 0.005]); add("glow", new THREE.SphereGeometry(0.12, 12, 8).translate(tx, fh + 2.25, tz)); }
+  bx("stone", [B.x + 1.2, B.x + 6.6], [fh, fh + 1.05], [29.4, 30.1]); bx("stoneDark", [B.x + 1.1, B.x + 6.7], [fh + 1.05, fh + 1.1], [29.35, 30.2]);   // serving counter
+  bx("timber", [B.x + 1.2, B.x + 6.6], [fh + 1.4, fh + 1.45], [30.45, 30.75]); bx("timber", [B.x + 1.2, B.x + 6.6], [fh + 1.9, fh + 1.95], [30.45, 30.75]);
+  pot(B.x + 0.8, 12.6, 1.8, 0.5, fh); pot(E - 0.8, 12.6, 1.8, 0.5, fh); pot(B.x + 0.8, 28.2, 1.6, 0.45, fh); pot(E - 0.8, 28.2, 1.6, 0.45, fh);
 
   // ---- two switchback stairs, one in each of two opposite courtyard corners
   H.stairs.forEach((st, idx) => {
     const dir = idx === 0 ? 1 : -1, entry = idx === 0 ? st.z : st.z + st.d, n = 10, riser = fh / 2 / n, tread = (st.d - 0.4) / n, half = st.w / 2;
     const zOf = (s: number) => entry + dir * s;
     const span = (a: number, b: number): R => (dir > 0 ? [zOf(a), zOf(b)] : [zOf(b), zOf(a)]);
-    for (let k = 1; k <= n; k++) add("stone", box([st.x, st.x + half - 0.05], [0, k * riser], span((k - 1) * tread, k * tread)));
-    add("stone", box([st.x, st.x + st.w], [0, fh / 2], span(n * tread, n * tread + 0.4)));
-    for (let k = 1; k <= n; k++) add("stone", box([st.x + half + 0.05, st.x + st.w], [0, fh / 2 + k * riser], span(n * tread - k * tread, n * tread - (k - 1) * tread)));
-    add("plaster", box([st.x + half - 0.05, st.x + half + 0.05], [0, fh], span(0, n * tread)));
+    for (let k = 1; k <= n; k++) bx("stone", [st.x, st.x + half - 0.05], [0, k * riser], span((k - 1) * tread, k * tread));
+    bx("stone", [st.x, st.x + st.w], [0, fh / 2], span(n * tread, n * tread + 0.4));
+    for (let k = 1; k <= n; k++) bx("stone", [st.x + half + 0.05, st.x + st.w], [0, fh / 2 + k * riser], span(n * tread - k * tread, n * tread - (k - 1) * tread));
+    bx("plaster", [st.x + half - 0.05, st.x + half + 0.05], [0, fh], span(0, n * tread));
   });
-
   // ---- covered link from the hotel entrance to the foot of the hall's stairs, with paving
   const Lk = H.link, xe = Lk.x + Lk.w;
-  add("stone", box([Lk.x, xe], [-0.2, 0], [cz - 3, cz + 3]));
-  add("timber", box([Lk.x, xe], [3.0, 3.15], [cz - 1.5, cz + 1.5]));
-  for (let x = Lk.x + 0.5; x <= xe + 0.01; x += Math.max(1.5, Lk.w / 2)) for (const z of [cz - 1.4, cz + 1.4]) add("timber", box([x - 0.07, x + 0.07], [0, 3.0], [z - 0.07, z + 0.07]));
+  bx("stone", [Lk.x, xe], [-0.2, 0], [cz - 3, cz + 3]);
+  bx("timber", [Lk.x, xe], [3.0, 3.15], [cz - 1.5, cz + 1.5]);
+  for (let x = Lk.x + 0.5; x <= xe + 0.01; x += Math.max(1.5, Lk.w / 2)) for (const z of [cz - 1.4, cz + 1.4]) bx("timber", [x - 0.07, x + 0.07], [0, 3.0], [z - 0.07, z + 0.07]);
 
-  // ---- courtyard planting, pergola, bar and tables
-  const trees: [number, number][] = [[c.x + 1.1, c.z + c.d * 0.45], [c.x + c.w - 1.0, c.z + c.d * 0.3], [c.x + c.w - 1.0, c.z + c.d * 0.72], [c.x + 1.1, c.z + c.d * 0.82]];
-  trees.forEach(([x, z], i) => {
-    add("trunk", new THREE.CylinderGeometry(0.12, 0.17, 2.3, 8).translate(x, 1.15, z));
-    const f = new THREE.IcosahedronGeometry(1.25 + (i % 2) * 0.2, 1); f.scale(1, 0.8, 1); f.translate(x, 3.2 + (i % 2) * 0.2, z); add("foliage", f);
-  });
+  // ---- courtyard: pergola, bar, standing tables, low bollard lights
   const pe = c.x + c.w - 1.2;
-  for (const z of [c.z + 11.5, c.z + 15.5, c.z + 19.5]) for (const x of [pe - 1.7, pe]) add("timber", box([x - 0.07, x + 0.07], [0, 2.7], [z - 0.07, z + 0.07]));
-  for (const z of [c.z + 11.5, c.z + 15.5, c.z + 19.5]) add("timber", box([pe - 1.85, pe + 0.15], [2.7, 2.8], [z - 0.06, z + 0.06]));
-  for (let z = c.z + 11.5; z <= c.z + 19.5; z += 0.55) add("timber", box([pe - 1.9, pe + 0.2], [2.8, 2.85], [z - 0.025, z + 0.025]));
-  add("earth", box([c.x + c.w - 0.9, c.x + c.w], [0, 1.1], [c.z + 12, c.z + 15.5]));                          // poolside bar in rammed earth with a stone top
-  add("stone", box([c.x + c.w - 1.0, c.x + c.w], [1.1, 1.17], [c.z + 11.9, c.z + 15.6]));
+  for (const z of [c.z + 11.5, c.z + 15.5, c.z + 19.5]) for (const x of [pe - 1.7, pe]) bx("timber", [x - 0.07, x + 0.07], [0, 2.7], [z - 0.07, z + 0.07]);
+  for (const z of [c.z + 11.5, c.z + 15.5, c.z + 19.5]) bx("timber", [pe - 1.85, pe + 0.15], [2.7, 2.8], [z - 0.06, z + 0.06]);
+  for (let z = c.z + 11.5; z <= c.z + 19.5; z += 0.55) bx("timber", [pe - 1.9, pe + 0.2], [2.8, 2.85], [z - 0.025, z + 0.025]);
+  bx("earth", [c.x + c.w - 0.9, c.x + c.w], [0, 1.1], [c.z + 12, c.z + 15.5]);
+  bx("stone", [c.x + c.w - 1.0, c.x + c.w], [1.1, 1.17], [c.z + 11.9, c.z + 15.6]);
   for (const [tx, tz] of [[pe - 0.9, c.z + 17.2], [pe - 1.6, c.z + 18.6], [K.x + K.w / 2 - 1.4, K.z - 0.7], [K.x + K.w / 2 + 1.4, K.z - 0.9], [K.x + K.w / 2, K.z + K.d + 0.8]] as const) {
-    add("timberDark", box([tx - 0.05, tx + 0.05], [0, 1.05], [tz - 0.05, tz + 0.05]));
+    bx("timberDark", [tx - 0.05, tx + 0.05], [0, 1.05], [tz - 0.05, tz + 0.05]);
     add("deck", new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20).translate(tx, 1.08, tz));
   }
-  for (const [bx, bz] of [[K.x - 0.2, K.z + 1], [K.x - 0.2, K.z + K.d - 1], [K.x + K.w + 0.2, K.z + 1], [K.x + K.w + 0.2, K.z + K.d - 1]] as const) {   // low bollard lights
-    add("stone", new THREE.CylinderGeometry(0.08, 0.1, 0.5, 8).translate(bx, 0.25, bz));
-    add("glow", new THREE.CylinderGeometry(0.07, 0.07, 0.08, 8).translate(bx, 0.54, bz));
+  for (const [bxx, bz] of [[K.x - 0.2, K.z + 1], [K.x - 0.2, K.z + K.d - 1], [K.x + K.w + 0.2, K.z + 1], [K.x + K.w + 0.2, K.z + K.d - 1]] as const) {
+    add("stone", new THREE.CylinderGeometry(0.08, 0.1, 0.5, 8).translate(bxx, 0.25, bz));
+    add("glow", new THREE.CylinderGeometry(0.07, 0.07, 0.08, 8).translate(bxx, 0.54, bz));
   }
+  // ---- trees: broad shade trees in the courtyard, tall shade trees outside the outer walls (set apart from the walls)
+  const T: TreeGeo = { bark: [], leaves: [], core: [] };
+  const inner: [number, number][] = [[c.x + 1.1, c.z + c.d * 0.45], [c.x + c.w - 1.0, c.z + c.d * 0.3], [c.x + c.w - 1.0, c.z + c.d * 0.72], [c.x + 1.1, c.z + c.d * 0.82]];
+  inner.forEach(([x, z], i) => buildTree({ x, z, height: 7.4 + (i % 2) * 0.8, spread: 3.0, trunkR: 0.2, leaves: 260, leafSize: 1.15, seed: 101 + i * 37 }, T));
+  const outer: [number, number][] = [];
+  const zoneW = H.zone.w;
+  for (let x = 3.0; x < zoneW - 1.5; x += 6.4) { outer.push([x, -dims.tree_gap_m]); outer.push([x + 2.0, D + dims.tree_gap_m]); }
+  for (let z = wd + 3.0; z < D - wd - 2; z += 6.4) outer.push([-dims.tree_gap_m, z]);
+  outer.forEach(([x, z], i) => buildTree({ x, z, height: 10.5 + (i % 3) * 0.9, spread: 3.2, trunkR: 0.28, leaves: 300, leafSize: 1.3, seed: 900 + i * 53 }, T));
 
   // ---- site boundary line (brass strip on the ground)
   const bnd = 0.12;
-  add("boundary", box([0, H.site.w], [0.005, 0.02], [0, bnd])); add("boundary", box([0, H.site.w], [0.005, 0.02], [D - bnd, D]));
-  add("boundary", box([0, bnd], [0.005, 0.02], [0, D])); add("boundary", box([H.site.w - bnd, H.site.w], [0.005, 0.02], [0, D]));
+  bx("boundary", [0, H.site.w], [0.005, 0.02], [0, bnd]); bx("boundary", [0, H.site.w], [0.005, 0.02], [D - bnd, D]);
+  bx("boundary", [0, bnd], [0.005, 0.02], [0, D]); bx("boundary", [H.site.w - bnd, H.site.w], [0.005, 0.02], [0, D]);
 
-  // ---- the guest room: third room of the north wing, on the ground floor. Wing coordinates: u along x, v along z (v = 0 at the outer wall).
-  const u0 = show.x, u1 = show.x + show.w, uc = (u0 + u1) / 2, bv = 2.55;      // the bathroom is at the back, the bed-head wall (rammed earth) stands between
-  const wall = fh - slab;
-  add("timber", box([u0 + 0.15, u1 - 0.15], [0, 0.05], [bv + 0.3, rd]));                                      // timber floor of the bedroom
-  add("stone", box([u0 + 0.15, u1 - 0.15], [0, 0.06], [back, bv + 0.3]));                                     // stone floor of the bathroom, one continuous material
-  add("earth", box([u0 + 1.05, u1 - 0.15], [0, wall], [bv, bv + 0.3]));                                       // bed-head feature wall: bare rammed earth
-  add("earth", box([u0 + 0.15, u0 + 1.05], [2.15, wall], [bv, bv + 0.3]));                                    // over the bathroom door
-  const lin = (x: R, y: R, z: R) => add("tadelakt", box(x, y, z));
-  lin([u0 + 0.15, u1 - 0.15], [0, 2.6], [back, back + 0.03]);                                                 // tadelakt in the wet zone
-  lin([u0 + 0.15, u0 + 0.18], [0, 2.6], [back, bv]); lin([u1 - 0.18, u1 - 0.15], [0, 2.6], [back, bv]);
-  lin([u0 + 1.05, u1 - 0.15], [0, 2.6], [bv - 0.03, bv]);
-  for (const [x, z] of [[[u0 + 0.18, u0 + 0.22], [bv + 0.3, rd]], [[u1 - 0.22, u1 - 0.18], [bv + 0.3, rd]]] as [R, R][]) add("plaster", box(x, [0, wall], z));   // clay plaster in the bedroom
-  add("plaster", box([u0 + 1.05, u1 - 0.15], [0, wall], [bv + 0.3, bv + 0.33]).translate(0, 0, 0)); // thin plaster return so the earth wall reads as a feature wall
-  // shower: glass panel, rain head, linear drain
-  add("glass", box([u1 - 1.45, u1 - 1.42], [0, 2.1], [back + 0.03, 1.7]));
-  add("brass", new THREE.CylinderGeometry(0.14, 0.14, 0.03, 16).translate(u1 - 0.75, 2.45, 1.0));
-  add("brass", box([u1 - 0.76, u1 - 0.74], [2.45, 2.6], [0.99, 1.01]));
-  add("timberDark", box([u1 - 1.4, u1 - 0.2], [0.065, 0.075], [back + 0.04, back + 0.1]));
-  add("glow", box([u1 - 1.0, u1 - 0.5], [1.2, 1.28], [back + 0.03, back + 0.045]));                           // recessed niche, softly lit
-  // vanity: floating stone slab, one basin, wall mixer, mirror, stool and a plant
-  add("stone", box([u0 + 0.2, u0 + 1.6], [0.78, 0.86], [back + 0.03, back + 0.55]));
-  add("linen", new THREE.CylinderGeometry(0.2, 0.17, 0.08, 20).translate(u0 + 0.9, 0.9, back + 0.3));
-  add("brass", box([u0 + 0.89, u0 + 0.91], [0.95, 1.1], [back + 0.04, back + 0.07]));
-  add("glass", box([u0 + 0.3, u0 + 1.5], [1.15, 2.0], [back + 0.03, back + 0.05]));
-  add("timber", box([u0 + 0.27, u0 + 1.53], [1.12, 1.15], [back + 0.03, back + 0.06])); add("timber", box([u0 + 0.27, u0 + 1.53], [2.0, 2.03], [back + 0.03, back + 0.06]));
-  add("timber", box([u0 + 1.2, u0 + 1.55], [0, 0.42], [bv - 0.6, bv - 0.25]));
-  add("trunk", new THREE.CylinderGeometry(0.1, 0.08, 0.25, 10).translate(u1 - 1.0, 0.125, 2.2));
-  const lf = new THREE.IcosahedronGeometry(0.28, 1); lf.scale(1, 1.3, 1); lf.translate(u1 - 1.0, 0.62, 2.2); add("foliage", lf);
-  add("glow", box([u0 + 0.18, u1 - 0.18], [2.55, 2.6], [back + 0.03, back + 0.08]));                          // warm indirect strip above the wet wall
-  // bedroom: bed with headboard on the feature wall, bedside tables, rug, desk, wardrobe, plant
-  const bz0 = bv + 0.3;
-  add("timber", box([uc - 1.0, uc + 1.0], [0.18, 0.42], [bz0 + 0.12, bz0 + 2.25]));
-  add("linen", box([uc - 0.96, uc + 0.96], [0.42, 0.68], [bz0 + 0.14, bz0 + 2.2]));
-  add("linen", box([uc - 0.85, uc - 0.1], [0.68, 0.8], [bz0 + 0.16, bz0 + 0.55])); add("linen", box([uc + 0.1, uc + 0.85], [0.68, 0.8], [bz0 + 0.16, bz0 + 0.55]));
-  add("tadelakt", box([uc - 0.96, uc + 0.96], [0.68, 0.72], [bz0 + 1.2, bz0 + 2.2]));                         // folded throw
-  add("timber", box([uc - 1.15, uc + 1.15], [0.55, 1.3], [bz0 + 0.01, bz0 + 0.1]));                           // headboard panel
-  for (const s of [-1, 1]) {
-    add("timber", box([uc + s * 1.3 - 0.25, uc + s * 1.3 + 0.25], [0, 0.5], [bz0 + 0.05, bz0 + 0.5]));
-    add("glow", new THREE.SphereGeometry(0.1, 12, 10).translate(uc + s * 1.3, 0.72, bz0 + 0.25));
-    add("brass", new THREE.CylinderGeometry(0.015, 0.015, 0.2, 6).translate(uc + s * 1.3, 0.6, bz0 + 0.25));
+  // =====================================================================================================================
+  // The guest room: third room of the north wing, ground floor, laid out like a typical international hotel room.
+  // Wing coordinates for the north wing: x = u (along the wing), z = v (v = 0 at the outer wall with the large window, v = rd at the door).
+  // Entrance hall (wardrobe on one side, bathroom on the other) -> bedroom: bed with its head on the side wall, TV on a console opposite,
+  // desk and lounge chair at the window.
+  // =====================================================================================================================
+  const u0 = show.x, u1 = show.x + show.w, uc = (u0 + u1) / 2, ua = u0 + 0.15, ub = u1 - 0.15;
+  const bx0 = u0 + 1.75, bv0 = 3.9;                                                                           // the bathroom: u from bx0 to ub, v from bv0 to the door wall
+  const dry = (k: string, x: R, y: R, z: R) => bx(k, x, y, z);
+  dry("timber", [ua, ub], [0, 0.05], [back, rd]); dry("stone", [bx0, ub], [0, 0.06], [bv0, rd]);              // timber floor in the bedroom, one continuous stone floor in the bathroom
+  dry("timber", [ua, ub], [wall - 0.03, wall], [back, rd]);                                                  // timber plank ceiling
+  dry("plaster", [ua, ua + 0.04], [0, wall], [back, rd]); dry("plaster", [ub - 0.04, ub], [0, wall], [back, bv0 - 0.12]);   // clay plaster on the side walls
+  dry("plaster", [ua, ub], [0, wall], [back, back + 0.03]);
+  // bathroom shell: partition to the bedroom, partition to the hall with a door, tadelakt lining inside
+  dry("plaster", [bx0 - 0.12, ub], [0, wall], [bv0 - 0.12, bv0]);
+  dry("plaster", [bx0 - 0.12, bx0], [0, wall], [bv0, 4.6]); dry("plaster", [bx0 - 0.12, bx0], [0, wall], [5.5, rd]); dry("plaster", [bx0 - 0.12, bx0], [2.1, wall], [4.6, 5.5]);
+  dry("leaf", [bx0 - 0.1, bx0 - 0.02], [0, 2.1], [4.62, 5.48]);
+  const lin = (x: R, y: R, z: R) => dry("tadelakt", x, y, z);
+  lin([bx0, ub], [0, 2.6], [bv0, bv0 + 0.03]); lin([bx0, bx0 + 0.03], [0, 2.6], [bv0, 4.6]); lin([bx0, bx0 + 0.03], [0, 2.6], [5.5, rd]); lin([bx0, ub], [0, 2.6], [rd - 0.03, rd]); lin([ub - 0.03, ub], [0, 2.6], [bv0, rd]);
+  dry("glow", [bx0 + 0.05, ub - 0.05], [2.58, 2.62], [bv0 + 0.03, bv0 + 0.1]);                               // warm indirect strip above the wet wall
+  // the bath: a soaking tub along the back wall of the bathroom, a rain shower over it, a glass screen, a brass filler
+  dry("linen", [bx0 + 0.15, bx0 + 1.95], [0, 0.55], [4.0, 4.8]); dry("tadelakt", [bx0 + 0.27, bx0 + 1.83], [0.55, 0.57], [4.12, 4.68]);
+  dry("brass", [bx0 + 0.13, bx0 + 0.17], [0.55, 0.95], [4.38, 4.42]); dry("brass", [bx0 + 0.13, bx0 + 0.3], [0.93, 0.97], [4.38, 4.42]);
+  add("brass", new THREE.CylinderGeometry(0.17, 0.17, 0.03, 18).translate(bx0 + 1.0, 2.45, 4.25)); dry("brass", [bx0 + 0.99, bx0 + 1.01], [2.45, 2.6], [bv0 + 0.03, bv0 + 0.06]);
+  dry("brass", [bx0 + 0.99, bx0 + 1.01], [1.1, 1.14], [bv0 + 0.03, 4.22]); dry("brass", [bx0 + 0.7, bx0 + 0.74], [1.0, 1.2], [bv0 + 0.03, bv0 + 0.09]);
+  dry("glass", [bx0 + 0.15, bx0 + 1.1], [0.55, 2.05], [4.83, 4.86]); dry("brass", [bx0 + 0.15, bx0 + 1.1], [2.05, 2.08], [4.83, 4.86]);
+  // the toilet: wall-hung pan with a seat and lid, a flush plate in a stone panel, a brass paper holder
+  add("linen", new THREE.CylinderGeometry(0.17, 0.14, 0.2, 20).scale(1.3, 1, 1).translate(ub - 0.45, 0.4, 5.15));
+  dry("linen", [ub - 0.62, ub - 0.18], [0.45, 0.49], [4.97, 5.33]); dry("linen", [ub - 0.12, ub - 0.04], [0.5, 0.95], [4.99, 5.31]); dry("linen", [ub - 0.18, ub - 0.1], [0.5, 0.78], [4.99, 5.31]);
+  dry("stone", [ub - 0.1, ub - 0.02], [0.4, 1.2], [4.9, 5.4]); dry("glow", [ub - 0.12, ub - 0.1], [0.95, 1.0], [5.1, 5.2]);
+  dry("brass", [ub - 0.1, ub - 0.04], [0.7, 0.74], [4.7, 4.85]);
+  // the vanity on the door wall: a floating stone slab with a basin, a wall mixer, a large backlit mirror and a round brass shaving mirror
+  dry("stone", [bx0 + 0.2, bx0 + 1.5], [0.8, 0.88], [5.45, rd - 0.03]); dry("glow", [bx0 + 0.2, bx0 + 1.5], [0.7, 0.73], [5.5, rd - 0.1]);
+  add("linen", new THREE.CylinderGeometry(0.2, 0.17, 0.09, 22).scale(1.2, 1, 1).translate(bx0 + 0.85, 0.93, 5.78));
+  dry("brass", [bx0 + 0.84, bx0 + 0.86], [0.98, 1.12], [rd - 0.06, rd - 0.03]); dry("brass", [bx0 + 0.84, bx0 + 0.86], [1.1, 1.13], [rd - 0.16, rd - 0.03]);
+  dry("mirror", [bx0 + 0.2, bx0 + 1.5], [1.15, 2.3], [rd - 0.06, rd - 0.04]);
+  for (const [x, y, z] of [[[bx0 + 0.17, bx0 + 1.53], [2.3, 2.34], [rd - 0.08, rd - 0.03]], [[bx0 + 0.17, bx0 + 1.53], [1.11, 1.15], [rd - 0.08, rd - 0.03]], [[bx0 + 0.17, bx0 + 0.2], [1.11, 2.34], [rd - 0.08, rd - 0.03]], [[bx0 + 1.5, bx0 + 1.53], [1.11, 2.34], [rd - 0.08, rd - 0.03]]] as [R, R, R][]) dry("brass", x, y, z);
+  dry("glow", [bx0 + 0.1, bx0 + 1.6], [1.05, 1.08], [rd - 0.04, rd - 0.01]); dry("glow", [bx0 + 0.1, bx0 + 1.6], [2.36, 2.39], [rd - 0.04, rd - 0.01]);   // backlight
+  add("mirror", new THREE.CylinderGeometry(0.15, 0.15, 0.03, 24).rotateX(Math.PI / 2).translate(bx0 + 1.78, 1.5, rd - 0.32));
+  add("brass", new THREE.TorusGeometry(0.16, 0.012, 8, 28).translate(bx0 + 1.78, 1.5, rd - 0.32)); dry("brass", [bx0 + 1.77, bx0 + 1.79], [1.45, 1.47], [rd - 0.32, rd - 0.03]);
+  dry("brass", [bx0 + 0.3, bx0 + 1.3], [1.35, 1.38], [bv0 + 0.03, bv0 + 0.1]); dry("linen", [bx0 + 0.35, bx0 + 1.0], [1.38, 1.5], [bv0 + 0.03, bv0 + 0.1]);  // towel rail with folded towels (on the tub wall)
+  // entrance hall: wardrobe with mirrored sliding doors
+  dry("timber", [ua + 0.04, ua + 0.6], [0, 2.3], [4.15, 5.85]); dry("mirror", [ua + 0.6, ua + 0.63], [0.08, 2.25], [4.2, 5.0]); dry("timber", [ua + 0.6, ua + 0.63], [0.08, 2.25], [5.0, 5.8]);
+  dry("brass", [ua + 0.63, ua + 0.66], [1.0, 1.25], [4.95, 4.98]); dry("brass", [ua + 0.63, ua + 0.66], [1.0, 1.25], [5.02, 5.05]);
+  // bedroom: bed with the head against the right side wall, upholstered headboard, bedside tables with lamps, bench, rug
+  dry("rug", [ub - 3.3, ub - 0.3], [0.05, 0.065], [1.05, 3.6]);
+  dry("timber", [ub - 2.15, ub - 0.05], [0.14, 0.4], [1.4, 3.2]); dry("linen", [ub - 2.1, ub - 0.08], [0.4, 0.7], [1.42, 3.18]);
+  dry("fabric", [ub - 0.13, ub - 0.03], [0.4, 1.5], [1.15, 3.45]); dry("brass", [ub - 0.14, ub - 0.12], [1.5, 1.53], [1.15, 3.45]);
+  for (const [p0, p1] of [[1.5, 2.2], [2.4, 3.1]] as const) { dry("cushion", [ub - 0.62, ub - 0.18], [0.7, 0.88], [p0, p0 + 0.5]); dry("linen", [ub - 0.7, ub - 0.28], [0.7, 0.8], [p1 - 0.5, p1]); }
+  dry("linen", [ub - 1.9, ub - 0.7], [0.7, 0.74], [1.42, 3.18]); dry("cushion", [ub - 1.15, ub - 0.9], [0.7, 0.76], [1.42, 3.18]);        // folded duvet and a throw across the bed
+  for (const [z0, z1] of [[0.85, 1.3], [3.3, 3.75]] as const) {
+    dry("stoneDark", [ub - 0.5, ub - 0.05], [0.42, 0.46], [z0, z1]); dry("timber", [ub - 0.48, ub - 0.07], [0, 0.42], [z0 + 0.02, z1 - 0.02]);
+    add("glow", new THREE.SphereGeometry(0.1, 12, 10).translate(ub - 0.28, 0.72, (z0 + z1) / 2)); add("brass", new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6).translate(ub - 0.28, 0.57, (z0 + z1) / 2));
+    dry("glow", [ub - 0.05, ub - 0.02], [1.35, 1.6], [(z0 + z1) / 2 - 0.05, (z0 + z1) / 2 + 0.05]);
   }
-  add("rug", box([uc - 1.7, uc + 1.7], [0.05, 0.065], [bz0 + 0.3, bz0 + 3.1]));
-  add("timber", box([u0 + 0.2, u0 + 0.8], [0.7, 0.76], [rd - 1.5, rd - 0.35]));                               // desk and chair
-  for (const [x, z] of [[u0 + 0.22, rd - 1.48], [u0 + 0.78, rd - 1.48], [u0 + 0.22, rd - 0.37], [u0 + 0.78, rd - 0.37]] as const) add("timber", box([x - 0.02, x + 0.02], [0, 0.7], [z - 0.02, z + 0.02]));
-  add("timber", box([u0 + 0.95, u0 + 1.4], [0.42, 0.46], [rd - 1.2, rd - 0.75])); add("timber", box([u0 + 0.95, u0 + 1.4], [0.46, 0.95], [rd - 0.78, rd - 0.75]));
-  add("timber", box([u1 - 0.8, u1 - 0.2], [0, 2.2], [bz0 + 0.3, bz0 + 1.7]));                                 // wardrobe
-  add("trunk", new THREE.CylinderGeometry(0.12, 0.1, 0.3, 10).translate(u1 - 0.45, 0.15, rd - 0.45));
-  const lf2 = new THREE.IcosahedronGeometry(0.34, 1); lf2.scale(1, 1.6, 1); lf2.translate(u1 - 0.45, 0.78, rd - 0.45); add("foliage", lf2);
-  add("timber", box([u0 + 0.15, u1 - 0.15], [wall - 0.03, wall], [bz0, rd]));                                 // plank ceiling lining under the slab
+  dry("fabric", [ub - 2.75, ub - 2.35], [0.0, 0.45], [1.5, 3.1]);                                                                  // bench at the foot of the bed
+  dry("timber", [ub - 0.03, ub - 0.0], [1.75, 2.45], [1.5, 3.1]); dry("glass", [ub - 0.05, ub - 0.03], [1.78, 2.42], [1.53, 3.07]);  // picture above the bed
+  // television on a console opposite the bed
+  dry("timber", [ua + 0.04, ua + 0.52], [0.3, 0.62], [1.35, 3.05]); dry("brass", [ua + 0.04, ua + 0.52], [0.28, 0.3], [1.35, 3.05]);
+  dry("tv", [ua + 0.06, ua + 0.1], [1.0, 1.72], [1.55, 2.85]); dry("steel", [ua + 0.04, ua + 0.06], [0.98, 1.74], [1.53, 2.87]); dry("steel", [ua + 0.1, ua + 0.2], [0.66, 0.7], [1.9, 2.5]);
+  // desk and desk chair at the window, and a lounge chair with a side table
+  dry("stoneDark", [ua + 0.2, ua + 1.6], [0.72, 0.76], [0.5, 1.1]); for (const [x, z] of [[ua + 0.22, 0.52], [ua + 1.56, 0.52], [ua + 0.22, 1.06], [ua + 1.56, 1.06]] as const) dry("brass", [x, x + 0.025], [0, 0.72], [z, z + 0.025]);
+  add("glow", new THREE.SphereGeometry(0.08, 10, 8).translate(ua + 1.35, 0.9, 0.7)); dry("brass", [ua + 1.34, ua + 1.36], [0.76, 0.85], [0.69, 0.71]);
+  dry("fabric", [ua + 0.65, ua + 1.1], [0.42, 0.5], [1.3, 1.75]); dry("fabric", [ua + 0.65, ua + 1.1], [0.5, 0.98], [1.73, 1.78]); dry("brass", [ua + 0.86, ua + 0.88], [0, 0.42], [1.5, 1.52]);
+  dry("fabric", [ub - 2.1, ub - 1.5], [0.12, 0.45], [0.55, 1.15]); dry("fabric", [ub - 2.1, ub - 1.5], [0.45, 0.95], [0.55, 0.7]); dry("cushion", [ub - 1.95, ub - 1.55], [0.45, 0.55], [0.7, 1.1]);
+  add("brass", new THREE.CylinderGeometry(0.25, 0.25, 0.03, 20).translate(ub - 1.15, 0.5, 0.85)); dry("brass", [ub - 1.16, ub - 1.14], [0, 0.5], [0.84, 0.86]);
+  // curtains: a sheer and two drapes along the window wall
+  dry("curtain", [ua, ub], [0.05, 2.9], [back + 0.08, back + 0.1]);
+  dry("fabric", [ua, ua + 0.5], [0.02, 2.95], [back + 0.08, back + 0.2]); dry("fabric", [ub - 0.5, ub], [0.02, 2.95], [back + 0.08, back + 0.2]);
+  for (const [x, z] of [[uc - 0.6, 2.0], [uc + 0.6, 3.2], [bx0 + 1.1, 5.0]] as const) dry("glow", [x - 0.18, x + 0.18], [wall - 0.05, wall - 0.03], [z - 0.18, z + 0.18]);   // recessed lights
+  const roomLights: [number, number, number][] = [[uc - 0.2, 2.5, 2.4], [(bx0 + ub) / 2, 2.5, 5.0], [Lb.x + 4, 2.7, Lb.z + 5], [Lb.x + 4, 2.7, Lb.z + 10], [Kt.x + 4, 2.7, Kt.z + 3.5], [B.x + 3.9, fh + 2.8, B.z + 15]];
 
-  const earth = merge(L.earth ?? []); applyWorldUV(earth, tile);
-  const out: HotelParts = {
-    earth, plaster: merge(L.plaster ?? []), timber: merge(L.timber ?? []), timberDark: merge(L.timberDark ?? []), tile: merge(L.tile ?? []),
-    stone: merge(L.stone ?? []), deck: merge(L.deck ?? []), tadelakt: merge(L.tadelakt ?? []), water: merge(L.water ?? []), poolTile: merge(L.poolTile ?? []),
-    glass: merge(L.glass ?? []), brass: merge(L.brass ?? []), linen: merge(L.linen ?? []), leaf: merge(L.leaf ?? []), trunk: merge(L.trunk ?? []), foliage: merge(L.foliage ?? []),
-    glow: merge(L.glow ?? []), boundary: merge(L.boundary ?? []), rug: merge(L.rug ?? []),
+  const flatten = (k: string) => { const g = merge(L[k] ?? []); return g; };
+  const earth = flatten("earth"); applyWorldUV(earth, tile);
+  return {
+    earth, plaster: flatten("plaster"), timber: flatten("timber"), timberDark: flatten("timberDark"), tile: flatten("tile"), stone: flatten("stone"), stoneDark: flatten("stoneDark"), deck: flatten("deck"),
+    tadelakt: flatten("tadelakt"), water: flatten("water"), poolTile: flatten("poolTile"), glass: flatten("glass"), mirror: flatten("mirror"), tv: flatten("tv"), curtain: flatten("curtain"),
+    brass: flatten("brass"), steel: flatten("steel"), linen: flatten("linen"), fabric: flatten("fabric"), sofa: flatten("sofa"), cushion: flatten("cushion"), rug: flatten("rug"), leaf: flatten("leaf"),
+    trunk: flatten("trunk"), foliage: flatten("foliage"), glow: flatten("glow"), boundary: flatten("boundary"),
+    bark: mergeTree(T.bark), leaves: mergeTree(T.leaves), core: mergeTree(T.core),
     courtLights: [[c.x + 1.5, 3.0, c.z + 2], [c.x + c.w - 1.5, 3.0, c.z + 2], [c.x + 1.5, 3.0, c.z + c.d - 2], [c.x + c.w - 1.5, 3.0, c.z + c.d - 2], [c.x + c.w / 2, 3.2, c.z + c.d / 2]],
-    roomLight: [uc, 2.6, 4.2], height: H2 + 0.9,
+    roomLights, height: H2 + 0.9,
   };
-  return out;
 }

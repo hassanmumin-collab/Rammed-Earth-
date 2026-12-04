@@ -22,6 +22,7 @@ test("the hotel page shows the plan of both floors, the room count and the assum
 
 // ---- the 3D model (heavy: desktop project only)
 test.describe("hotel 3D model", () => {
+  test.describe.configure({ timeout: 180_000 });   // software WebGL on a test machine is slow
   const desktopOnly = (name: string) => test.skip(name !== "desktop", "heavy rendering test runs on the desktop project only");
   const openViewer = async (page: import("@playwright/test").Page) => {
     await page.goto("/studio/hotel/");
@@ -76,5 +77,38 @@ test.describe("hotel 3D model", () => {
     await page.getByTestId("hotel-roof-toggle").click();
     await expect(page.getByTestId("hotel-viewer")).toHaveAttribute("data-roofs", "off");
     expect((await state(page)).parts.tile).toBe(false);
+  });
+  test("the all-round views stand still at chest height inside the space and turn on the spot", async ({ page }, info) => {
+    desktopOnly(info.project.name);
+    await openViewer(page);
+    for (const id of ["room", "bath", "lobby", "kitchen", "restaurant"]) {
+      await page.getByTestId(`hotel-preset-${id}`).click();
+      await expect(page.getByTestId("hotel-viewer")).toHaveAttribute("data-pano", "true");
+      await page.waitForTimeout(3000);
+      const a = (await state(page)).camera;
+      await page.getByTestId("hotel-spin").click();                                  // stop the automatic turning
+      const box = (await page.locator('[data-testid="hotel-viewer"] canvas').boundingBox())!;
+      await page.locator('[data-testid="hotel-viewer"] canvas').scrollIntoViewIfNeeded();
+      const b2 = (await page.locator('[data-testid="hotel-viewer"] canvas').boundingBox())!;
+      await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2); await page.mouse.down(); await page.mouse.move(b2.x + b2.width / 2 + 200, b2.y + b2.height / 2, { steps: 10 }); await page.mouse.up();
+      await page.waitForTimeout(500);
+      const c = (await state(page)).camera;
+      expect(Math.hypot(c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!), `${id}: the camera turns on the spot and does not travel`).toBeLessThan(0.15);
+      expect(box.width).toBeGreaterThan(100);
+    }
+    const room = hotel.views.find((v: { id: string }) => v.id === "room");
+    expect(room.pano).toBe(true);
+  });
+  test("the restaurant is on the first floor with a roof, and the kitchen is on the ground floor next to the lobby", async ({ page }, info) => {
+    desktopOnly(info.project.name);
+    await openViewer(page);
+    await page.getByTestId("hotel-preset-restaurant").click(); await page.waitForTimeout(3000);
+    expect((await state(page)).camera[1], "standing on the first floor").toBeGreaterThan(hotel.dims.floor_height_m + 1.2);
+    await page.getByTestId("hotel-preset-kitchen").click(); await page.waitForTimeout(3000);
+    expect((await state(page)).camera[1], "standing on the ground floor").toBeLessThan(2.2);
+    await page.locator('[data-testid="hotel-note-button"][data-note="restaurant"]').click();
+    await expect(page.getByTestId("hotel-note-text")).toContainText("no walls");
+    await page.locator('[data-testid="hotel-note-button"][data-note="kitchen"]').click();
+    await expect(page.getByTestId("hotel-note-text")).toContainText("next to the lobby");
   });
 });

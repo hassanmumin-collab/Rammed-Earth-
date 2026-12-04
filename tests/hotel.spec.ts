@@ -93,6 +93,15 @@ test.describe("hacienda: two floors of rooms around the courtyard", () => {
     for (const s of H.stairs) expect(overlap(L, s)).toBe(false);
     expect(overlap(L, H.courtyard)).toBe(false);
   });
+  test("the public block holds the lift, service, kitchen and lobby in a row on the ground floor, and the restaurant over all of it", () => {
+    const rs = [H.lift, H.service, H.kitchen, H.lobby];
+    for (const r of rs) { expect(r.x).toBeGreaterThanOrEqual(H.block.x - 1e-9); expect(r.z).toBeGreaterThanOrEqual(H.block.z - 1e-9); expect(r.x + r.w).toBeLessThanOrEqual(H.block.x + H.block.w + 1e-9); expect(r.z + r.d).toBeLessThanOrEqual(H.block.z + H.block.d + 1e-9); }
+    expect(overlap(H.kitchen, H.lobby)).toBe(false); expect(overlap(H.lift, H.kitchen)).toBe(false); expect(overlap(H.service, H.kitchen)).toBe(false); expect(overlap(H.lift, H.service)).toBe(false);
+    expect(H.kitchen.z + H.kitchen.d).toBeCloseTo(H.lobby.z, 9);                            // the kitchen is next to the lobby
+    expect(H.kitchen.w * H.kitchen.d, "a kitchen of a useful size").toBeGreaterThan(40);
+    expect(H.lobby.z).toBeLessThan(H.hall.cz); expect(H.lobby.z + H.lobby.d).toBeGreaterThan(H.hall.cz);   // the entrance, on the axis of the hall, opens into the lobby
+    expect(H.restaurant).toEqual(H.block);
+  });
   test("two stairs, inside the courtyard corners, and the covered link reaches the foot of the hall's stairs", () => {
     expect(H.stairs.length).toBe(hotel.dims.stair_count);
     for (const s of H.stairs) expect(s.x).toBeGreaterThanOrEqual(H.courtyard.x - 1e-9);
