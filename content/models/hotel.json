@@ -1,0 +1,66 @@
+{
+  "id": "hotel",
+  "title": "Hotel",
+  "status": "illustrative",
+  "status_note": "Concept layout for a single-storey courtyard hotel. All sizes are design assumptions for this illustration, not engineering values. The site shape is assumed to be a rectangle until the real outline is known.",
+  "site": {
+    "plots": 7,
+    "plot_side_m": 20,
+    "shape_assumption": "A single rectangle with the same total area as seven plots of 20 m by 20 m. The real outline has not been given yet.",
+    "options": [
+      {
+        "id": "a",
+        "label": "70 m by 40 m",
+        "width_m": 70,
+        "depth_m": 40
+      },
+      {
+        "id": "b",
+        "label": "60 m by 46.7 m",
+        "width_m": 60,
+        "depth_m": 46.7
+      },
+      {
+        "id": "c",
+        "label": "56 m by 50 m",
+        "width_m": 56,
+        "depth_m": 50
+      },
+      {
+        "id": "d",
+        "label": "53 m by 53 m",
+        "width_m": 53,
+        "depth_m": 53
+      },
+      {
+        "id": "e",
+        "label": "50 m by 56 m",
+        "width_m": 50,
+        "depth_m": 56
+      }
+    ],
+    "default_option": "a",
+    "perimeter_wall": "outside the plots"
+  },
+  "dims": {
+    "room_width_m": 4.2,
+    "room_depth_m": 6.0,
+    "gallery_depth_m": 2.2,
+    "compact_room_width_m": 3.6,
+    "courtyard_min_width_m": 14,
+    "courtyard_min_depth_m": 14,
+    "block_depth_m": 10,
+    "plaza_m": 3,
+    "hall_edge_gap_m": 0.5,
+    "wing_gap_m": 0,
+    "hall_clearance_m": 0.5
+  },
+  "programme": {
+    "reception_and_lobby": true,
+    "restaurant": true,
+    "kitchen_and_back_of_house": true,
+    "pool": true,
+    "terrace": true,
+    "covered_link_to_hall": true
+  }
+}
