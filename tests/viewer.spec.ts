@@ -46,6 +46,7 @@ test.describe("viewer basics", () => {
     await open(page);
     await page.waitForTimeout(3500);
     const before = (await state(page)).camera;
+    await page.locator('[data-testid="viewer"] canvas').scrollIntoViewIfNeeded();   // the video and its transcript sit above the viewer
     const box = (await page.locator('[data-testid="viewer"] canvas').boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
     await page.mouse.down();
@@ -62,6 +63,7 @@ test.describe("viewer basics", () => {
     await page.waitForTimeout(3500);
     const dist = async () => { const c = (await state(page)).camera; return Math.hypot(c[0]!, c[1]!, c[2]!); };
     const before = await dist();
+    await page.locator('[data-testid="viewer"] canvas').scrollIntoViewIfNeeded();   // the video and its transcript sit above the viewer
     const box = (await page.locator('[data-testid="viewer"] canvas').boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, -600);

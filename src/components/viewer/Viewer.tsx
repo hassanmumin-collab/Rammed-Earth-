@@ -226,8 +226,11 @@ function Scene(props: SceneProps) {
     }
   };
 
+  const wasSeq = useRef(false);   // restore the preset camera only when an animation or tour ends, never on first load
   useEffect(() => {
-    if (seqOn) return;
+    if (seqOn) { wasSeq.current = true; return; }
+    if (!wasSeq.current) return;
+    wasSeq.current = false;
     goal.current = { pos: new THREE.Vector3(...preset.position), tgt: new THREE.Vector3(...preset.target), moving: true };
     invalidate();
   }, [seqOn]); // eslint-disable-line react-hooks/exhaustive-deps
