@@ -61,7 +61,12 @@
     "stair_count": 2,
     "pool_length_m": 9,
     "pool_width_m": 3.6,
-    "deck_width_m": 2.0
+    "deck_width_m": 2.0,
+    "stair_width_m": 2.4,
+    "stair_length_m": 3.2,
+    "lift_size_m": 2.4,
+    "slab_m": 0.25,
+    "back_wall_m": 0.45
   },
   "programme": {
     "reception_and_lobby": true,
@@ -71,5 +76,128 @@
     "terrace": true,
     "covered_link_to_hall": true
   },
-  "decision": "Owner decision 2026-12-04: two floors of rooms around the courtyard, like a Spanish hacienda. This replaces the single-storey brief in SPEC 6.4."
+  "decision": "Owner decision 2026-12-04: two floors of rooms around the courtyard, like a Spanish hacienda. This replaces the single-storey brief in SPEC 6.4.",
+  "hotspots": [
+    {
+      "id": "courtyard",
+      "title": "The courtyard",
+      "kind": "design",
+      "sources": [],
+      "note": "The rooms stand on three sides of a central courtyard, with the reception and restaurant on the fourth. Everything opens onto the courtyard, so it is the heart of the hotel, like the patio of a Spanish hacienda."
+    },
+    {
+      "id": "arcade",
+      "title": "Arcade on the ground floor",
+      "kind": "design",
+      "sources": [],
+      "note": "A row of rounded arches carries the first floor and shades the walkway in front of every room. The arches are formed in the same natural rammed earth as the outer walls."
+    },
+    {
+      "id": "balcony",
+      "title": "Timber balcony on the first floor",
+      "kind": "design",
+      "sources": [],
+      "note": "The upper rooms open onto a continuous timber balcony that runs round the courtyard. The deep roof above it keeps sun and rain off the walkway."
+    },
+    {
+      "id": "pool",
+      "title": "Pool and stone deck",
+      "kind": "design",
+      "sources": [],
+      "note": "The pool has a stone deck all round it, so no earth wall stands on the water's edge. The deck drains away from the walls. Standing tables and a small bar make a place to meet beside the pool."
+    },
+    {
+      "id": "stairs",
+      "title": "Stairs to the first floor",
+      "kind": "design",
+      "sources": [],
+      "note": "Two stairs stand in opposite corners of the courtyard. Each turns back on itself and meets the walkway at the top. These are shown as a concept only; fire escape routes are not designed."
+    },
+    {
+      "id": "lift",
+      "title": "Lift",
+      "kind": "design",
+      "sources": [],
+      "note": "A lift serves the ground floor and the first floor, so every guest can reach every room. It stands beside the lobby, opens onto the courtyard at ground level, and opens onto the terrace above. Its size and machinery are not designed."
+    },
+    {
+      "id": "terrace",
+      "title": "Terrace over the lobby",
+      "kind": "design",
+      "sources": [],
+      "note": "The roof of the reception, lobby and restaurant is a stone terrace on the first floor, joined to the balcony on both sides, with a timber rail along the courtyard edge."
+    },
+    {
+      "id": "lobby",
+      "title": "Reception and entrance",
+      "kind": "design",
+      "sources": [],
+      "note": "The reception, lobby, restaurant and kitchen stand on the side facing the meeting hall. A glazed entrance opens under a timber canopy onto the covered link to the hall."
+    },
+    {
+      "id": "link",
+      "title": "Covered link to the meeting hall",
+      "kind": "design",
+      "sources": [],
+      "note": "A covered walkway joins the hotel entrance to the foot of the hall's stairs, so guests walk between them in shade."
+    },
+    {
+      "id": "room",
+      "title": "A guest room",
+      "kind": "design",
+      "sources": [],
+      "note": "Each room opens onto the gallery through a timber door and has a window onto it. The wall behind the bed is bare rammed earth. The other walls are smooth clay plaster, the ceiling is timber and the floor is timber. Use the Guest room and Bathroom views to go inside."
+    },
+    {
+      "id": "hall",
+      "title": "The meeting hall",
+      "kind": "design",
+      "sources": [],
+      "note": "The meeting hall keeps its place at the end of the site, with its entrance, stairs and ramp facing the hotel."
+    }
+  ],
+  "views": [
+    {
+      "id": "aerial",
+      "label": "Aerial",
+      "hour": 10,
+      "inside": false
+    },
+    {
+      "id": "courtyard",
+      "label": "Courtyard",
+      "hour": 11,
+      "inside": false
+    },
+    {
+      "id": "balcony",
+      "label": "First-floor balcony",
+      "hour": 11,
+      "inside": false
+    },
+    {
+      "id": "entrance",
+      "label": "Entrance and link",
+      "hour": 15,
+      "inside": false
+    },
+    {
+      "id": "room",
+      "label": "Guest room",
+      "hour": 11,
+      "inside": true
+    },
+    {
+      "id": "bathroom",
+      "label": "Bathroom",
+      "hour": 11,
+      "inside": true
+    },
+    {
+      "id": "night",
+      "label": "Night",
+      "hour": 20,
+      "inside": false
+    }
+  ]
 }

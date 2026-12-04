@@ -1,16 +1,21 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ConceptLabel from "../../components/ConceptLabel.astro";
-import ViewerPlaceholder from "../../components/ViewerPlaceholder.astro";
+import HotelViewer from "../../components/viewer/HotelViewerShell";
+import paletteJson from "../../../content/materials/rammed-earth-palette.json";
+import { hotelModel } from "../../lib/hotel-schema";
+import { palette as paletteSchema, type ResolvedNote } from "../../lib/model-schema";
+import { getEntry } from "astro:content";
 import hotelJson from "../../../content/models/hotel.json";
 import hallJson from "../../../content/models/meeting-hall.json";
 import { model as hallSchema } from "../../lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../../lib/hallLayout";
-import { layoutHacienda, type Rect } from "../../lib/hotelLayout";
+import { hotelViews, layoutHacienda, type Rect } from "../../lib/hotelLayout";
 
 // Plan of the hotel, drawn from the same layout code that the tests check. Every size comes from content/models/hotel.json.
 const hall = hallSchema.parse(hallJson), hd = hall.dims;
-const hotel = hotelJson;
+const hotel = hotelModel.parse(hotelJson);   // the build fails if a note has a figure or a source it should not have
+const palette = paletteSchema.parse(paletteJson);
 const site = hotel.site.options.find((o) => o.id === hotel.site.default_option)!;
 const fp = { east: platformOuterRadius(hd), west: platformOuterRadius(hd) + outerStairSteps(hd) * hd.outer_stairs_tread_m, northSouth: platformOuterRadius(hd), rampSide: rampLayout(hd).rOut };
 const H = layoutHacienda({ w: site.width_m, d: site.depth_m }, fp, hotel.dims);
@@ -40,10 +45,19 @@ const floorSvg = (floor: 0 | 1) => {
   for (const r of H.west) parts.push(rect(r, "room"), gallery(r, "w"));
   parts.push(rect(H.block, floor === 0 ? "pub" : "terr", floor === 0 ? "Lobby, restaurant, kitchen" : "Terrace over the lobby", 9, true));
   for (const s of H.stairs) parts.push(rect(s, "stair", "stair", 7));
+  parts.push(rect(H.lift, "lift", "lift", 7));
   if (floor === 0) parts.push(rect(H.link, "link"));
   return `<svg viewBox="0 0 ${W} ${D}" role="img" aria-label="${floor === 0 ? "Ground floor" : "First floor"} plan of the hotel next to the meeting hall" data-testid="hotel-plan-${floor}" class="w-full">${parts.join("")}</svg>`;
 };
 const total = H.roomCount, per = H.roomsPerFloor;
+const { views: viewPoints, anchors } = hotelViews(H, hotel.dims);
+const views = hotel.views.map((v) => ({ ...v, ...viewPoints.find((p) => p.id === v.id)! }));
+const notes: Record<string, ResolvedNote> = {};
+for (const n of hotel.hotspots) notes[`hotspot:${n.id}`] = { id: n.id, title: n.title, note: n.note, kind: "design", citations: [] };
+const sunCfg = hall.sun;
+const sunDoc = await getEntry("sources", sunCfg.source);
+if (!sunDoc) throw new Error(`Unknown sun source ${sunCfg.source}`);
+const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coordinates and time zone" };
 ---
 <Base title="Hotel">
   <div class="mx-auto max-w-5xl px-6 py-16">
@@ -65,11 +79,15 @@ const total = H.roomCount, per = H.roomsPerFloor;
         <li>The site is drawn as one rectangle of {site.width_m} m by {site.depth_m} m. The real outline has not been given yet; when it is, the plan and the number of rooms are recalculated.</li>
         <li>Every room is at least {hotel.dims.room_min_width_m} m wide and {hotel.dims.room_depth_m} m deep, with a gallery {hotel.dims.gallery_depth_m} m deep on the courtyard side. The courtyard is about {H.courtyard.w.toFixed(0)} m by {H.courtyard.d.toFixed(0)} m. These are design assumptions for this illustration, not engineering values.</li>
         <li>The hotel was first briefed as one floor (SPEC 6.4). The owner changed it to two floors on 2026-12-04, because one floor held only about 17 rooms next to the hall.</li>
-        <li>No stair, fire-escape, structural or accessibility design has been done. Two stairs are shown in the courtyard corners as a concept only, and a lift for the upper floor still has to be placed.</li>
+        <li>No stair, fire-escape, structural or accessibility design has been done. Two stairs and one lift are shown as a concept only. The lift stands at the courtyard end of the lobby block and serves both floors; its size and machinery are not designed.</li>
       </ul>
     </section>
 
-    <ViewerPlaceholder name="hotel" />
+    <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
+    <HotelViewer client:only="react" layout={H} dims={hotel.dims} hallModel={hall} palette={palette} sun={sunCfg} sunSource={sunSource} notes={notes}
+      hotspots={hotel.hotspots.map((h) => ({ id: h.id, title: h.title }))} views={views} anchors={anchors} roomCount={total} roomsPerFloor={per}>
+      <div slot="fallback" class="min-h-[1000px] rounded border-2 border-charcoal bg-white/40 p-4" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
+    </HotelViewer>
   </div>
 </Base>
 <style is:global>
@@ -86,6 +104,7 @@ const total = H.roomCount, per = H.roomsPerFloor;
   [data-testid^="hotel-plan-"] .pub { fill: #b9835a; stroke: #7d5a38; }
   [data-testid^="hotel-plan-"] .terr { fill: #d8bf98; stroke: #7d5a38; }
   [data-testid^="hotel-plan-"] .stair { fill: #a8977a; stroke: #5b4a35; }
+  [data-testid^="hotel-plan-"] .lift { fill: #c8a24a; stroke: #5b4a35; }
   [data-testid^="hotel-plan-"] .link { fill: #cdbd9b; stroke: #5b4a35; stroke-dasharray: 3 2; }
   [data-testid^="hotel-plan-"] .lbl { fill: #2b2623; font-family: Inter, Segoe UI, Arial, sans-serif; font-weight: 600; }
 </style>

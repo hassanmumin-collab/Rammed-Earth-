@@ -87,3 +87,9 @@
 - The site is assumed to be one rectangle until the real outline is known. All hotel sizes are design assumptions in content/models/hotel.json.
 - Hotel page shows the plan of both floors. The 3D model is the next step.
 - Tests: tests/hotel.spec.ts (pure layout, run with `pnpm exec playwright test -c playwright.unit.config.ts`) and tests/hotel-page.spec.ts.
+
+## M3: 3D hotel (2026-12-04)
+- 3D model of the two-storey hacienda hotel on the hotel page, built from the plan code: 19 rooms on each floor round a courtyard, rammed-earth arcade on the ground floor, timber balcony on the first floor, sloping tile roofs with deep eaves, courtyard with pool, stone deck, pergola, standing tables, poolside bar and trees, two switchback stairs, a lift (shaft of rammed earth rising above the lobby terrace), the lobby block with a glazed entrance and a first-floor terrace, and the covered link to the meeting hall, which stands in place at the end of the site.
+- One guest room and its bathroom are furnished (bed with timber headboard on a bare rammed-earth feature wall, clay plaster, timber floor and ceiling, tadelakt wet wall, floating stone vanity, walk-in shower with a linear drain, brass fittings, plant). Camera views: Aerial, Courtyard, First-floor balcony, Entrance and link, Guest room, Bathroom, Night. Sun slider, roofs can be lifted off, fullscreen, PNG.
+- All notes are design notes (no figures, no sources), checked by a schema. Lift added to the plan and to the layout tests.
+- Not done: Lighthouse and 4G load-time checks for the hotel page; stair, fire-escape, structural and accessibility design; the other 36 rooms are closed boxes (only one room is furnished); the hotel is not yet in the Campus view.

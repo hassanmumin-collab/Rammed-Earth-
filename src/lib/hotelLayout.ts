@@ -7,7 +7,7 @@
  * a block with reception, restaurant and kitchen on the side facing the hall, and the courtyard with the pool in the middle.
  * Every room opens onto a shaded gallery facing the courtyard, and its back (bathroom) is against the edge of the site.
  */
-export interface HotelDims { room_width_m: number; room_depth_m: number; gallery_depth_m: number; compact_room_width_m: number; courtyard_min_width_m: number; courtyard_min_depth_m: number; block_depth_m: number; plaza_m: number; hall_edge_gap_m: number; wing_gap_m: number; hall_clearance_m: number; room_min_width_m: number; floors: number; floor_height_m: number; gallery_column_spacing_m: number; stair_count: number; pool_length_m: number; pool_width_m: number; deck_width_m: number }
+export interface HotelDims { room_width_m: number; room_depth_m: number; gallery_depth_m: number; compact_room_width_m: number; courtyard_min_width_m: number; courtyard_min_depth_m: number; block_depth_m: number; plaza_m: number; hall_edge_gap_m: number; wing_gap_m: number; hall_clearance_m: number; room_min_width_m: number; floors: number; floor_height_m: number; gallery_column_spacing_m: number; stair_count: number; pool_length_m: number; pool_width_m: number; deck_width_m: number; stair_width_m: number; stair_length_m: number; lift_size_m: number; slab_m: number; back_wall_m: number }
 export interface Rect { x: number; z: number; w: number; d: number }
 /** The hall's footprint on the ground, as distances from the middle of the hall. `rampSide` is the radius on the south-west side where the ramp runs round the ring. */
 export interface HallFootprint { east: number; west: number; northSouth: number; rampSide: number }
@@ -90,6 +90,7 @@ export interface HaciendaLayout {
   courtyard: Rect;
   pool: Rect; deck: Rect;
   stairs: Rect[];                    // two stairs in the courtyard corners
+  lift: Rect;                        // lift shaft inside the public block, at its courtyard end
   link: Rect;                        // covered walkway from the block to the foot of the hall's stairs
   roomsPerFloor: number; floors: number; roomCount: number;
 }
@@ -114,9 +115,38 @@ export function layoutHacienda(site: { w: number; d: number }, hall: HallFootpri
   if (courtyard.d < dims.courtyard_min_depth_m) reasons.push(`The courtyard is ${courtyard.d.toFixed(1)} m deep, less than the minimum for the pool and terrace.`);
   const pool: Rect = { x: courtyard.x + (courtyard.w - dims.pool_width_m) / 2, z: courtyard.z + (courtyard.d - dims.pool_length_m) / 2, w: dims.pool_width_m, d: dims.pool_length_m };
   const deck: Rect = { x: pool.x - dims.deck_width_m, z: pool.z - dims.deck_width_m, w: pool.w + 2 * dims.deck_width_m, d: pool.d + 2 * dims.deck_width_m };
-  const sw = 2.4, sd = wd - dims.room_depth_m + 0.6;   // a stair is as wide as 2.4 m and sits beside the gallery in two courtyard corners
+  const sw = dims.stair_width_m, sd = dims.stair_length_m;   // two switchback stairs in opposite courtyard corners, each meeting a gallery
   const stairs: Rect[] = [{ x: courtyard.x, z: courtyard.z, w: sw, d: sd }, { x: courtyard.x + courtyard.w - sw, z: courtyard.z + courtyard.d - sd, w: sw, d: sd }];
+  const lift: Rect = { x: block.x, z: block.z, w: dims.lift_size_m, d: dims.lift_size_m };
   const link: Rect = { x: zoneW, z: cz - 1.25, w: Math.max(0, cx - hall.west - zoneW), d: 2.5 };
   const per = north.length + south.length + west.length;
-  return { ok: reasons.length === 0, reasons, site: { w: site.w, d: site.d }, hall: { cx, cz, ...hall }, zone, wingDepth: wd, roomWidth: { ns: ns.w, w: wsz.w }, north, south, west, block, courtyard, pool, deck, stairs, link, roomsPerFloor: per, floors: dims.floors, roomCount: per * dims.floors };
+  return { ok: reasons.length === 0, reasons, site: { w: site.w, d: site.d }, hall: { cx, cz, ...hall }, zone, wingDepth: wd, roomWidth: { ns: ns.w, w: wsz.w }, north, south, west, block, courtyard, pool, deck, stairs, lift, link, roomsPerFloor: per, floors: dims.floors, roomCount: per * dims.floors };
+}
+
+/** The guest room that is furnished in the 3D model: the third room of the north wing, on the ground floor. */
+export function showcaseRoom(H: HaciendaLayout): Rect { return H.north[Math.min(2, H.north.length - 1)]!; }
+
+export type V3 = [number, number, number];
+export interface HotelView { id: string; position: V3; target: V3 }
+/** Camera views and the points where the notes sit, worked out from the layout so they follow the plan if the site changes. */
+export function hotelViews(H: HaciendaLayout, dims: HotelDims): { views: HotelView[]; anchors: Record<string, V3> } {
+  const fh = dims.floor_height_m, wd = H.wingDepth, c = H.courtyard, r = showcaseRoom(H), rd = dims.room_depth_m;
+  const uc = r.x + r.w / 2, cz = H.hall.cz;
+  const cxm = c.x + c.w / 2, czm = c.z + c.d / 2;
+  const anchors: Record<string, V3> = {
+    courtyard: [cxm, 1.3, czm + 4], arcade: [H.north[Math.min(5, H.north.length - 1)]!.x + 2, 2.6, wd - 0.2], balcony: [H.north[Math.min(3, H.north.length - 1)]!.x + 2, fh + 1.5, wd - 0.2],
+    pool: [H.pool.x + H.pool.w / 2, 0.7, H.pool.z + H.pool.d / 2], stairs: [H.stairs[0]!.x + 1.2, fh * 0.5 + 0.8, H.stairs[0]!.z + 1.6],
+    lift: [H.lift.x + H.lift.w / 2, fh + 3.4, H.lift.z + H.lift.d / 2], terrace: [H.block.x + H.block.w / 2 + 1.2, fh + 1.3, czm],
+    lobby: [H.zone.w + 0.4, 2.3, cz], link: [H.link.x + H.link.w / 2, 3.7, cz], room: [uc, 2.3, 4.3], hall: [H.hall.cx, 9.5, H.hall.cz],
+  };
+  const views: HotelView[] = [
+    { id: "aerial", position: [-22, 36, 62], target: [32, 0, 20] },
+    { id: "courtyard", position: [c.x + c.w - 2.6, 1.7, c.z + c.d - 1.4], target: [c.x + 3.5, 2.8, c.z + 4] },
+    { id: "balcony", position: [wd - 1.0, fh + 1.6, c.z + 3], target: [c.x + c.w - 1, fh + 1.0, c.z + c.d - 3] },
+    { id: "entrance", position: [H.zone.w + 2.4, 1.7, cz - 7.5], target: [H.zone.w - 1, 2.5, cz + 0.5] },
+    { id: "room", position: [r.x + 0.5, 1.65, rd - 0.3], target: [uc + 0.6, 0.8, 3.6] },
+    { id: "bathroom", position: [r.x + 1.0, 1.65, 2.4], target: [r.x + 1.9, 1.15, 0.5] },
+    { id: "night", position: [-22, 36, 62], target: [32, 0, 20] },
+  ];
+  return { views, anchors };
 }

@@ -85,6 +85,14 @@ test.describe("hacienda: two floors of rooms around the courtyard", () => {
     expect(inside(H.pool, H.deck)).toBe(true);
     expect(H.pool.x - H.deck.x).toBeCloseTo(hotel.dims.deck_width_m, 9);
   });
+  test("a lift: inside the public block at the courtyard end, big enough for a wheelchair, and clear of the stairs", () => {
+    const L = H.lift, B = H.block;
+    expect(L.x).toBeGreaterThanOrEqual(B.x - 1e-9); expect(L.z).toBeGreaterThanOrEqual(B.z - 1e-9);
+    expect(L.x + L.w).toBeLessThanOrEqual(B.x + B.w + 1e-9); expect(L.z + L.d).toBeLessThanOrEqual(B.z + B.d + 1e-9);
+    expect(L.w).toBe(hotel.dims.lift_size_m);
+    for (const s of H.stairs) expect(overlap(L, s)).toBe(false);
+    expect(overlap(L, H.courtyard)).toBe(false);
+  });
   test("two stairs, inside the courtyard corners, and the covered link reaches the foot of the hall's stairs", () => {
     expect(H.stairs.length).toBe(hotel.dims.stair_count);
     for (const s of H.stairs) expect(s.x).toBeGreaterThanOrEqual(H.courtyard.x - 1e-9);
