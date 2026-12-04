@@ -19,3 +19,9 @@ If orbit/zoom/presets still fail on their own, suspect the camera-restore effect
 - M3 (hotel) is next in the spec.
 - The OneDrive copy of the project is stale; work only in C:\dev\earthworks.
 - To view: `pnpm build`, then `node scripts/serve-dist.mjs 4321`, open http://localhost:4321/studio/meeting-hall/ in Edge.
+
+
+## Update 2026-12-04
+- The meeting hall video was deleted on the owner's request. The hall page has a 3D tour (7 places) like the hotel's; see docs/CHANGELOG.md.
+- Hotel: ten plots, garden, one tour of ten places, realism pass, sliding doors, stair railings. Quick tests: `pnpm exec playwright test -c playwright.unit.config.ts` (pure layout and tour data for the hotel and the hall).
+- Heavy browser tests render with software WebGL and are slow (the hotel is heavy): run them one file at a time with `--workers=1`.

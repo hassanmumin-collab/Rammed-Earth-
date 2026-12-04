@@ -9,8 +9,12 @@ import { createEarthMaterial, texturesFromData, type EarthTextures } from "./ear
 import { TEXTURE_SIZES, type EarthData } from "./earthData";
 import { requestEarthData } from "./earthPreload";
 import { buildFormwork, buildHall, buildWallSection } from "./hallGeometry";
+import type { HallTourStop } from "../../lib/hallTour";
 
+export interface HallTourData extends HallTourStop { label: string; caption: string; hour: number }
 export interface ViewerProps {
+  /** The tour of the finished hall: the places, in order, with the path of each. */
+  tour: HallTourData[]; tourTitle: string;
   model: ModelData;
   palette: Palette;
   /** Notes with their sources resolved on the server. Keys are "hotspot:id", "layer:id" and "stage:id". */
@@ -19,8 +23,11 @@ export interface ViewerProps {
 }
 
 /** Shared, mutable control of the build animation. Lives in a ref so the animation does not re-render React every frame. */
-interface SeqCtl { active: boolean; t: number; playing: boolean; speed: number; cinematic: boolean; wallH: number; mode: "build" | "tour" }
-interface Bridge { snapshot: () => string; invalidate: () => void; state: () => Record<string, unknown> }
+interface SeqCtl { active: boolean; t: number; playing: boolean; speed: number; wallH: number }
+/** Where the tour of the finished hall is. Lives in a ref so the camera follows it every frame without re-rendering React. */
+interface TourCtl { idx: number; phase: "idle" | "fadeout" | "fadein" | "orbit" | "move" | "turn"; t: number; playing: boolean; fade: number; jumped: boolean }
+interface TourUi { idx: number; phase: TourCtl["phase"]; playing: boolean; fade: number }
+interface Bridge { snapshot: () => string; invalidate: () => void; at: (i: number, t: number, phase: "orbit" | "move" | "turn") => void; state: () => Record<string, unknown> }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -30,19 +37,19 @@ declare global {
     __viewer?: {
       snapshot: () => string; setView: (id: string) => void; setHour: (h: number) => void; state: () => Record<string, unknown>;
       setSeq: (t: number) => void; playSeq: () => void; pauseSeq: () => void; setSpeed: (n: number) => void; finishSeq: () => void;
-      renderFrame: (t: number, mode?: "build" | "tour") => Promise<string>;
-      playTour: () => void; setTour: (t: number) => void;
+      play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; at: (i: number, t: number, phase?: "orbit" | "move" | "turn") => void;
     };
   }
 }
 
 type SceneProps = ViewerProps & {
+  tctl: React.MutableRefObject<TourCtl>; onTourUi: (u: TourUi) => void; onTourHour: (h: number) => void; manual: "free" | "pano";
   hour: number; presetId: string; cutaway: boolean; activeId: string | null; seqOn: boolean; seq: React.MutableRefObject<SeqCtl>; bridge: React.MutableRefObject<Bridge | null>;
   onSelect: (id: string) => void; onReady: () => void;
 };
 
 function Scene(props: SceneProps) {
-  const { model, palette, hour, presetId, cutaway, activeId, seqOn, seq, bridge, onSelect, onReady } = props;
+  const { model, palette, hour, presetId, cutaway, activeId, seqOn, seq, bridge, onSelect, onReady, tour, tctl, onTourUi, onTourHour, manual } = props;
   const d = model.dims;
   const { gl, scene, camera } = useThree();
   const invalidate = useThree((st) => st.invalidate);
@@ -153,19 +160,6 @@ function Scene(props: SceneProps) {
 
   // Build animation: what is visible at time tt (0 to 1). When the animation is not active, everything is shown.
   const stg = useMemo(() => Object.fromEntries(model.build_sequence.stages.map((s) => [s.id, s])), [model]);
-  // Camera path of the tour of the finished hall: a smooth curve through the key points of each shot.
-  const tour = useMemo(() => {
-    let start = 0;
-    return model.tour.shots.map((sh) => {
-      const o = {
-        sh, start,
-        pos: new THREE.CatmullRomCurve3(sh.keyframes.map((k) => new THREE.Vector3(...k.pos)), false, "centripetal"),
-        tgt: new THREE.CatmullRomCurve3(sh.keyframes.map((k) => new THREE.Vector3(...k.target)), false, "centripetal"),
-      };
-      start += sh.seconds;
-      return o;
-    });
-  }, [model]);
   const applySeq = (tt: number, active: boolean) => {
     const g = reg.current;
     const show = (on: boolean, ...keys: string[]) => keys.forEach((k) => { const o = g[k]; if (o && o.visible !== on) o.visible = on; });
@@ -200,7 +194,7 @@ function Scene(props: SceneProps) {
     }
     show(done || tt >= frame.from + 0.01, "compression");
     const coverP = done ? 1 : clamp01((tt - cover.from) / (cover.to - cover.from));
-    const roofHidden = !done && tt >= inter.from && (seq.current.cinematic ? true : tt < inter.to - 0.04);   // lift the roof away while the interior is fitted
+    const roofHidden = !done && tt >= inter.from && tt < inter.to - 0.04;   // lift the roof away while the interior is fitted
     show(!roofHidden && (done || tt >= cover.from), "roof", "fascia");
     if (built) { const rm = built.mats.roof as THREE.MeshStandardMaterial; const tr = coverP < 1; if (rm.transparent !== tr) { rm.transparent = tr; rm.needsUpdate = true; } rm.opacity = tr ? 0.25 + 0.75 * coverP : 1; }
     // Interior
@@ -238,33 +232,61 @@ function Scene(props: SceneProps) {
   const first = useRef(true);
   // Overlay markers mount after the first frame. Mounting them in the same commit as the canvas can lose the first one.
   const [markersOn, setMarkersOn] = useState(false);
-  useFrame((st, dt) => {
-    const sq = seq.current;
-    if (sq.playing) {
-      sq.t = Math.min(1, sq.t + (dt * sq.speed) / (sq.mode === "tour" ? model.tour.duration_s : model.build_sequence.duration_s));
-      if (sq.t >= 1) sq.playing = false;
-      st.invalidate();
+  // ---- the tour of the finished hall: walk the path of each place, stand still and turn right round, then go on to the next place
+  const curves = useMemo(() => tour.map((st) => { if (!st.walk) return null; const curve = new THREE.CatmullRomCurve3(st.walk.map((q) => new THREE.Vector3(...q)), false, "centripetal", 0.5); return { curve, len: curve.getLength() }; }), [tour]);
+  const lastKey = useRef("");
+  const publish = (force = false) => { const c = tctl.current, key = `${c.idx}|${c.phase}|${c.playing}`; if (force || key !== lastKey.current) { lastKey.current = key; onTourUi({ idx: c.idx, phase: c.phase, playing: c.playing, fade: c.fade }); } };
+  const setFov = (f: number) => { const cam = camera as THREE.PerspectiveCamera; if (Math.abs(cam.fov - f) > 0.01) { cam.fov = f; cam.updateProjectionMatrix(); } };
+  const lookFrom = (pos: THREE.Vector3, dir: THREE.Vector3, tiny: boolean) => {
+    camera.position.copy(pos); target.current.copy(pos).addScaledVector(dir, tiny ? 0.03 : 1);
+    if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
+  };
+  const beginStop = (i: number, cutIn: boolean) => {
+    const c = tctl.current; c.idx = i; c.t = 0; c.jumped = false; onTourHour(tour[i]!.hour);
+    if (cutIn && c.phase !== "idle") { c.phase = "fadeout"; c.fade = 0; } else c.phase = tour[i]!.orbit ? "orbit" : "move";
+    publish(true);
+  };
+  const placeStop = (i: number, t: number, phase: "orbit" | "move" | "turn") => {
+    const st = tour[i]!;
+    if (phase === "orbit" && st.orbit) {
+      const o = st.orbit, th = o.from + o.sweep * smooth(0, 1, t) * 0.35 + o.sweep * t * 0.65;
+      camera.position.set(o.centre[0] + o.radius * Math.cos(th), o.height - 3 * t, o.centre[2] + o.radius * Math.sin(th)); target.current.set(...o.centre);
+      if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
+      setFov(50); return;
     }
-    applySeq(sq.mode === "tour" ? 1 : sq.active ? sq.t : 1, sq.mode === "tour" ? false : sq.active);
+    const cv = curves[i]; if (!cv || !st.walk) return;
+    setFov(84);
+    const fin = new THREE.Vector3(...(st.look ?? [1, -0.05, 0])).normalize();
+    if (phase === "turn") {
+      const yaw = Math.atan2(fin.z, fin.x) + Math.PI * 2 * t, cp = Math.sqrt(Math.max(0, 1 - fin.y * fin.y));
+      lookFrom(cv.curve.getPointAt(1), new THREE.Vector3(Math.cos(yaw) * cp, fin.y, Math.sin(yaw) * cp).normalize(), true); return;
+    }
+    const pos = cv.curve.getPointAt(Math.min(1, t)), tan = cv.curve.getTangentAt(Math.min(1, t));
+    const dir = new THREE.Vector3(tan.x, tan.y * 0.2, tan.z).normalize();
+    if (st.look) dir.lerp(fin, smooth(0.85, 1, t)).normalize();
+    lookFrom(pos, dir, true);
+  };
+  const advanceStop = () => {
+    const c = tctl.current;
+    if (c.idx + 1 >= tour.length) { c.playing = false; c.phase = "idle"; c.fade = 0; publish(true); return; }
+    const nx = tour[c.idx + 1]!, pv = tour[c.idx]!;
+    beginStop(c.idx + 1, !(!nx.cut && !!nx.walk && !!pv.walk));
+  };
+  useFrame((st, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.25);                                            // a slow frame must not make the tour jump ahead
+    const sq = seq.current, c = tctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
+    if (sq.playing) { sq.t = Math.min(1, sq.t + (dt * sq.speed) / model.build_sequence.duration_s); if (sq.t >= 1) sq.playing = false; st.invalidate(); }
+    applySeq(sq.active ? sq.t : 1, sq.active);
     const g = goal.current;
-    if (sq.cinematic && sq.mode === "tour") {
-      const sec = sq.t * model.tour.duration_s;
-      const cur = [...tour].reverse().find((x) => sec >= x.start) ?? tour[0]!;
-      const u = clamp01((sec - cur.start) / cur.sh.seconds), uu = cur.sh.ease === "linear" ? u : smooth(0, 1, u);
-      cur.pos.getPoint(uu, camera.position);
-      cur.tgt.getPoint(uu, target.current);
-      if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
-      g.moving = false; st.invalidate();
-    } else if (sq.cinematic) {
-      // A slow orbit round the building while the build animation plays (used for the video). Over the last stage the camera
-      // flies down over the wall and into the hall, and ends looking at the stage under the slat ceiling.
-      const tc = Math.min(sq.t, 0.88), a = -2.6 + 1.9 * tc, r = 42 - 6 * tc, h = 24 - 8 * tc;
-      const u = smooth(0.88, 1.0, sq.t);
-      const inside = model.presets.find((p) => p.id === "interior") ?? model.presets[0]!;
-      camera.position.set(r * Math.cos(a), h, r * Math.sin(a)).lerp(new THREE.Vector3(...inside.position), u);
-      target.current.set(0, 2.5, 0).lerp(new THREE.Vector3(...inside.target), u);
-      if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
-      g.moving = false; st.invalidate();
+    if (stop && c.playing) {
+      st.invalidate(); g.moving = false;
+      if (c.phase === "fadeout") { c.fade = Math.min(1, c.fade + dt / 0.45); onTourUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade >= 1) { c.phase = "fadein"; c.t = 0; placeStop(c.idx, 0, stop.orbit ? "orbit" : "move"); } }
+      else if (c.phase === "fadein") { c.fade = Math.max(0, c.fade - dt / 0.6); placeStop(c.idx, 0, stop.orbit ? "orbit" : "move"); onTourUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade <= 0) { c.phase = stop.orbit ? "orbit" : "move"; publish(true); } }
+      else if (c.phase === "orbit" && stop.orbit) { c.t = Math.min(1, c.t + dt / stop.orbit.seconds); placeStop(c.idx, c.t, "orbit"); if (c.t >= 1) advanceStop(); }
+      else if (c.phase === "move" && curves[c.idx]) { const cv = curves[c.idx]!; c.t = Math.min(1, c.t + (dt * (stop.pace ?? 1.15)) / cv.len); placeStop(c.idx, c.t, "move"); if (c.t >= 1) { if (stop.turnSeconds) { c.phase = "turn"; c.t = 0; publish(true); } else advanceStop(); } }
+      else if (c.phase === "turn" && stop.turnSeconds) { c.t = Math.min(1, c.t + dt / stop.turnSeconds); placeStop(c.idx, c.t, "turn"); if (c.t >= 1) advanceStop(); }
+    } else if (stop && c.jumped) {
+      c.jumped = false; placeStop(c.idx, c.phase === "turn" ? 0 : 0.5, c.phase === "orbit" ? "orbit" : c.phase === "turn" ? "turn" : "move"); st.invalidate();
     } else if (g.moving) {
       st.invalidate(); // keep animating the camera, then go idle
       const k = 1 - Math.pow(0.0015, dt);
@@ -274,7 +296,8 @@ function Scene(props: SceneProps) {
       if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); }
       else camera.lookAt(target.current);
     }
-    if (controls.current) controls.current.enabled = !sq.cinematic;
+    if (controls.current) controls.current.enabled = !(c.playing && !!stop);
+    { const cam = camera as THREE.PerspectiveCamera, near = c.playing && stop && !stop.orbit && (c.phase === "move" || c.phase === "turn") ? 0.1 : manual === "pano" ? 0.1 : 0.3; if (Math.abs(cam.near - near) > 0.001) { cam.near = near; cam.updateProjectionMatrix(); } }
     if (first.current && built) {
       if (controls.current) { camera.position.copy(g.pos); controls.current.target.copy(g.tgt); controls.current.update(); target.current.copy(g.tgt); }
       first.current = false; onReady(); setMarkersOn(true);
@@ -286,9 +309,10 @@ function Scene(props: SceneProps) {
     bridge.current = {
       snapshot: () => { gl.render(scene, camera); return gl.domElement.toDataURL("image/png"); },
       invalidate,
+      at: (i, t, phase) => { tctl.current.idx = i; tctl.current.phase = phase; placeStop(i, t, phase); invalidate(); },
       state: () => ({
         camera: camera.position.toArray(), altitude: alt, azimuth: sun.azimuthDeg, night, cutaway,
-        seq: { active: seq.current.active, t: seq.current.t, playing: seq.current.playing, wallH: seq.current.wallH },
+        seq: { active: seq.current.active, t: seq.current.t, playing: seq.current.playing, wallH: seq.current.wallH }, tour: { stop: tctl.current.idx, phase: tctl.current.phase, playing: tctl.current.playing, fov: (camera as THREE.PerspectiveCamera).fov },
         // which parts of the model are shown right now, and how many seats
         parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o.visible])),
         seats: (reg.current.seatLeather as THREE.InstancedMesh | undefined)?.count ?? 0,
@@ -390,14 +414,14 @@ function Scene(props: SceneProps) {
       </>
       ); })()}
 
-      <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={cutaway ? 2 : 0.5} maxDistance={cutaway ? 25 : 130} maxPolarAngle={maxPolar}
+      <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={manual === "pano" ? 0.005 : cutaway ? 2 : 0.5} maxDistance={manual === "pano" ? 0.08 : cutaway ? 25 : 130} enableZoom={manual !== "pano"} enablePan={manual !== "pano"} rotateSpeed={manual === "pano" ? -0.45 : 1} minPolarAngle={manual === "pano" ? 0.05 : 0} maxPolarAngle={manual === "pano" ? Math.PI - 0.05 : maxPolar}
         onStart={() => { goal.current.moving = false; }} />
     </>
   );
 }
 
 export default function Viewer(props: ViewerProps) {
-  const { model, notes, sunSource } = props;
+  const { model, notes, sunSource, tour, tourTitle } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hour, setHour] = useState(model.presets[0]!.hour);
   const [presetId, setPresetId] = useState(model.presets[0]!.id);
@@ -408,26 +432,44 @@ export default function Viewer(props: ViewerProps) {
   const [fs, setFs] = useState(false);
 
   // Build animation state. The live values sit in `seq`; `ui` is a slow copy for the buttons and text.
-  const seq = useRef<SeqCtl>({ active: false, t: 1, playing: false, speed: 1, cinematic: false, wallH: 0, mode: "build" });
+  const seq = useRef<SeqCtl>({ active: false, t: 1, playing: false, speed: 1, wallH: 0 });
+  const tctl = useRef<TourCtl>({ idx: -1, phase: "idle", t: 0, playing: false, fade: 0, jumped: false });
+  const [tui, setTui] = useState<TourUi>({ idx: -1, phase: "idle", playing: false, fade: 0 });
+  const tween = useRef(0);
   const bridge = useRef<Bridge | null>(null);
-  const [ui, setUi] = useState<{ active: boolean; t: number; playing: boolean; mode: "build" | "tour" }>({ active: false, t: 1, playing: false, mode: "build" });
+  const [ui, setUi] = useState<{ active: boolean; t: number; playing: boolean }>({ active: false, t: 1, playing: false });
   const hourRef = useRef(hour);
   hourRef.current = hour;
   const [speed, setSpeedState] = useState(1);
-  const [recording, setRecording] = useState(false);
-  const [recStatus, setRecStatus] = useState("");
 
   const poke = () => bridge.current?.invalidate();
-  const sync = () => setUi((u) => { const s = seq.current; return u.active === s.active && Math.abs(u.t - s.t) < 0.002 && u.playing === s.playing && u.mode === s.mode ? u : { active: s.active, t: s.t, playing: s.playing, mode: s.mode }; });
+  const sync = () => setUi((u) => { const s = seq.current; return u.active === s.active && Math.abs(u.t - s.t) < 0.002 && u.playing === s.playing ? u : { active: s.active, t: s.t, playing: s.playing }; });
   useEffect(() => { const id = window.setInterval(sync, 120); return () => window.clearInterval(id); }, []);
 
-  const choosePreset = (id: string) => { const p = model.presets.find((x) => x.id === id); if (!p) return; setCutaway(false); setPresetId(id); setHour(p.hour); };
-  const setSeq = (t: number) => { const s = seq.current; s.active = true; s.t = clamp01(t); s.playing = false; if (s.mode === "tour") s.cinematic = true; sync(); poke(); };
-  const setTour = (t: number) => { const s = seq.current; s.mode = "tour"; s.cinematic = true; setCutaway(false); setSeq(t); };
-  const playSeq = () => { const s = seq.current; if (s.mode !== "build") { s.mode = "build"; s.cinematic = false; s.t = 0; } if (!s.active || s.t >= 1) { s.t = 0; } s.active = true; s.playing = true; setCutaway(false); sync(); poke(); };
-  const playTour = () => { const s = seq.current; if (s.mode !== "tour" || !s.active || s.t >= 1) s.t = 0; s.mode = "tour"; s.cinematic = true; s.active = true; s.playing = true; setCutaway(false); sync(); poke(); };
+  const choosePreset = (id: string) => { const p = model.presets.find((x) => x.id === id); if (!p) return; stopTour(); setCutaway(false); setPresetId(id); setHour(p.hour); };
+  const setSeq = (t: number) => { const s = seq.current; s.active = true; s.t = clamp01(t); s.playing = false; sync(); poke(); };
+  const stopTour = () => { const c = tctl.current; c.playing = false; c.idx = -1; c.phase = "idle"; c.fade = 0; setTui({ idx: -1, phase: "idle", playing: false, fade: 0 }); };
+  const playSeq = () => { stopTour(); const s = seq.current; if (!s.active || s.t >= 1) { s.t = 0; } s.active = true; s.playing = true; setCutaway(false); sync(); poke(); };
+  const hourRef2 = useRef(hour); hourRef2.current = hour;
+  const setH = (h: number) => { hourRef2.current = h; setHour(h); };
+  const tweenHour = (to: number) => {                                           // the sun moves smoothly from one place's hour to the next
+    cancelAnimationFrame(tween.current);
+    const from = hourRef2.current, t0 = performance.now();
+    const step = () => { const u = Math.min(1, (performance.now() - t0) / 2500); setH(from + (to - from) * u * u * (3 - 2 * u)); if (u < 1) tween.current = requestAnimationFrame(step); };
+    step();
+  };
+  const startStop = (i: number, play: boolean) => {                              // go straight to place i of the tour
+    const s = seq.current; s.active = false; s.playing = false; sync(); setCutaway(false);
+    const c = tctl.current; c.idx = Math.max(0, Math.min(tour.length - 1, i)); c.t = 0; c.fade = 0; c.playing = play; c.jumped = !play;
+    c.phase = tour[c.idx]!.orbit ? "orbit" : !play ? "turn" : "move";
+    tweenHour(tour[c.idx]!.hour); setTui({ idx: c.idx, phase: c.phase, playing: c.playing, fade: 0 }); poke();
+  };
+  const playTour = () => { const c = tctl.current; if (c.idx < 0 || (c.idx >= tour.length - 1 && c.phase === "idle")) startStop(0, true); else { c.playing = true; if (c.phase === "idle") c.phase = tour[c.idx]!.orbit ? "orbit" : "move"; setTui({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); poke(); } };
+  const pauseTour = () => { const c = tctl.current; c.playing = false; setTui({ idx: c.idx, phase: c.phase, playing: false, fade: c.fade }); poke(); };
+  const nextStop = () => startStop(Math.min(tour.length - 1, tctl.current.idx + 1), true);
+  const prevStop = () => startStop(Math.max(0, tctl.current.idx - 1), true);
   const pauseSeq = () => { seq.current.playing = false; sync(); poke(); };
-  const finishSeq = () => { const s = seq.current; s.active = false; s.playing = false; s.t = 1; s.cinematic = false; s.mode = "build"; sync(); poke(); };
+  const finishSeq = () => { const s = seq.current; s.active = false; s.playing = false; s.t = 1; sync(); poke(); };
   const setSpeed = (n: number) => { seq.current.speed = n; setSpeedState(n); };
 
   useEffect(() => {
@@ -435,18 +477,9 @@ export default function Viewer(props: ViewerProps) {
       snapshot: () => bridge.current?.snapshot() ?? "",
       setView: choosePreset, setHour,
       state: () => bridge.current?.state() ?? {},
-      setSeq, playSeq, pauseSeq, setSpeed, finishSeq, playTour, setTour,
-      // Used to render the build video frame by frame: shows the hall at time t with the slow orbit camera and returns a PNG.
-      renderFrame: async (t: number, mode: "build" | "tour" = "build") => {
-        const s = seq.current;
-        s.mode = mode; s.cinematic = true; s.active = true; s.playing = false; s.t = clamp01(t);
-        const raf2 = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-        const wantHour = mode === "tour" ? ([...model.tour.shots].reduce<{ at: number; h: number }[]>((acc, sh) => [...acc, { at: (acc.length ? acc[acc.length - 1]!.at : 0) + (acc.length ? model.tour.shots[acc.length - 1]!.seconds : 0), h: sh.hour }], []).reverse().find((x) => t * model.tour.duration_s >= x.at)?.h ?? model.tour.shots[0]!.hour) : model.presets[0]!.hour;
-        if (wantHour !== hourRef.current) { setHour(wantHour); await raf2(); }
-        poke();
-        await raf2();
-        return bridge.current?.snapshot() ?? "";
-      },
+      setSeq, playSeq, pauseSeq, setSpeed, finishSeq,
+      play: playTour, pause: pauseTour, next: nextStop, prev: prevStop, goto: (i: number) => startStop(i, true), jump: (i: number) => startStop(i, false),
+      at: (i: number, t: number, phase: "orbit" | "move" | "turn" = "move") => bridge.current?.at(i, t, phase),
     };
     return () => { delete window.__viewer; };
   });
@@ -459,16 +492,15 @@ export default function Viewer(props: ViewerProps) {
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
-  const shots = model.tour.shots;
-  const shotAt = (t: number) => { let at = 0; for (const sh of shots) { if (t * model.tour.duration_s < at + sh.seconds) return sh; at += sh.seconds; } return shots[shots.length - 1]!; };
-  const curShot = shotAt(ui.t);
-  useEffect(() => { if (ui.active && ui.mode === "tour" && curShot.hour !== hour) setHour(curShot.hour); }, [ui.active, ui.mode, curShot.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sun = useMemo(() => sunPosition(model.sun.latitude_deg, model.sun.day_of_year, hour), [model, hour]);
   const noteKey = (id: string) => `${cutaway ? "layer" : "hotspot"}:${id}`;
   const active = activeId ? notes[noteKey(activeId)] : null;
   const stages = model.build_sequence.stages;
   const stage = stages.find((s) => ui.t >= s.from && ui.t < s.to) ?? stages[stages.length - 1]!;
   const stageNote = notes[`stage:${stage.id}`];
+  const tstop = tui.idx >= 0 ? tour[tui.idx] : null;
+  const manual: "free" | "pano" = !tui.playing && tstop && !tstop.orbit && (tui.phase === "move" || tui.phase === "turn") ? "pano" : "free";
+  const tourFinished = tui.idx >= tour.length - 1 && tui.phase === "idle" && !tui.playing;
 
   const shot = () => {
     const url = window.__viewer?.snapshot();
@@ -478,31 +510,6 @@ export default function Viewer(props: ViewerProps) {
     document.body.appendChild(a); a.click(); a.remove();
   };
   const toggleFs = () => { const el = wrapRef.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); };
-
-  // Record the build animation as a WebM video: the canvas is recorded while the animation plays with a slow orbit.
-  const record = async () => {
-    const canvas = wrapRef.current?.querySelector("canvas");
-    if (!canvas || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) { setRecStatus("This browser cannot record video."); return; }
-    const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
-    const rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 4_000_000 } : undefined);
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
-    const s = seq.current;
-    setRecording(true); setRecStatus("Recording. The animation plays once.");
-    setCutaway(false); s.cinematic = true; s.active = true; s.t = 0; s.playing = true; sync(); poke();
-    rec.start(250);
-    await new Promise<void>((res) => { const id = window.setInterval(() => { if (s.t >= 1 && !s.playing) { window.clearInterval(id); res(); } }, 100); });
-    await new Promise((r) => window.setTimeout(r, 1500));
-    rec.stop(); await stopped;
-    s.cinematic = false; sync(); poke();
-    const blob = new Blob(chunks, { type: mime ?? "video/webm" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `earthworks-${model.id}-build-animation.webm`;
-    document.body.appendChild(a); a.click(); a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-    setRecording(false); setRecStatus(`Saved a video of ${(blob.size / 1024 / 1024).toFixed(1)} MB.`);
-  };
 
   const btn = "min-h-11 rounded border-2 border-charcoal px-3 py-2 text-sm font-semibold hover:bg-sand-dark focus-visible:outline-2 disabled:opacity-50";
   const on = "bg-terracotta text-white border-terracotta hover:bg-terracotta";
@@ -521,14 +528,16 @@ export default function Viewer(props: ViewerProps) {
 
   return (
     <div ref={wrapRef} data-testid="viewer" data-ready={ready ? "true" : "false"} data-preset={presetId} data-cutaway={cutaway ? "true" : "false"} data-hour={hour}
-      data-sun-altitude={sun.altitudeDeg.toFixed(2)} data-sun-azimuth={sun.azimuthDeg.toFixed(2)} data-seq-active={ui.active ? "true" : "false"} data-seq-mode={ui.active ? ui.mode : ""} data-seq-stage={ui.active ? (ui.mode === "tour" ? `tour:${curShot.id}` : stage.id) : ""} className="bg-sand">
+      data-sun-altitude={sun.altitudeDeg.toFixed(2)} data-sun-azimuth={sun.azimuthDeg.toFixed(2)} data-seq-active={ui.active ? "true" : "false"} data-seq-stage={ui.active ? stage.id : ""} data-tour-stop={tstop ? tstop.id : ""} data-tour-phase={tui.phase} data-tour-playing={tui.playing ? "true" : "false"} className="bg-sand">
       <div className="relative w-full overflow-hidden rounded border-2 border-charcoal" style={{ aspectRatio: fs ? undefined : "16 / 9", height: fs ? "70vh" : undefined, touchAction: "none" }}>
         <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 500, position: [-40, 30, 40] }} gl={{ antialias: true, toneMappingExposure: 1.35 }}>
-          <Scene {...props} hour={hour} presetId={presetId} cutaway={cutaway} activeId={activeId} seqOn={ui.active} seq={seq} bridge={bridge} onSelect={setActiveId} onReady={() => setReady(true)} />
+          <Scene {...props} tctl={tctl} onTourUi={setTui} onTourHour={tweenHour} manual={manual} hour={hour} presetId={presetId} cutaway={cutaway} activeId={activeId} seqOn={ui.active} seq={seq} bridge={bridge} onSelect={setActiveId} onReady={() => setReady(true)} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="viewer-loading">Loading the 3D model</p>}
         <p className="pointer-events-none absolute left-2 top-2 rounded bg-white/85 px-2 py-1 text-xs font-semibold">Concept visual. Not a construction design.</p>
-        {ui.active && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="seq-caption">{ui.mode === "tour" ? curShot.title : stage.title}</p>}
+        <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: tui.fade }} data-testid="viewer-fade" />
+        {ui.active && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="seq-caption">{stage.title}</p>}
+        {tstop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="tour-caption-bar">{tui.idx + 1} of {tour.length}: {tstop.label}</p>}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Camera views">
@@ -554,34 +563,46 @@ export default function Viewer(props: ViewerProps) {
         <button type="button" data-testid="screenshot" className={btn} onClick={shot}>Save a PNG</button>
       </div>
 
+      <section className="mt-4 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="tour-panel">
+        <h2 className="text-lg font-semibold">{tourTitle}</h2>
+        <p className="text-xs">One walk through the finished hall: all the way round the outside, up the red carpet and in through the doors at chest height, down the aisle, onto the stage, up to the ceiling, and the whole inside from above. At each place the camera stands still and turns right round. Pause to look around yourself by dragging.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {tui.playing
+            ? <button type="button" data-testid="tour-pause" className={`${btn} ${on}`} onClick={pauseTour}>Pause</button>
+            : <button type="button" data-testid="tour-play" className={btn} onClick={playTour}>{tourFinished ? "Play the tour again" : tui.idx >= 0 ? "Continue the tour" : "Play the tour of the hall"}</button>}
+          <button type="button" data-testid="tour-prev" className={btn} onClick={prevStop} disabled={tui.idx <= 0}>Previous place</button>
+          <button type="button" data-testid="tour-next" className={btn} onClick={nextStop} disabled={tui.idx >= tour.length - 1}>Next place</button>
+        </div>
+        <ol className="mt-2 flex flex-wrap gap-1" data-testid="tour-stops">
+          {tour.map((t, i) => (
+            <li key={t.id}><button type="button" data-testid={`tour-stop-${t.id}`} aria-current={tui.idx === i ? "step" : undefined} className={`rounded border px-2 py-1 text-xs font-semibold hover:bg-sand-dark ${tui.idx === i ? "border-terracotta bg-terracotta text-white" : "border-charcoal"}`} onClick={() => startStop(i, true)}><span className="mr-1 font-bold">{i + 1}</span>{t.label}</button></li>
+          ))}
+        </ol>
+        <div className="mt-2 rounded bg-white/70 p-3" data-testid="tour-note" aria-live="polite">
+          {tstop ? (<><h3 className="text-base font-semibold" data-testid="tour-title">{tstop.label}</h3><p className="mt-1 text-sm" data-testid="tour-text">{tstop.caption}</p><p className="mt-2 text-xs font-semibold">Design choice in this illustration. It makes no technical claim, so it has no source.</p></>) : <p className="text-sm" data-testid="tour-hint">Press play to be walked through the hall, or turn the model yourself with the mouse or one finger.</p>}
+        </div>
+      </section>
+
       <section className="mt-4 rounded border-2 border-charcoal p-3" aria-label={model.build_sequence.title} data-testid="seq-panel">
         <h2 className="text-lg font-semibold">{model.build_sequence.title}</h2>
-        <p className="text-xs">An animation of the hall going up, stage by stage, and a tour of the finished hall. Each stage has a short note with its sources.</p>
+        <p className="text-xs">An animation of the hall going up, stage by stage. Each stage has a short note with its sources.</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {ui.playing
             ? <button type="button" data-testid="seq-pause" className={`${btn} ${on}`} onClick={pauseSeq}>Pause</button>
-            : <button type="button" data-testid="seq-play" className={btn} onClick={playSeq}>{ui.active && ui.mode === "build" && ui.t < 1 ? "Continue" : "Play the build animation"}</button>}
-          {!ui.playing && <button type="button" data-testid="tour-play" className={btn} onClick={playTour}>{ui.active && ui.mode === "tour" && ui.t < 1 ? "Continue the tour" : "Take a tour of the finished hall"}</button>}
+            : <button type="button" data-testid="seq-play" className={btn} onClick={playSeq}>{ui.active && ui.t < 1 ? "Continue" : "Play the build animation"}</button>}
           <button type="button" data-testid="seq-finish" className={btn} onClick={finishSeq} disabled={!ui.active}>Show the finished hall</button>
           <label className="text-sm font-semibold" htmlFor="seq-speed">Speed</label>
           <select id="seq-speed" data-testid="seq-speed" className="min-h-11 rounded border-2 border-charcoal bg-white px-2" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
             {[1, 2, 4].map((n) => <option key={n} value={n}>{n}x</option>)}
           </select>
-          <button type="button" data-testid="seq-record" className={btn} onClick={() => void record()} disabled={recording}>{recording ? "Recording..." : "Save the animation as a video"}</button>
         </div>
         <input type="range" data-testid="seq-slider" aria-label="Build progress" className="mt-2 w-full" min={0} max={1000} value={Math.round(ui.t * 1000)} onChange={(e) => setSeq(Number(e.target.value) / 1000)} />
-        <p className="text-xs" data-testid="seq-status" aria-live="polite">{recStatus}</p>
-        {ui.active && ui.mode === "tour" && notes[`tour:${curShot.id}`] ? (
-          <div className="mt-2 rounded bg-white/70 p-3" data-testid="tour-note" data-shot={curShot.id}>
-            <h3 className="text-base font-semibold" data-testid="tour-shot-title">{curShot.title}</h3>
-            <NoteBody n={notes[`tour:${curShot.id}`]!} />
-          </div>
-        ) : ui.active && stageNote ? (
+        {ui.active && stageNote ? (
           <div className="mt-2 rounded bg-white/70 p-3" data-testid="seq-note" data-stage={stage.id}>
             <h3 className="text-base font-semibold" data-testid="seq-stage-title">{stage.title}</h3>
             <NoteBody n={stageNote} />
           </div>
-        ) : <p className="mt-2 text-sm" data-testid="seq-hint">Press play, or drag the slider, to watch the hall being built, or take the tour of the finished hall.</p>}
+        ) : <p className="mt-2 text-sm" data-testid="seq-hint">Press play, or drag the slider, to watch the hall being built.</p>}
       </section>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">

@@ -81,16 +81,7 @@ export const model = z
     presets_unavailable: z.array(z.object({ id: z.string(), label: z.string(), reason: z.string() }).strict()),
     hotspots: z.array(z.object({ ...noted, position: vec3 }).strict()).min(1),
     cutaway: z.object({ title: z.string(), layers: z.array(z.object(noted).strict()).min(3) }).strict(),
-    tour: z
-      .object({
-        title: z.string(),
-        duration_s: z.number().positive(),
-        shots: z.array(z.object({
-          ...noted, seconds: z.number().positive(), hour: z.number().min(0).max(24), ease: z.enum(["linear", "smooth"]).default("smooth"),
-          keyframes: z.array(z.object({ pos: vec3, target: vec3 }).strict()).min(2),
-        }).strict()).min(2),
-      })
-      .strict(),
+    tour: z.object({ title: z.string(), stops: z.array(z.object({ id: z.string(), label: z.string(), hour: z.number().min(0).max(24), caption: z.string() }).strict()).min(2) }).strict(),
     build_sequence: z
       .object({
         title: z.string(),
@@ -101,7 +92,8 @@ export const model = z
   })
   .strict()
   .superRefine((m, ctx) => {
-    const all = [...m.hotspots, ...m.cutaway.layers, ...m.build_sequence.stages, ...m.tour.shots];
+    const all = [...m.hotspots, ...m.cutaway.layers, ...m.build_sequence.stages];
+    for (const t of m.tour.stops) for (const msg of noteIssues({ id: t.id, kind: "design", note: t.caption, sources: [] })) ctx.addIssue({ code: "custom", message: msg });
     for (const n of all) for (const msg of noteIssues(n)) ctx.addIssue({ code: "custom", message: msg });
     const st = m.build_sequence.stages;
     for (let i = 0; i < st.length; i++) {
@@ -109,9 +101,6 @@ export const model = z
       if (i > 0 && Math.abs(st[i]!.from - st[i - 1]!.to) > 1e-9) ctx.addIssue({ code: "custom", message: `stage ${st[i]!.id} does not start where the last one ends` });
     }
     if (st[0]!.from !== 0 || st[st.length - 1]!.to !== 1) ctx.addIssue({ code: "custom", message: "stages must cover 0 to 1" });
-    const total = m.tour.shots.reduce((a, x) => a + x.seconds, 0);
-    if (Math.abs(total - m.tour.duration_s) > 1e-6) ctx.addIssue({ code: "custom", message: `tour shots add up to ${total} s, not ${m.tour.duration_s} s` });
-    for (const sh of m.tour.shots) if (sh.kind !== "design") ctx.addIssue({ code: "custom", message: `tour shot ${sh.id} must be a design note` });
   });
 export type ModelData = z.infer<typeof model>;
 

@@ -6,6 +6,7 @@ import Viewer from "../../components/viewer/ViewerShell";
 import modelJson from "../../../content/models/meeting-hall.json";
 import paletteJson from "../../../content/materials/rammed-earth-palette.json";
 import { model as modelSchema, palette as paletteSchema, type ResolvedNote } from "../../lib/model-schema";
+import { hallTour } from "../../lib/hallTour";
 
 // Validate the data files. The build fails if a note has no source, or cites a document that was not read.
 const model = modelSchema.parse(modelJson);
@@ -25,7 +26,9 @@ const notes: Record<string, ResolvedNote> = {};
 for (const n of model.hotspots) notes[`hotspot:${n.id}`] = await resolve(n);
 for (const n of model.cutaway.layers) notes[`layer:${n.id}`] = await resolve(n);
 for (const n of model.build_sequence.stages) notes[`stage:${n.id}`] = await resolve(n);
-for (const n of model.tour.shots) notes[`tour:${n.id}`] = await resolve(n);
+const tourPaths = hallTour(model.dims);
+const tour = model.tour.stops.map((t) => ({ ...t, ...tourPaths.find((q) => q.id === t.id)! }));
+if (tour.some((t) => !("cut" in t))) throw new Error("A tour place in meeting-hall.json has no path in hallTour()");
 
 const sunDoc = await getEntry("sources", model.sun.source);
 if (!sunDoc) throw new Error(`Unknown sun source ${model.sun.source}`);
@@ -35,45 +38,10 @@ const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coo
   <div class="mx-auto max-w-5xl px-6 py-16">
     <p class="mb-2 text-sm"><a href="/studio/" class="underline">3D Studio</a></p>
     <h1 class="mb-4 text-4xl font-semibold">Meeting Hall</h1>
-    <p class="mb-6 max-w-2xl">A round rammed earth meeting hall for around 300 seated guests, with tiered seating on three sides and the stage on the fourth. Turn it, zoom in, move the sun, watch it being built, open a wall section, and read the short notes.</p>
+    <p class="mb-6 max-w-2xl">A round rammed earth meeting hall for around 300 seated guests, with tiered seating on three sides and the stage on the fourth. Take the tour of the finished hall, turn it, zoom in, move the sun, watch it being built, open a wall section, and read the short notes.</p>
     <div class="mb-6"><ConceptLabel /></div>
-    <section class="mb-10" aria-labelledby="video-h" data-testid="build-video-section">
-      <h2 id="video-h" class="mb-2 text-2xl font-semibold">Watch the hall being built</h2>
-      <p class="mb-3 max-w-2xl text-sm">A short engineering animation, about {Math.round(model.build_sequence.duration_s + 1 + model.tour.duration_s)} seconds in two parts. First the hall going up: it shows the footing, the curved forms, the wall rising lift by lift, the openings, the bond beam, the roof frame and cover, and last the seating, the ceiling and the finishes. Then a tour of the finished hall: an aerial view, down to the raised ring with its stairs and red carpet ramp, up the carpet, in through the doors, across the seating and up to the ceiling. Turn on the captions (CC) to read each stage's note and its sources while you watch. The same animation and tour run in the 3D view below, where you can pause them and move the camera.</p>
-      <video data-testid="build-video" class="aspect-video w-full rounded border-2 border-charcoal bg-charcoal" controls playsinline preload="none" aria-label="Animation of the round meeting hall being built, stage by stage" crossorigin="anonymous">
-        <source src="/videos/meeting-hall-build.webm" type="video/webm" />
-        <track kind="captions" src="/videos/meeting-hall-build.vtt" srclang="en" label="English" />
-        Your browser cannot play this video. The stages are written out below.
-      </video>
-      <details class="mt-3" data-testid="build-transcript" open>
-        <summary class="cursor-pointer font-semibold">The stages in writing, with their sources</summary>
-        <ol class="mt-2 space-y-3 text-sm">
-          {model.build_sequence.stages.map((st) => (
-            <li data-testid="transcript-stage" data-stage={st.id}>
-              <p class="font-semibold">{st.title}</p>
-              <p>{st.note}</p>
-              {notes[`stage:${st.id}`]!.kind === "design"
-                ? <p class="text-xs font-semibold">Design choice in this illustration. It makes no technical claim, so it has no source.</p>
-                : <p class="text-xs">Sources: {notes[`stage:${st.id}`]!.citations.map((c) => `${c.label}, section ${c.section}`).join("; ")}.</p>}
-            </li>
-          ))}
-        </ol>
-        <h3 class="mt-4 font-semibold">Then the tour of the finished hall</h3>
-        <ol class="mt-2 space-y-3 text-sm">
-          {model.tour.shots.map((sh) => (
-            <li data-testid="transcript-shot" data-shot={sh.id}>
-              <p class="font-semibold">{sh.title}</p>
-              <p>{sh.note}</p>
-              {notes[`tour:${sh.id}`]!.kind === "design"
-                ? <p class="text-xs font-semibold">Design choice in this illustration. It makes no technical claim, so it has no source.</p>
-                : <p class="text-xs">Sources: {notes[`tour:${sh.id}`]!.citations.map((c) => `${c.label}, section ${c.section}`).join("; ")}.</p>}
-            </li>
-          ))}
-        </ol>
-      </details>
-    </section>
     <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
-    <Viewer client:only="react" model={model} palette={palette} notes={notes} sunSource={sunSource}>
+    <Viewer client:only="react" model={model} palette={palette} notes={notes} sunSource={sunSource} tour={tour} tourTitle={model.tour.title}>
       <!-- Reserves the viewer's space while it loads, so the page does not jump (heights measured: about 1110 px phone, 1060 tablet, 1200 desktop). -->
       <div slot="fallback" class="min-h-[1050px] rounded border-2 border-charcoal bg-white/40 p-4 md:min-h-[1000px] lg:min-h-[1150px]" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
     </Viewer>

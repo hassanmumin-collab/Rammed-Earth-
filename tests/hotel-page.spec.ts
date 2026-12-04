@@ -148,6 +148,17 @@ test.describe("hotel 3D model", () => {
     await expect(page.getByTestId("hotel-note-text")).toContainText("shaft");
     await expect(page.getByTestId("hotel-note-text")).toContainText("no window");
   });
+  test("the lobby doors slide open when the camera comes near and close again when it leaves", async ({ page }, info) => {
+    desktopOnly(info.project.name);
+    await openViewer(page);
+    const iLobby = stops.findIndex((s) => s.id === "lobby"), iKitchen = stops.findIndex((s) => s.id === "kitchen");
+    const doors = async () => (await page.evaluate(() => window.__hotel!.state())) as unknown as { doors: Record<string, number> };
+    await page.evaluate((n) => window.__hotel!.at(n, 0.2, "move"), iLobby);       // standing just outside the entrance, on the way in
+    await expect.poll(async () => (await doors()).doors["entrance-left"], { timeout: 90_000, message: "left panel slides open" }).toBeGreaterThan(0.85);
+    await expect.poll(async () => (await doors()).doors["entrance-right"], { timeout: 30_000, message: "right panel slides open" }).toBeGreaterThan(0.85);
+    await page.evaluate((n) => window.__hotel!.at(n, 0.9, "move"), iKitchen);      // far inside the kitchen
+    await expect.poll(async () => { const d = (await doors()).doors; return Math.max(d["entrance-left"]!, d["entrance-right"]!, d["courtyard"]!); }, { timeout: 90_000, message: "all doors slide shut" }).toBeLessThan(0.15);
+  });
   test("the tour data is consistent: the restaurant is roofed and on the first floor, and each walked stop starts where the last ended unless it fades", async () => {
     const tour = hotelTour(H, hotel.dims);
     expect(tour.map((t) => t.id)).toEqual(stops.map((s) => s.id));

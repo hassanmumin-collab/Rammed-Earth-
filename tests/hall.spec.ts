@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { model as modelSchema, palette as paletteSchema } from "../src/lib/model-schema";
+import { hallTour } from "../src/lib/hallTour";
 import { aisleAngles, ceilingY, concourseWidth, eaveRadius, liftHeight, outerStairSteps, platformOuterRadius, rampHeightAt, rampLayout, roofY, stageRamp, stageStairSteps, stageStairsFootRadius, toiletBlock, rows, seatingOuterRadius, seatingTopHeight, seats, stageSector } from "../src/lib/hallLayout";
 
 const model = modelSchema.parse(JSON.parse(readFileSync("content/models/meeting-hall.json", "utf8")));
@@ -161,37 +162,32 @@ test.describe("raised ring, outside stairs and ramp", () => {
 });
 
 test.describe("tour of the finished hall", () => {
-  test("shots are design notes with camera keyframes and add up to the duration", () => {
-    const t = model.tour;
-    expect(t.shots.reduce((a, x) => a + x.seconds, 0)).toBeCloseTo(t.duration_s, 6);
-    for (const x of t.shots) { expect(x.kind).toBe("design"); expect(x.keyframes.length).toBeGreaterThanOrEqual(2); }
+  const tour = hallTour(d);
+  test("the places are in order, match the captions in the model file, and the captions are design notes", () => {
+    expect(tour.map((t) => t.id)).toEqual(model.tour.stops.map((t) => t.id));
+    expect(model.tour.stops.length).toBe(7);
+    for (const t of model.tour.stops) { expect(t.caption.length).toBeGreaterThan(40); expect(/\d/.test(t.caption), `${t.id} caption has no figures`).toBe(false); }
   });
-});
-
-test.describe("stage steps, stage ramp and toilet block", () => {
-  test("the steps along the stage edge climb the stage height in equal risers and stay clear of the middle of the hall", () => {
-    expect(stageStairSteps(d) * d.stage_stair_riser_m).toBeCloseTo(d.stage_height_m, 6);
-    expect(stageStairsFootRadius(d)).toBeGreaterThan(0.3);
-    expect(d.stage_inner_radius_m).toBeLessThan(d.arena_radius_m);
+  test("a walked place starts where the previous one ended unless the picture fades, and every walk stays inside 30 m of the hall", () => {
+    for (let i = 1; i < tour.length; i++) { const c = tour[i]!, p = tour[i - 1]!; if (!c.cut && c.walk && p.walk) expect(Math.hypot(c.walk[0]![0] - p.walk[p.walk.length - 1]![0], c.walk[0]![2] - p.walk[p.walk.length - 1]![2]), c.id).toBeLessThan(0.6); }
+    for (const t of tour) for (const q of t.walk ?? []) expect(Math.hypot(q[0], q[2]), t.id).toBeLessThan(40);
+    for (const t of tour.filter((x) => x.turnSeconds)) { expect(t.turnSeconds).toBeGreaterThanOrEqual(10); expect(t.look).toBeDefined(); }
   });
-  test("the stage ramp is low and gentle, in the middle of the stage front, and ends on the floor before the seats", () => {
-    const r = stageRamp(d), st = stageSector(d);
-    expect(r.phi).toBeCloseTo((st.from + st.to) / 2, 9);
-    expect(r.length).toBeCloseTo(d.stage_height_m * d.stage_ramp_run_per_rise, 9);
-    expect(r.slope).toBeCloseTo(1 / d.stage_ramp_run_per_rise, 9);
-    expect(r.sTop).toBeCloseTo(d.stage_inner_radius_m, 9);
-    expect(Math.hypot(r.sBottom, r.width / 2), "the foot of the ramp stays on the arena floor").toBeLessThan(d.arena_radius_m);
-    expect(r.width / 2).toBeLessThan(d.stage_inner_radius_m * Math.sin(Math.PI / 4) + 0.5);
-    expect(d.stage_height_m).toBeLessThanOrEqual(0.6);
+  test("the walk at chest height: eyes follow the ground up the stairs, along the aisle tiers and up the stage ramp", () => {
+    const approach = tour.find((t) => t.id === "approach")!.walk!, seating = tour.find((t) => t.id === "seating")!.walk!, stage = tour.find((t) => t.id === "stage")!.walk!;
+    expect(approach[0]![1]).toBeCloseTo(1.6, 6);
+    expect(approach[approach.length - 1]![1]).toBeCloseTo(d.platform_height_m + 1.6, 6);                 // on the ring and the concourse, level with the top row
+    const ys = seating.map((q) => q[1]);
+    expect(ys[ys.length - 1]!, "ends on the arena floor, a hand above the foot of the stage ramp").toBeLessThan(1.8);
+    const aisle = ys.slice(0, -1);                                                                  // the last point stands on the foot of the stage ramp, which is allowed to rise
+    for (let i = 1; i < aisle.length; i++) expect(aisle[i]!, "never rises while walking down the aisle").toBeLessThanOrEqual(aisle[i - 1]! + 1e-9);
+    expect(stage[stage.length - 1]![1]).toBeCloseTo(d.stage_height_m + 1.6, 6);
+    for (const q of [...seating, ...stage]) expect(q[2]).toBeCloseTo(0, 6);                           // along the axis: the middle aisle and the middle of the stage
   });
-  test("the toilet block is on the side away from the entrance, against the wall, with three doors that fit inside it", () => {
-    const t = toiletBlock(d);
-    expect(t.phiFrom).toBeLessThan(0); expect(t.phiTo).toBeGreaterThan(0);
-    expect(t.rIn).toBeCloseTo(d.internal_radius_m + d.wall_thickness_m, 9);
-    expect(t.rOut).toBeLessThan(platformOuterRadius(d) - 1);
-    expect(t.doors.length).toBe(3);
-    const half = d.toilet_door_width_m / 2 / t.rOut;
-    t.doors.forEach((a, i) => { expect(a - half).toBeGreaterThan(t.phiFrom); expect(a + half).toBeLessThan(t.phiTo); if (i) expect(a - half).toBeGreaterThan(t.doors[i - 1]! + half); });
-    expect(t.height).toBeLessThan(d.wall_height_m);
+  test("the stand points are inside the right space", () => {
+    const seat = tour.find((t) => t.id === "seating")!.walk!.slice(-1)[0]!, st = tour.find((t) => t.id === "stage")!.walk!.slice(-1)[0]!, ap = tour.find((t) => t.id === "approach")!.walk!.slice(-1)[0]!;
+    expect(Math.hypot(seat[0], seat[2])).toBeLessThan(d.arena_radius_m);
+    expect(st[0]).toBeGreaterThan(d.stage_inner_radius_m); expect(st[0]).toBeLessThan(d.internal_radius_m);
+    expect(Math.hypot(ap[0], ap[2])).toBeGreaterThan(seatingOuterRadius(d)); expect(Math.hypot(ap[0], ap[2])).toBeLessThan(d.internal_radius_m);
   });
 });

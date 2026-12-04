@@ -331,13 +331,13 @@ test.describe("round hall: seating, ceiling and finishes are built and shown", (
 });
 
 test.describe("build animation (engineering animation)", () => {
-  test("the panel has play, finish, speed, a progress slider and a video button, and starts as the finished hall", async ({ page }) => {
+  test("the panel has play, finish, speed and a progress slider, and starts as the finished hall", async ({ page }) => {
     await open(page);
     await expect(page.getByTestId("seq-play")).toBeVisible();
     await expect(page.getByTestId("seq-finish")).toBeDisabled();
     await expect(page.getByTestId("seq-speed")).toBeVisible();
     await expect(page.getByTestId("seq-slider")).toBeVisible();
-    await expect(page.getByTestId("seq-record")).toBeVisible();
+    await expect(page.getByTestId("seq-record")).toHaveCount(0);   // no video: the animation is only shown in 3D
     await expect(page.getByTestId("viewer")).toHaveAttribute("data-seq-active", "false");
   });
 
@@ -443,47 +443,64 @@ test.describe("build animation (engineering animation)", () => {
     await page.waitForTimeout(300);
   });
 
-  test("Save the animation as a video downloads a real WebM file of the animation", async ({ page }, info) => {
-    desktopOnly(info.project.name);
-    test.setTimeout(150_000);
-    await open(page);
-    await page.evaluate(() => window.__viewer!.setSpeed(12));
-    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), page.getByTestId("seq-record").click()]);
-    expect(download.suggestedFilename()).toMatch(/^earthworks-meeting-hall-build-animation\.webm$/);
-    const bytes = readFileSync((await download.path())!);
-    expect(bytes.length).toBeGreaterThan(5_000);
-    expect(bytes.subarray(0, 4).toString("hex"), "WebM (EBML) header").toBe("1a45dfa3");
-    await expect(page.getByTestId("seq-status")).toContainText("Saved a video");
-  });
 });
 
 test.describe("tour of the finished hall", () => {
-  test("the tour shows its shots in order: shots of the film", async ({ page }) => {
+  test.describe.configure({ timeout: 180_000 });
+  const stops = model.tour.stops as { id: string; label: string; caption: string }[];
+  const tstate = (page: Page) => page.evaluate(() => window.__viewer!.state() as unknown as { camera: number[]; tour: { stop: number; phase: string; playing: boolean; fov: number } });
+  test("one tour with a play button and a list of every place replaces the old video and shots", async ({ page }) => {
     await open(page);
     await expect(page.getByTestId("tour-play")).toBeVisible();
-    let from = 0;
-    for (const sh of model.tour.shots) {
-      await page.evaluate((x) => window.__viewer!.setTour(x), (from + sh.seconds / 2) / model.tour.duration_s);
-      await page.waitForTimeout(350);
-      await expect(page.getByTestId("viewer")).toHaveAttribute("data-seq-mode", "tour");
-      await expect(page.getByTestId("viewer")).toHaveAttribute("data-seq-stage", `tour:${sh.id}`);
-      await expect(page.getByTestId("tour-shot-title")).toHaveText(sh.title);
-      await expect(page.getByTestId("seq-caption")).toHaveText(sh.title);
-      from += sh.seconds;
+    await expect(page.getByTestId("tour-stops").locator("button")).toHaveCount(stops.length);
+    for (const s of stops) await expect(page.getByTestId(`tour-stop-${s.id}`)).toHaveText(new RegExp(s.label));
+    await expect(page.getByTestId("seq-record")).toHaveCount(0);
+    await expect(page.locator("video")).toHaveCount(0);
+  });
+  test("each place puts the camera in the right space: round the outside, up the stairs, in the seating, on the stage", async ({ page }, info) => {
+    desktopOnly(info.project.name);
+    await open(page);
+    const d = model.dims;
+    const where: Record<string, (c: number[], f: number) => void> = {
+      outside: (c) => { expect(Math.hypot(c[0]!, c[2]!), "outside the hall").toBeGreaterThan(30); },
+      approach: (c, f) => { expect(c[0], "inside the entrance, at the top of the seating").toBeGreaterThan(-d.internal_radius_m); expect(c[0]).toBeLessThan(-d.internal_radius_m + 4); expect(c[1], "chest height on the concourse").toBeGreaterThan(d.platform_height_m + 1.3); expect(f).toBeGreaterThanOrEqual(80); },
+      seating: (c) => { expect(Math.hypot(c[0]!, c[2]!), "on the arena floor in front of the first row").toBeLessThan(d.arena_radius_m); expect(c[1]).toBeLessThan(2.4); },
+      stage: (c) => { expect(c[0], "on the stage").toBeGreaterThan(d.stage_inner_radius_m); expect(c[1]).toBeGreaterThan(d.stage_height_m + 1.3); },
+      ceiling: (c) => { expect(c[0]).toBeGreaterThan(d.stage_inner_radius_m); },
+      wide: (c) => { expect(c[1], "high up near the stage wall").toBeGreaterThan(d.platform_height_m + 2); expect(c[0]).toBeGreaterThan(8); },
+      dusk: (c) => { expect(Math.hypot(c[0]!, c[2]!)).toBeGreaterThan(30); },
+    };
+    for (let i = 0; i < stops.length; i++) {
+      await page.evaluate((n) => window.__viewer!.jump(n), i); await page.waitForTimeout(1500);
+      const s = await tstate(page);
+      expect(s.tour.stop).toBe(i);
+      await expect(page.getByTestId("tour-title")).toHaveText(stops[i]!.label);
+      await expect(page.getByTestId("viewer")).toHaveAttribute("data-tour-stop", stops[i]!.id);
+      where[stops[i]!.id]!(s.camera, s.tour.fov);
     }
   });
-  test("the tour notes are design notes with no source, and the label stays on screen", async ({ page }) => {
-    await open(page);
-    await page.evaluate(() => window.__viewer!.setTour(0.5));
-    await page.waitForTimeout(350);
-    await expect(page.getByTestId("tour-note")).toContainText("Design choice");
-    await expect(page.getByText("Concept visual. Not a construction design.").first()).toBeVisible();
-  });
-  test("playing the tour starts it and finishing returns to the finished hall", async ({ page }) => {
+  test("playing the tour runs the first place, can be paused, and moves on to the next place", async ({ page }, info) => {
+    desktopOnly(info.project.name);
     await open(page);
     await page.getByTestId("tour-play").click();
-    await expect(page.getByTestId("viewer")).toHaveAttribute("data-seq-mode", "tour");
-    await page.getByTestId("seq-finish").click();
-    await expect(page.getByTestId("viewer")).toHaveAttribute("data-seq-active", "false");
+    await expect(page.getByTestId("viewer")).toHaveAttribute("data-tour-playing", "true");
+    await expect(page.getByTestId("viewer")).toHaveAttribute("data-tour-stop", stops[0]!.id);
+    await page.waitForTimeout(2500);
+    const a = (await tstate(page)).camera;
+    await page.getByTestId("tour-pause").click();
+    await expect(page.getByTestId("viewer")).toHaveAttribute("data-tour-playing", "false");
+    await page.getByTestId("tour-next").click();
+    await expect(page.getByTestId("viewer")).toHaveAttribute("data-tour-stop", stops[1]!.id);
+    await page.waitForTimeout(3000);
+    const b = (await tstate(page)).camera;
+    expect(Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!), "the camera moved on to the approach").toBeGreaterThan(3);
+    await page.getByTestId("tour-prev").click();
+    await expect(page.getByTestId("viewer")).toHaveAttribute("data-tour-stop", stops[0]!.id);
+  });
+  test("the tour captions are design notes with no source, and the concept label stays on screen", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("tour-stop-stage").click();
+    await expect(page.getByTestId("tour-note")).toContainText("Design choice");
+    await expect(page.getByText("Concept visual. Not a construction design.").first()).toBeVisible();
   });
 });

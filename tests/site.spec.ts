@@ -81,9 +81,7 @@ test("built site never claims blast-proof, blast-resistant or certified", () => 
 test("no page shows an image, a video, an embedded player or a picture placeholder", async ({ page }) => {
   for (const p of PAGES) {
     await page.goto(p);
-    // The one exception is the animation we generate ourselves on the Meeting Hall page (the build and the film of the finished hall). It is not a photo or an embedded player.
-    const expectVideos = p.startsWith("/studio/meeting-hall") ? 1 : 0;
-    for (const sel of ["img", "video", "iframe", "picture", "svg image"]) expect(await page.locator(sel).count(), `${p}: ${sel}`).toBe(sel === "video" ? expectVideos : 0);
+    for (const sel of ["img", "video", "iframe", "picture", "svg image"]) expect(await page.locator(sel).count(), `${p}: ${sel}`).toBe(0);
     const body = (await page.locator("body").innerText()).toLowerCase();
     expect(body, p).not.toContain("photo coming from pilot build");
     expect(body, p).not.toContain("play video");

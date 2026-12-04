@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { model as hallSchema } from "../src/lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../src/lib/hallLayout";
+import { buildHotel } from "../src/components/viewer/hotelGeometry";
 import { bathroomShaft, bestLayout, hotelTour, layoutHacienda, layoutHotel, railGaps, ventStacks, wingDepth, type HallFootprint, type Rect } from "../src/lib/hotelLayout";
 
 const hall = hallSchema.parse(JSON.parse(readFileSync("content/models/meeting-hall.json", "utf8")));
@@ -144,5 +145,38 @@ test.describe("hacienda: two floors of rooms around the courtyard", () => {
     for (const s of H.stairs) expect(s.x).toBeGreaterThanOrEqual(H.courtyard.x - 1e-9);
     expect(H.link.x + H.link.w).toBeCloseTo(H.hall.cx - H.hall.west, 6);
     expect(H.link.x).toBeCloseTo(H.zone.w, 6);
+  });
+});
+
+test.describe("hotel model: doors, railings, details", () => {
+  const site = hotel.site.options.find((o: { id: string }) => o.id === hotel.site.default_option);
+  const H = layoutHacienda({ w: site.width_m, d: site.depth_m }, fp, hotel.dims);
+  const parts = buildHotel(H, hotel.dims, 1.2);
+  const inBox = (g: { attributes: { position?: { count: number; getX: (i: number) => number; getY: (i: number) => number; getZ: (i: number) => number } } }, x: [number, number], y: [number, number], z: [number, number]) => {
+    const p = g.attributes.position; if (!p) return 0; let n = 0;
+    for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), pz = p.getZ(i); if (px >= x[0] && px <= x[1] && py >= y[0] && py <= y[1] && pz >= z[0] && pz <= z[1]) n++; }
+    return n;
+  };
+  test("three sliding door panels: two at the lobby entrance and one to the courtyard, each wide enough to slide fully clear of its opening", () => {
+    expect(parts.doors.map((d) => d.id).sort()).toEqual(["courtyard", "entrance-left", "entrance-right"]);
+    const ent = parts.doors.filter((d) => d.id.startsWith("entrance"));
+    expect(ent[0]!.dir).not.toBe(ent[1]!.dir);                                           // they slide apart
+    for (const d of parts.doors) { expect(d.travel).toBeGreaterThan(1.4); expect(d.centre[1]).toBeGreaterThan(1.2); }
+    expect(parts.doors.find((d) => d.id === "courtyard")!.centre[0]).toBeGreaterThan(H.block.x);   // inside the glass of the lobby, so it slides along the fixed pane
+  });
+  test("each stair has a railing: a handrail at about a metre above the landing, on the open sides", () => {
+    for (const st of H.stairs) {
+      const fh2 = hotel.dims.floor_height_m / 2;
+      const n = inBox(parts.timber, [st.x, st.x + st.w], [fh2 + 0.85, fh2 + 1.05], [st.z - 0.1, st.z + st.d + 0.1]);
+      expect(n, "handrail vertices at landing height").toBeGreaterThan(30);
+      const top = inBox(parts.timber, [st.x, st.x + st.w], [hotel.dims.floor_height_m + 0.85, hotel.dims.floor_height_m + 1.05], [st.z - 0.1, st.z + st.d + 0.1]);
+      expect(top, "the rail reaches the first-floor level").toBeGreaterThan(0);
+    }
+  });
+  test("the model carries its details: paintings, tiled kitchen walls, a leaf canopy for the trees, palms, and the furniture is built with rounded edges", () => {
+    for (const k of ["art0", "art1", "art2", "tileW", "tileD", "leaves", "fronds", "palmTrunk", "sofa", "steel"] as const) expect(parts[k].attributes.position?.count ?? 0, k).toBeGreaterThan(0);
+    expect(parts.leaves.attributes.position!.count, "a full canopy of leaf cards").toBeGreaterThan(20000);
+    expect(parts.leaves.attributes.color, "each clump has its own shade of green").toBeDefined();
+    expect(parts.sofa.attributes.position!.count, "rounded sofas have far more faces than plain boxes").toBeGreaterThan(2000);
   });
 });

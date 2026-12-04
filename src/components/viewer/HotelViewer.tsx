@@ -10,7 +10,9 @@ import { TEXTURE_SIZES, type EarthData } from "./earthData";
 import { requestEarthData } from "./earthPreload";
 import { buildHall } from "./hallGeometry";
 import { buildHotel } from "./hotelGeometry";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { frondTexture, leafTexture } from "./treeGeometry";
+import * as Tx from "./textures";
 
 export interface TourStopData extends TourStop { label: string; caption: string; hour: number }
 export interface HotelViewerProps {
@@ -30,7 +32,7 @@ export interface HotelViewerProps {
 }
 
 declare global {
-  interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; state: () => Record<string, unknown> } }
+  interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; at: (i: number, t: number, phase?: "orbit" | "move" | "turn") => void; state: () => Record<string, unknown> } }
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -38,7 +40,7 @@ const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) 
 /** Where the tour is. Lives in a ref so the camera can follow it every frame without re-rendering React. */
 export interface TourCtl { idx: number; phase: "idle" | "fadeout" | "fadein" | "orbit" | "move" | "turn"; t: number; playing: boolean; fade: number; jumped: boolean }
 export interface TourUi { idx: number; phase: TourCtl["phase"]; playing: boolean; fade: number }
-interface Bridge { snapshot: () => string; state: () => Record<string, unknown> }
+interface Bridge { snapshot: () => string; at: (i: number, t: number, phase: "orbit" | "move" | "turn") => void; state: () => Record<string, unknown> }
 
 type SceneProps = HotelViewerProps & { ctl: React.MutableRefObject<TourCtl>; onUi: (u: TourUi) => void; onHour: (h: number) => void; manual: "free" | "pano"; hour: number; roofsOn: boolean; activeId: string | null; onSelect: (id: string) => void; onReady: () => void; bridge: React.MutableRefObject<Bridge | null> };
 
@@ -48,6 +50,14 @@ function Scene(props: SceneProps) {
   const invalidate = useThree((st) => st.invalidate);
   const reg = useRef<Record<string, THREE.Object3D | null>>({});
   const setRef = (k: string) => (o: THREE.Object3D | null) => { reg.current[k] = o; };
+  const doorRef = useRef<Record<string, THREE.Object3D | null>>({}), doorOpen = useRef<Record<string, number>>({});
+  const setDoor = (id: string) => (o: THREE.Object3D | null) => { doorRef.current[id] = o; };
+  // reflections: a soft studio environment, so steel, glass, stone and polished wood reflect something and look real
+  useEffect(() => {
+    const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env; scene.environmentIntensity = 0.28; invalidate();
+    return () => { scene.environment = null; env.dispose(); pm.dispose(); };
+  }, [gl, scene, invalidate]);
 
   type Built = { tex: EarthTextures; hotel: ReturnType<typeof buildHotel>; hall: ReturnType<typeof buildHall>; mats: Record<string, any> };
   const [built, setBuilt] = useState<Built | null>(null);
@@ -61,23 +71,34 @@ function Scene(props: SceneProps) {
       if (!mats) {
         const std = (hex: string, rough = 0.85, metal = 0, side: THREE.Side = THREE.FrontSide) => new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, side });
         const glow = (hex: string) => new THREE.MeshBasicMaterial({ color: hex });
+        // real-looking surfaces: each material has a texture drawn for it (grain, veining, weave, pebbling, brushing, tiling, paint) and a bump map from the same drawing
+        const tx = (sf: Tx.Surface, rough: number, metal = 0, bump = 1, side: THREE.Side = THREE.FrontSide, offset = 0) => new THREE.MeshStandardMaterial({ map: sf.map, bumpMap: sf.bump, bumpScale: bump, roughness: rough, metalness: metal, side, polygonOffset: offset !== 0, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
+        const T = {
+          oak: Tx.wood(28, 40, 1), walnut: Tx.wood(22, 22, 2), door: Tx.wood(20, 28, 3), marble: Tx.marble(88, 4, 42), dark: Tx.marble(24, 5, 46), deck: Tx.marble(78, 6, 55),
+          plaster: Tx.plaster(36, 30, 88, 8), tad: Tx.plaster(30, 38, 70, 12), fabric: Tx.fabric(38, 14, 82, 13), leather: Tx.leather(24, 42, 34, 14), cushion: Tx.fabric(20, 24, 52, 15, 3),
+          linen: Tx.fabric(40, 10, 92, 16, 3), rug: Tx.rugPattern(17), steel: Tx.steel(18), tileW: Tx.subwayTile(19), tileD: Tx.floorTile(20), drape: Tx.fabric(18, 22, 46, 21, 4), bark: Tx.bark(28, 24, 9), palm: Tx.palmBark(10),
+        };
         mats = {
           earth: createEarthMaterial(tex, palette, palette.building_shades.hotel?.multiply ?? "#ffffff", 2 * dims.floor_height_m + 0.9, 0),
           hallEarth: createEarthMaterial(tex, palette, palette.building_shades.meeting_hall?.multiply ?? "#ffffff", hall.eaveY, hall.baseY),
-          plaster: std("#e4d1b0", 0.92), timber: std("#7d5a38", 0.55), timberDark: std("#4a3020", 0.6), leaf: std("#5e3f27", 0.5), tile: std("#94573f", 0.8, 0, THREE.DoubleSide),
-          stone: std("#d9caa9", 0.5), deck: std("#cdb894", 0.6), tadelakt: std("#c6a982", 0.35), poolTile: std("#5fa6b1", 0.4), linen: std("#f1ebe0", 0.9), rug: std("#b79f7a", 1),
+          plaster: tx(T.plaster, 0.92, 0, 0.6), timber: tx(T.oak, 0.5, 0, 0.8), timberDark: tx(T.walnut, 0.45, 0, 0.8), leaf: tx(T.door, 0.5, 0, 0.8), tile: std("#94573f", 0.8, 0, THREE.DoubleSide),
+          stone: tx(T.marble, 0.38, 0, 0.5, THREE.FrontSide, 1), deck: tx(T.deck, 0.6, 0, 0.5, THREE.FrontSide, -1), tadelakt: tx(T.tad, 0.28, 0, 0.5), poolTile: std("#5fa6b1", 0.35), linen: tx(T.linen, 0.9, 0, 1), rug: tx(T.rug, 1, 0, 0.8, THREE.FrontSide, -1),
           brass: std("#c8a24a", 0.35, 0.85, THREE.DoubleSide), foliage: std("#4f7a3a", 0.9), trunk: std("#5a4129", 0.9), boundary: std("#c8a24a", 0.4, 0.6), ground: std("#cdb894", 1),
           water: new THREE.MeshStandardMaterial({ color: "#58b2c0", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.72, emissive: new THREE.Color("#2aa6b8"), emissiveIntensity: 0 }),
-          glass: new THREE.MeshStandardMaterial({ color: "#9fb8c0", roughness: 0.08, transparent: true, opacity: 0.16, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0, depthWrite: false }),
+          glass: new THREE.MeshStandardMaterial({ color: "#a9c4cc", roughness: 0.04, metalness: 0.1, envMapIntensity: 1.4, transparent: true, opacity: 0.14, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0, depthWrite: false }),
           glow: glow("#ffd9a0"),
-          stoneDark: std("#4a443f", 0.35), steel: std("#c4cacf", 0.35, 0.5), fabric: std("#d8cdb8", 0.95), sofa: std("#9a6b47", 0.55), cushion: std("#a98466", 0.9),
+          stoneDark: tx(T.dark, 0.25, 0, 0.4, THREE.FrontSide, -1), steel: tx(T.steel, 0.32, 0.75, 0.4), fabric: tx(T.fabric, 0.95, 0, 1.2), sofa: tx(T.leather, 0.45, 0, 1.4), cushion: tx(T.cushion, 0.95, 0, 1.2),
+          drape: tx(T.drape, 1, 0, 1, THREE.DoubleSide), tileW: tx(T.tileW, 0.2, 0, 1.2), tileD: tx(T.tileD, 0.3, 0, 0.8), ceramic: std("#ece6d8", 0.25),
+          shade: new THREE.MeshStandardMaterial({ color: "#f4e4c1", roughness: 0.9, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0.55, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }),
+          art0: new THREE.MeshStandardMaterial({ map: Tx.painting("landscape", 31), roughness: 0.75 }), art1: new THREE.MeshStandardMaterial({ map: Tx.painting("abstract", 47), roughness: 0.75 }), art2: new THREE.MeshStandardMaterial({ map: Tx.painting("botanical", 59), roughness: 0.75 }),
+          palmTrunk: tx(T.palm, 0.95, 0, 1.2),
           mirror: new THREE.MeshStandardMaterial({ color: "#e8eef0", roughness: 0.04, metalness: 0.15, emissive: new THREE.Color("#6d7a80"), emissiveIntensity: 0.28 }),
           tv: new THREE.MeshStandardMaterial({ color: "#0b0b0e", roughness: 0.18, metalness: 0.3, emissive: new THREE.Color("#10151c"), emissiveIntensity: 0.6 }),
           curtain: new THREE.MeshStandardMaterial({ color: "#f6f1e6", roughness: 1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
-          bark: std("#5a4129", 0.95), core: std("#2d4d22", 1), grass: std("#5f8b3d", 1), soil: std("#6b4f35", 1),
+          bark: tx(T.bark, 0.95, 0, 1.6), core: std("#2d4d22", 1), grass: std("#5f8b3d", 1), soil: std("#6b4f35", 1),
           flowerA: std("#e0789a", 0.8), flowerB: std("#f2c94c", 0.8), flowerC: std("#cdb9ea", 0.8),
           fronds: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }),
-          leaves: new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }),
+          leaves: new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.5, alphaToCoverage: true, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }),
           // meeting hall
           plinth: std("#9a8366", 0.95), hallRoof: std("#6a5547", 0.6, 0.15, THREE.DoubleSide), fascia: std("#7d5a38", 0.55, 0, THREE.DoubleSide), platform: std("#cdbd9b", 0.6), trim: std("#a8977a", 0.7),
           rampStone: std("#cdbd9b", 0.65, 0, THREE.DoubleSide), carpet: std("#9b1c1c", 0.95, 0, THREE.DoubleSide), tier: std("#cbb995", 0.7), stageM: std("#8a6642", 0.45),
@@ -153,8 +174,18 @@ function Scene(props: SceneProps) {
     const chained = !nx.cut && !!nx.walk && !!prevEnd.walk;
     begin(c.idx + 1, !chained);
   };
-  useFrame((st, dt) => {
+  useFrame((st, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.1);                                             // a slow frame must not make the tour jump ahead
     const c = ctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
+    // sliding doors open as the camera comes near and close again when it leaves
+    if (built) for (const d of built.hotel.doors) {
+      const g = doorRef.current[d.id]; if (!g) continue;
+      const dx = camera.position.x - d.centre[0], dz = camera.position.z - d.centre[2], near = Math.hypot(dx * 0.8, dz) < 3.4 && Math.abs(camera.position.y - d.centre[1]) < 2.6 ? 1 : 0;
+      const cur = doorOpen.current[d.id] ?? 0, nxt = cur + (near - cur) * Math.min(1, dt * 3.2);
+      if (Math.abs(nxt - cur) > 0.0005) { doorOpen.current[d.id] = nxt; g.position.z = d.centre[2] + d.dir * d.travel * nxt; }
+      if (Math.abs(near - nxt) > 0.004) st.invalidate();
+    }
+    { const cam = camera as THREE.PerspectiveCamera, near = c.playing && stop && !stop.orbit && (c.phase === "move" || c.phase === "turn") ? 0.1 : c.playing ? 0.45 : manual === "pano" ? 0.1 : 0.4; if (Math.abs(cam.near - near) > 0.001) { cam.near = near; cam.updateProjectionMatrix(); } }
     if (stop && c.playing) {
       st.invalidate();
       if (c.phase === "fadeout") { c.fade = Math.min(1, c.fade + dt / 0.45); onUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade >= 1) { c.phase = "fadein"; c.t = 0; place(c.idx, 0, stop.orbit ? "orbit" : "move"); } }
@@ -174,7 +205,8 @@ function Scene(props: SceneProps) {
   useEffect(() => {
     bridge.current = {
       snapshot: () => { gl.render(scene, camera); return gl.domElement.toDataURL("image/png"); },
-      state: () => ({ camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour, stop: ctl.current.idx, phase: ctl.current.phase, fov: (camera as THREE.PerspectiveCamera).fov }),
+      at: (i, t, phase) => { ctl.current.idx = i; ctl.current.phase = phase; place(i, t, phase); invalidate(); },
+      state: () => ({ doors: Object.fromEntries(built ? built.hotel.doors.map((d) => [d.id, doorOpen.current[d.id] ?? 0]) : []), camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour, stop: ctl.current.idx, phase: ctl.current.phase, fov: (camera as THREE.PerspectiveCamera).fov }),
     };
     return () => { bridge.current = null; };
   });
@@ -190,9 +222,9 @@ function Scene(props: SceneProps) {
     <>
       <color attach="background" args={[bg]} />
       <fog attach="fog" args={[bg, 160, 340]} />
-      <hemisphereLight args={["#cfe0ea", "#b39a72", 0.45 + 1.05 * day + 0.08 * night]} />
+      <hemisphereLight args={["#cfe0ea", "#b39a72", 0.35 + 0.85 * day + 0.08 * night]} />
       <ambientLight intensity={0.2 + 0.35 * day} />
-      <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[4096, 4096]} shadow-bias={-0.0004} shadow-normalBias={0.06}
+      <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
         shadow-camera-left={-(layout.site.w / 2 + 12)} shadow-camera-right={layout.site.w / 2 + 12} shadow-camera-top={layout.site.d / 2 + 22} shadow-camera-bottom={-(layout.site.d / 2 + 22)} shadow-camera-near={1} shadow-camera-far={260} />
       <directionalLight position={[-20, 25, 10]} color="#8aa0c8" intensity={0.5 * night} />
       {built?.hotel.courtLights.slice(0, 3).map((p, i) => <pointLight key={i} position={p} color="#ffcf8a" intensity={34 * Math.max(night, 0.15)} distance={16} decay={2} />)}
@@ -230,6 +262,22 @@ function Scene(props: SceneProps) {
           <mesh ref={setRef("leaves")} geometry={h.leaves} material={M.leaves} castShadow receiveShadow />
           <mesh ref={setRef("core")} geometry={h.core} material={M.core} castShadow receiveShadow />
           <mesh ref={setRef("fronds")} geometry={h.fronds} material={M.fronds} castShadow receiveShadow />
+          <mesh ref={setRef("palmTrunk")} geometry={h.palmTrunk} material={M.palmTrunk} castShadow receiveShadow />
+          <mesh ref={setRef("ceramic")} geometry={h.ceramic} material={M.ceramic} castShadow receiveShadow />
+          <mesh ref={setRef("shade")} geometry={h.shade} material={M.shade} />
+          <mesh ref={setRef("drape")} geometry={h.drape} material={M.drape} castShadow receiveShadow />
+          <mesh ref={setRef("tileW")} geometry={h.tileW} material={M.tileW} receiveShadow />
+          <mesh ref={setRef("tileD")} geometry={h.tileD} material={M.tileD} receiveShadow />
+          <mesh ref={setRef("art0")} geometry={h.art0} material={M.art0} />
+          <mesh ref={setRef("art1")} geometry={h.art1} material={M.art1} />
+          <mesh ref={setRef("art2")} geometry={h.art2} material={M.art2} />
+          {h.doors.map((d) => (
+            <group key={d.id} ref={setDoor(d.id)} position={d.centre}>
+              <mesh geometry={d.glass} material={M.glass} renderOrder={2} />
+              <mesh geometry={d.frame} material={M.timber} castShadow />
+              <mesh geometry={d.handle} material={M.brass} />
+            </group>
+          ))}
           <mesh ref={setRef("grass")} geometry={h.grass} material={M.grass} receiveShadow />
           <mesh ref={setRef("soil")} geometry={h.soil} material={M.soil} receiveShadow />
           <mesh ref={setRef("flowerA")} geometry={h.flowerA} material={M.flowerA} castShadow />
@@ -319,7 +367,7 @@ export default function HotelViewer(props: HotelViewerProps) {
   const prev = () => startStop(Math.max(0, ctl.current.idx - 1), true);
   useEffect(() => {
     window.__hotel = {
-      snapshot: () => bridge.current?.snapshot() ?? "", setHour: setH, setRoofs: setRoofsOn, play, pause, next, prev, goto: (i) => startStop(i, true), jump: (i) => startStop(i, false),
+      snapshot: () => bridge.current?.snapshot() ?? "", setHour: setH, setRoofs: setRoofsOn, play, pause, next, prev, goto: (i) => startStop(i, true), jump: (i) => startStop(i, false), at: (i, t, phase = "move") => bridge.current?.at(i, t, phase),
       state: () => ({ ...(bridge.current?.state() ?? {}), roofsOn, playing: ctl.current.playing, stop: ctl.current.idx, phase: ctl.current.phase, fade: ctl.current.fade }),
     };
     return () => { delete window.__hotel; };
@@ -338,7 +386,7 @@ export default function HotelViewer(props: HotelViewerProps) {
     <div ref={wrapRef} data-testid="hotel-viewer" data-ready={ready ? "true" : "false"} data-hour={hour.toFixed(2)} data-roofs={roofsOn ? "on" : "off"}
       data-tour-stop={stop ? stop.id : ""} data-tour-phase={ui.phase} data-tour-playing={ui.playing ? "true" : "false"} className="bg-sand">
       <div className="relative w-full overflow-hidden rounded border-2 border-charcoal" style={{ aspectRatio: fs ? undefined : "16 / 9", height: fs ? "70vh" : undefined, touchAction: "none" }}>
-        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 600, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 1.35 }}>
+        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 450, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 1.18 }}>
           <Scene {...props} ctl={ctl} onUi={onUi} onHour={tweenHour} manual={manual} hour={hour} roofsOn={roofsOn} activeId={activeId} onSelect={setActiveId} onReady={() => setReady(true)} bridge={bridge} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
