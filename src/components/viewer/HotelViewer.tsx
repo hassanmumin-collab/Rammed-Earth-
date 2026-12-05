@@ -463,7 +463,7 @@ export default function HotelViewer(props: HotelViewerProps) {
     if (!canvas || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) { setRecStatus("This browser cannot record video. Use Chrome or Edge on a computer."); return; }
     // MP4 (H.264) plays everywhere, WhatsApp and phones included; WebM is the fallback. "small" is 480p at a low bit rate for sending; "hd" is 720p.
     const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
-    const ext = mime?.startsWith("video/mp4") ? "mp4" : "webm", outW = preset === "hd" ? 1280 : 854, bps = preset === "hd" ? 2_500_000 : 450_000;
+    const ext = mime?.startsWith("video/mp4") ? "mp4" : "webm", outW = preset === "hd" ? 1280 : 854, bps = preset === "hd" ? 3_500_000 : 450_000;
     // the recording is the 3D picture with the name of the place along the bottom, so the video says what it is showing
     const out = document.createElement("canvas"), g2 = out.getContext("2d")!;
     out.width = outW; out.height = Math.round((outW * canvas.height) / canvas.width) & ~1;
@@ -552,6 +552,7 @@ export default function HotelViewer(props: HotelViewerProps) {
         <button type="button" data-testid="hotel-fullscreen" className={btn} onClick={toggleFs}>{fs ? "Exit full screen" : "Full screen"}</button>
         <button type="button" data-testid="hotel-screenshot" className={btn} onClick={shot}>Save a PNG</button>
         {props.canRecord && <button type="button" data-testid="hotel-record" className={btn} onClick={() => void record("small")} disabled={recording}>{recording ? `Recording: ${stop?.label ?? "starting"}` : "Save the whole tour as a small video (MP4, for WhatsApp)"}</button>}
+        {props.canRecord && !recording && <button type="button" data-testid="hotel-record-hd" className={btn} onClick={() => void record("hd")}>Save it in high quality (MP4, large file)</button>}
       </div>
       {props.canRecord && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. It is saved as a small MP4 file."}</p>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
