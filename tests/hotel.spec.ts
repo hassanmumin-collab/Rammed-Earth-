@@ -120,7 +120,7 @@ test.describe("hacienda: two floors of rooms around the courtyard", () => {
     for (const t of tour) for (const q of t.walk ?? []) { expect(q[0]).toBeGreaterThan(-1); expect(q[0]).toBeLessThan(site.width_m + 1); expect(q[2]).toBeGreaterThan(-1); expect(q[2]).toBeLessThan(site.depth_m + 1); }
     for (const t of tour.filter((x) => x.turnSeconds)) { expect(t.turnSeconds).toBeGreaterThanOrEqual(10); expect(t.look).toBeDefined(); }       // every walked place ends with a full turn
     const room = tour.find((t) => t.id === "room")!;
-    expect(room.walk![0]![1]).toBeLessThan(2); expect(room.walk![room.walk!.length - 1]![2], "ends well inside the room").toBeLessThan(hotel.dims.room_depth_m - 1.5);
+    expect(room.walk![0]![1], "the walk to the room starts on the first floor, at the restaurant").toBeGreaterThan(4.5); expect(room.walk![room.walk!.length - 1]![1]).toBeLessThan(2); expect(room.walk![room.walk!.length - 1]![2], "ends well inside the room").toBeLessThan(hotel.dims.room_depth_m - 1.5);
     expect(room.look![2], "looks towards the outer wall with the window").toBeLessThan(0);
   });
   test("a lift: inside the public block at the courtyard end, big enough for a wheelchair, and clear of the stairs", () => {

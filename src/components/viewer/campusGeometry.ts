@@ -1,7 +1,6 @@
 // Procedural concept model of the campus around the hotel and the hall: perimeter wall, corner towers, the main gate, the pedestrian gate, the chicane,
 // the guard post, the inspection bay, the barrier line, the car park with parked cars, lawns, fruit trees and shade trees. All sizes come from content/models/campus.json.
 // World axes are the hotel's: x east, y up, z south.
-import { buildCar, CAR_KINDS } from "./carGeometry";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -216,18 +215,20 @@ export function buildCampus(C: CampusLayout, c: CampusDims, tile: number): Campu
   for (const [bxx, bzz] of C.bollards) { add("stone", new THREE.CylinderGeometry(0.17, 0.2, 0.95, 14).translate(bxx, 0.475, bzz)); add("brass", new THREE.CylinderGeometry(0.17, 0.17, 0.04, 14).translate(bxx, 0.96, bzz)); }
   for (const [pxx, pzz] of C.planters) { rb("stone", [pxx - 0.75, pxx + 0.75], [0, 1.0], [pzz - 0.75, pzz + 0.75], 0.08); bx("soil", [pxx - 0.65, pxx + 0.65], [1.0, 1.06], [pzz - 0.65, pzz + 0.65]); buildTree({ x: pxx, z: pzz, y: 1.05, height: 1.6, spread: 0.8, trunkR: 0.04, leaves: 50, leafSize: 0.5, seed: Math.floor(pxx * 5 + pzz * 3) + 1100 }, T); }
   const rd = C.road, ai = C.aisle;
-  bx("asphalt", [ai.x, ai.x + ai.w], [-0.2, 0], [ai.z - C.stalls[0]!.d, ai.z + ai.d]); bx("asphalt", [rd.x, rd.x + rd.w], [-0.2, 0], [rd.z, rd.z + rd.d]);
+  bx("asphalt", [ai.x, ai.x + ai.w], [-0.2, 0], [ai.z, ai.z + ai.d]); for (const l of C.lot) bx("asphalt", [l.x, l.x + l.w], [-0.2, 0.014], [l.z, l.z + l.d]); bx("asphalt", [rd.x, rd.x + rd.w], [-0.2, 0], [rd.z, rd.z + rd.d]);
   bx("stone", [ai.x, ai.x + ai.w], [0, 0.12], [rd.z - 0.5, rd.z - 0.3]); bx("stone", [rd.x, rd.x + rd.w], [0, 0.12], [rd.z + rd.d + 0.3, rd.z + rd.d + 0.5]);                    // kerbs
   for (let x = rd.x + 2; x < rd.x + rd.w - 2; x += 6) bx("paint", [x, x + 3], [0.002, 0.012], [rd.z + rd.d / 2 - 0.08, rd.z + rd.d / 2 + 0.08]);
   for (const zz of [rd.z + 0.25, rd.z + rd.d - 0.25]) bx("paint", [rd.x, rd.x + rd.w], [0.002, 0.012], [zz - 0.06, zz + 0.06]);
   bx("asphalt", [C.apron.x, C.apron.x + C.apron.w], [-0.2, 0], [C.apron.z, rd.z]);
   for (const s of C.stalls) {
-    bx("paint", [s.x, s.x + 0.08], [0.002, 0.012], [s.z, s.z + s.d]); bx("paint", [s.x + s.w - 0.08, s.x + s.w], [0.002, 0.012], [s.z, s.z + s.d]);
-    if (s.tree) { rb("stone", [s.x + 0.12, s.x + s.w - 0.12], [0, 0.18], [s.z + 0.3, s.z + s.d - 0.3], 0.04); bx("soil", [s.x + 0.26, s.x + s.w - 0.26], [0.1, 0.2], [s.z + 0.44, s.z + s.d - 0.44]); continue; }
-    if (!s.car) continue;
-    buildCar(add, `car${s.colour}`, CAR_KINDS[(s.colour + (s.flip ? 1 : 0)) % 2]!, s.x + s.w / 2, s.z + s.d / 2, !!s.flip);
+    // a bay is marked, not occupied: side lines, a back line, a wheel stop, and a shade tree in a stone-edged bed in every seventh place
+    if (s.tree) { rb("stone", [s.x + 0.12, s.x + s.w - 0.12], [0, 0.2], [s.z + 0.3, s.z + s.d - 0.3], 0.04); bx("soil", [s.x + 0.26, s.x + s.w - 0.26], [0.1, 0.22], [s.z + 0.44, s.z + s.d - 0.44]); continue; }
+    bx("paint", [s.x, s.x + 0.1], [0.014, 0.022], [s.z, s.z + s.d]); bx("paint", [s.x + s.w - 0.1, s.x + s.w], [0.014, 0.022], [s.z, s.z + s.d]); bx("paint", [s.x, s.x + s.w], [0.014, 0.022], [s.z, s.z + 0.1]);
+    rb("stone", [s.x + 0.4, s.x + s.w - 0.4], [0.014, 0.12], [s.z + 0.35, s.z + 0.55], 0.04);
   }
-  for (const [tx, tz] of C.streetTrees) buildTree({ x: tx, z: tz, y: 0.2, height: 8.6 + r() * 1.2, spread: 3.1, trunkR: 0.24, leaves: 260, leafSize: 1.2, seed: 4000 + Math.floor(tx * 3 + tz) }, T);
+  const last = C.stalls[C.stalls.length - 1];
+  void last;
+  for (const [tx, tz] of C.streetTrees) buildTree({ x: tx, z: tz, y: 0.22, height: 8.6 + r() * 1.2, spread: 3.1, trunkR: 0.24, leaves: 260, leafSize: 1.2, seed: 4000 + Math.floor(tx * 3 + tz) }, T);
 
   // ---- inside the wall: low shrubs against it, fruit trees set well back, with fruit on them
   for (const [sx, sz] of C.shrubs) { treePit(sx, sz, 0.55, -0.04, 0.12, pit, false); buildTree({ x: sx, z: sz, y: 0.05, height: 1.0 + r() * 0.35, spread: 0.7 + r() * 0.25, trunkR: 0.03, leaves: 36, leafSize: 0.4, seed: 2000 + Math.floor(sx * 3 + sz * 7) }, T); }

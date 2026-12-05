@@ -91,10 +91,10 @@
     },
     {
       "id": "barrier",
-      "title": "Vehicle barrier line and parking",
+      "title": "Vehicle barrier line and car park",
       "kind": "design",
       "sources": [],
-      "note": "Outside the wall a line of stone bollards and large planters stands between the road and the wall, to stop vehicles reaching the wall at speed. The car park lies beyond that line, along the wall, with shade trees between the bays. Nothing is parked against the wall. More barriers will stand where the road turns towards the hotel; they are not shown in this model. The exact position of the barrier line and of the parking is for a security engineer to set."
+      "note": "Outside the wall a line of stone bollards and large planters stands between the road and the wall, to stop vehicles reaching the wall at speed. The car park is inside the wall, along the south side on both sides of the drive, well back from the wall, with its bays marked on the ground and shade trees between them. Nothing is parked against the wall or against a building. More barriers will stand where the road turns towards the hotel; they are not shown in this model. The exact position of the barrier line and of the parking is for a security engineer to set."
     },
     {
       "id": "tower",
@@ -125,13 +125,13 @@
         "id": "campus",
         "label": "The whole campus from above",
         "hour": 10,
-        "caption": "The whole campus from above, all the way round: the high rammed earth wall, the gate on the road side, the car park along the wall outside, the open landscaped ground inside, the hotel at one end and the meeting hall at the other, with the garden between."
+        "caption": "The whole campus from above, all the way round: the high rammed earth wall, the gate on the road side, the marked car park inside the wall, the open landscaped ground inside, the hotel at one end and the meeting hall at the other, with the garden between."
       },
       {
         "id": "forecourt",
         "label": "The road and the gate",
         "hour": 15,
-        "caption": "On the road side: the car park along the wall with shade trees between the bays, the line of bollards and planters that keeps vehicles from the wall, and the main gate with its forecourt, water channels and palms. The camera turns right round."
+        "caption": "On the road side: the line of bollards and planters that keeps vehicles from the wall, and the main gate with its forecourt, water channels and palms. The camera turns right round."
       },
       {
         "id": "arrival",
@@ -236,9 +236,9 @@
       },
       {
         "id": "wall-outside",
-        "label": "Along the outside: barrier line and parking",
+        "label": "Along the outside: barrier line",
         "hour": 15,
-        "caption": "Walking along the outside of the wall: the line of stone bollards and planters, then the car park beyond it with shade trees between the bays. The camera turns right round."
+        "caption": "Walking along the outside of the wall: the line of stone bollards and planters, then the road beyond it. The camera turns right round."
       },
       {
         "id": "wall-gate",

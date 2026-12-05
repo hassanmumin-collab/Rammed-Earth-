@@ -30,7 +30,7 @@ export interface CampusLayout {
   guard: Rect; bay: Rect;
   drive: Rect; dropoff: { x: number; z: number; r: number }; apron: Rect; road: Rect; aisle: Rect;
   bollards: [number, number][]; planters: [number, number][];
-  stalls: Stall[];
+  stalls: Stall[]; lot: Rect[];
   fruit: { x: number; z: number; kind: FruitKind }[]; shrubs: [number, number][]; streetTrees: [number, number][]; lamps: [number, number][];
   barrierZ: number;
 }
@@ -47,7 +47,7 @@ export function layoutCampus(H: HaciendaLayout, c: CampusDims): CampusLayout {
   const ts = c.tower_size_m;
   const corners: Rect[] = [[wall.x0, wall.z0], [wall.x1, wall.z0], [wall.x0, wall.z1], [wall.x1, wall.z1]].map(([x, z]) => ({ x: x! - ts / 2, z: z! - ts / 2, w: ts, d: ts }));
   const inner = wall.z1 - t / 2;                                                              // inner face of the south wall
-  const guard: Rect = { x: gate.x - 9.5, z: inner - 6.4, w: 4.2, d: 4.6 };
+  const guard: Rect = { x: gateX - 11, z: inner - 16.4, w: 4.2, d: 4.6 };
   const bay: Rect = { x: gateX - 3.6, z: inner - 16.4, w: 7.2, d: 6.2 };
   const drive: Rect = { x: gateX - c.drive_width_m / 2, z: c.dropoff_z_m + c.dropoff_radius_m, w: c.drive_width_m, d: wall.z1 - (c.dropoff_z_m + c.dropoff_radius_m) };
   const dropoff = { x: gateX, z: c.dropoff_z_m, r: c.dropoff_radius_m };
@@ -64,26 +64,31 @@ export function layoutCampus(H: HaciendaLayout, c: CampusDims): CampusLayout {
   for (let x = wall.x0 - 1; x <= wall.x1 + 1; x += c.bollard_spacing_m, k++) { if (inGap(x)) continue; if (k % 7 === 3) planters.push([x, barrierZ]); else bollards.push([x, barrierZ]); }
   for (const z of [wall.z0 - t / 2 - c.barrier_offset_m]) for (let x = wall.x0 - 1, j = 0; x <= wall.x1 + 1; x += c.bollard_spacing_m, j++) { if (j % 7 === 3) planters.push([x, z]); else bollards.push([x, z]); }
   for (const x of [wall.x0 - t / 2 - c.barrier_offset_m, wall.x1 + t / 2 + c.barrier_offset_m]) for (let z = wall.z0 - 1, j = 0; z <= wall.z1 + 1; z += c.bollard_spacing_m, j++) { if (j % 7 === 3) planters.push([x, z]); else bollards.push([x, z]); }
-  // the car park: bays at right angles to the wall, beyond the barrier line, on both sides of the gate approach, with a shade tree in every seventh place
-  const stalls: Stall[] = [], r = rngSeed(7777);
-  const runs: [number, number][] = [[wall.x0 + 4, gateX - c.gap_m / 2 - 3], [ped.x + ped.w / 2 + 4, wall.x1 - 4]];
-  for (const [a, b] of runs) for (let x = a, i = 0; x + c.parking_width_m <= b; x += c.parking_width_m, i++) {
-    const tree = i % 7 === 6; stalls.push({ x, z: bayZ0, w: c.parking_width_m, d: c.parking_depth_m, tree, car: !tree && r() < 0.62, colour: Math.floor(r() * 4), flip: r() < 0.5 });
+  // the car park is inside the wall, along the south side on both sides of the drive: one row of marked bays at right angles to an aisle that runs parallel to the wall.
+  // The bays are left empty and marked; a shade tree stands in a bed in every seventh place.
+  const stalls: Stall[] = [], lot: Rect[] = [];
+  const lotAisleZ = inner - 9.2, lotStallZ = lotAisleZ - c.parking_depth_m;
+  const runs: [number, number][] = [[wall.x0 + 10, gateX - 16], [gateX + 16, wall.x1 - 10]];
+  for (const [a, b] of runs) {
+    let last = a;
+    for (let x = a, i = 0; x + c.parking_width_m <= b; x += c.parking_width_m, i++) { stalls.push({ x, z: lotStallZ, w: c.parking_width_m, d: c.parking_depth_m, tree: i % 7 === 6, car: false, colour: 0, flip: false }); last = x + c.parking_width_m; }
+    lot.push({ x: a, z: lotStallZ, w: last - a, d: c.parking_depth_m + c.aisle_m });
   }
+  lot.push({ x: gateX - 16, z: lotAisleZ, w: 32, d: c.aisle_m });                              // the aisle crosses the drive, south of the inspection bay
   const streetTrees: [number, number][] = stalls.filter((s) => s.tree).map((s) => [s.x + s.w / 2, s.z + s.d * 0.45]);
   // inside the wall: low shrubs against it, fruit trees well back. Nothing within the clear zone of the gate, and nothing near the corner towers.
   const faceN = wall.z0 + t / 2, faceS = wall.z1 - t / 2, faceW = wall.x0 + t / 2, faceE = wall.x1 - t / 2;
   const fruit: CampusLayout["fruit"] = [], shrubs: [number, number][] = [];
   const fs = c.fruit_setback_m, sp = c.fruit_spacing_m, ss = c.shrub_setback_m;
   let n = 0;
-  const clearOfGate = (x: number, z: number) => !(Math.abs(x - gateX) < c.sight_clear_m && z > wall.z1 - 30) && !(Math.abs(x - (ped.x + ped.w / 2)) < 6 && z > wall.z1 - 14);
+  const clearOfGate = (x: number, z: number) => !(Math.abs(x - gateX) < c.sight_clear_m && z > wall.z1 - 30) && !(z > lotStallZ - 2 && (x < gateX - 14 || x > gateX + 14) ) && !(Math.abs(x - (ped.x + ped.w / 2)) < 6 && z > wall.z1 - 14);
   for (let x = wall.x0 + 12; x <= wall.x1 - 12; x += sp) { for (const z of [faceN + fs, faceS - fs]) if (clearOfGate(x, z)) fruit.push({ x, z, kind: FRUIT_ORDER[n++ % FRUIT_ORDER.length]! }); }
   for (let z = wall.z0 + 12 + sp; z <= wall.z1 - 12 - sp; z += sp) { for (const x of [faceW + fs, faceE - fs]) fruit.push({ x, z, kind: FRUIT_ORDER[n++ % FRUIT_ORDER.length]! }); }
   for (let x = wall.x0 + 8; x <= wall.x1 - 8; x += 2.6) { shrubs.push([x, faceN + ss]); if (Math.abs(x - gateX) > c.gate_width_m / 2 + 4 && Math.abs(x - (ped.x + ped.w / 2)) > 3.5) shrubs.push([x, faceS - ss]); }
   for (let z = wall.z0 + 8; z <= wall.z1 - 8; z += 2.6) for (const x of [faceW + ss, faceE - ss]) shrubs.push([x, z]);
   const lamps: [number, number][] = [];
   for (let z = dropoff.z + dropoff.r + 2; z < wall.z1 - 2; z += c.lamp_spacing_m) for (const sx of [-1, 1]) lamps.push([gateX + sx * (c.drive_width_m / 2 + 0.7), z]);
-  return { site: { w: W, d: D }, wall, gateX, gate, gateTowers, ped, corners, guard, bay, drive, dropoff, apron, road, aisle, bollards, planters, stalls, fruit, shrubs, streetTrees, lamps, barrierZ };
+  return { site: { w: W, d: D }, wall, gateX, gate, gateTowers, ped, corners, guard, bay, drive, dropoff, apron, road, aisle, bollards, planters, stalls, lot, fruit, shrubs, streetTrees, lamps, barrierZ };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -116,7 +121,8 @@ export function arrivalWalk(C: CampusLayout): V3[] {
 
 export function campusTour(C: CampusLayout, H: HaciendaLayout, hotel: HotelDims, hall: HallDims): TourStop[] {
   const y = 1.7, gx = C.gateX, cx = C.site.w / 2, cz = C.site.d / 2;
-  const gardenPath: V3[] = [arrivalStand(C), [gx, y, 41.0], [gx, y, 28.4], [40, y, 28.2], [31.0, y, 26.5], [30.6, y, 22.0], [31.7, 1.6, H.hall.cz]];
+  // the garden walk keeps to the paving: up the central path from the arrival court to the promenade, then along the promenade to the hotel entrance
+  const gardenPath: V3[] = [arrivalStand(C), [gx + 2.1, y, C.dropoff.z + 2.1], [gx + 3.0, y, C.dropoff.z], [gx + 2.1, y, C.dropoff.z - 2.1], [gx, y, C.dropoff.z - C.dropoff.r - 0.4], [gx, y, H.hall.cz + 9.5], [gx, y, H.hall.cz + 2.5], [gx - 3, 1.6, H.hall.cz], [gx - 9, 1.6, H.hall.cz], [H.block.x + H.block.w + 3.2, 1.6, H.hall.cz]];
   const hotelStops = hotelTour(H, hotel).filter((s) => ["lobby", "kitchen", "court", "balcony", "restaurant", "room", "bath"].includes(s.id));
   const hallStops = hallTour(hall).filter((s) => ["outside", "approach", "seating", "stage", "ceiling"].includes(s.id)).map((s) => shift(s, H.hall.cx, H.hall.cz));
   const id = (st: TourStop, to: string): TourStop => ({ ...st, id: to });

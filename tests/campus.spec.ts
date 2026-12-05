@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { model as hallSchema } from "../src/lib/model-schema";
 import { outerStairSteps, platformOuterRadius, rampLayout } from "../src/lib/hallLayout";
-import { layoutHacienda } from "../src/lib/hotelLayout";
+import { gardenPlan, layoutHacienda } from "../src/lib/hotelLayout";
 import { campusModel } from "../src/lib/campus-schema";
 import { campusTour, dropoffPalms, layoutCampus, wallTour, FRUIT_ORDER, type CampusDims } from "../src/lib/campusLayout";
 import { buildCampus } from "../src/components/viewer/campusGeometry";
@@ -77,23 +77,24 @@ test.describe("outside the wall: the barrier line and the car park", () => {
     const south = [...C.bollards, ...C.planters].filter(([, z]) => Math.abs(z - C.barrierZ) < 1e-6);
     for (const [x] of south) { expect(Math.abs(x - C.gateX)).toBeGreaterThanOrEqual(c.gap_m / 2 - 1e-6); expect(Math.abs(x - (C.ped.x + C.ped.w / 2))).toBeGreaterThan(1.5); }
   });
-  test("parking runs along the wall beyond the barrier line: never inside the wall, never against it, never across a gate approach", () => {
-    expect(C.stalls.length).toBeGreaterThan(40);
+  test("parking is inside the wall, along the south side: marked and empty, clear of the drive, the inspection bay and the guard post", () => {
+    expect(C.stalls.length).toBeGreaterThan(30);
+    const inner = C.wall.z1 - C.wall.t / 2;
     for (const s of C.stalls) {
-      expect(s.z, "beyond the barrier line").toBeGreaterThanOrEqual(C.barrierZ + c.parking_offset_m - 1e-9);
-      expect(s.z - C.wall.z1, "well away from the wall").toBeGreaterThan(c.barrier_offset_m);
-      expect(s.x + s.w <= C.gateX - c.gap_m / 2 + 1e-9 || s.x >= C.gateX + c.gap_m / 2 - 1e-9, "not across the gate approach").toBe(true);
-      expect(s.x + s.w <= C.ped.x - 1 || s.x >= C.ped.x + C.ped.w + 1, "not across the pedestrian gate").toBe(true);
-      expect(s.z + s.d, "in front of the aisle, not on the road").toBeLessThanOrEqual(C.aisle.z + 1e-9);
+      expect(s.z + s.d, "inside the wall, with an aisle between the bays and the wall").toBeLessThan(inner - 5);
+      expect(s.z, "south of the hotel").toBeGreaterThan(C.site.d + 6);
+      expect(Math.abs(s.x + s.w / 2 - C.gateX), "not across the drive").toBeGreaterThan(14);
+      expect(s.car, "bays are empty").toBe(false);
+      const overlap = s.x < C.guard.x + C.guard.w && s.x + s.w > C.guard.x && s.z < C.guard.z + C.guard.d && s.z + s.d > C.guard.z;
+      expect(overlap, "not on the guard post").toBe(false);
     }
-    expect(C.stalls.filter((s) => s.tree).length, "shade trees between the bays").toBeGreaterThan(5);
-    expect(C.stalls.filter((s) => s.car).length, "some bays have cars").toBeGreaterThan(15);
+    expect(C.stalls.filter((s) => s.tree).length, "shade trees between the bays").toBeGreaterThan(3);
   });
 });
 
 test.describe("inside the wall: shrubs and fruit trees", () => {
   test("fruit trees stand well back from the wall, so none is within reach of its top and no branch overhangs it", () => {
-    expect(C.fruit.length).toBeGreaterThan(40);
+    expect(C.fruit.length).toBeGreaterThan(30);
     for (const f of C.fruit) {
       const d = Math.min(f.x - (C.wall.x0 + c.wall_thickness_m / 2), (C.wall.x1 - c.wall_thickness_m / 2) - f.x, f.z - (C.wall.z0 + c.wall_thickness_m / 2), (C.wall.z1 - c.wall_thickness_m / 2) - f.z);
       expect(d, `${f.kind} at ${f.x},${f.z}`).toBeGreaterThanOrEqual(c.fruit_setback_m - 1e-6);
@@ -152,7 +153,7 @@ test.describe("the model carries what it should", () => {
   });
   test("the geometry builds: a wall with piers, towers, a gate with sliding leaves, cars, trees, fruit and a barrier line", () => {
     const m = buildCampus(C, c, 1.2);
-    for (const k of ["earth", "stone", "tile", "asphalt", "paint", "car0", "car1", "car2", "car3", "carGlass", "tyre", "leaves", "bark", "fronds", "palmTrunk", "grass", "water", "fruit0", "fruit1", "fruit3"]) expect(m.geo[k]?.attributes.position?.count ?? 0, k).toBeGreaterThan(0);
+    for (const k of ["earth", "stone", "tile", "asphalt", "paint", "leaves", "bark", "fronds", "palmTrunk", "grass", "water", "fruit0", "fruit1", "fruit3"]) expect(m.geo[k]?.attributes.position?.count ?? 0, k).toBeGreaterThan(0);
     expect(m.doors.map((d) => d.id).sort()).toEqual(["gate-left", "gate-right", "pedestrian"]);
     for (const d of m.doors) { expect(d.axis).toBe("x"); expect(d.radius).toBeGreaterThan(4); }
     expect(m.lights.length).toBeGreaterThan(8);
@@ -171,5 +172,34 @@ test.describe("no trees on paths, and every tree in a bed of soil", () => {
     const m = buildCampus(C, c, 1.2);
     expect(m.geo.soil!.attributes.position!.count).toBeGreaterThan(C.fruit.length * 40);
     expect(m.geo.stone!.attributes.position!.count).toBeGreaterThan(C.fruit.length * 40);
+  });
+});
+
+test.describe("the walks keep to the paths", () => {
+  test("no walking stop of the campus tour passes within a metre of a tree trunk, palm or shrub on the ground", () => {
+    const cc = H.courtyard, plan = gardenPlan(H, hotel.dims);
+    const courtyardTrees: [number, number][] = [[cc.x + 1.1, cc.z + cc.d * 0.45], [cc.x + 1.1, cc.z + cc.d * 0.25], [cc.x + 4.3, cc.z + cc.d - 2.2], [cc.x + 1.1, cc.z + cc.d * 0.82]];
+    const trunks: [number, number][] = [...C.fruit.map((f) => [f.x, f.z] as [number, number]), ...C.shrubs, ...dropoffPalms(C), ...C.streetTrees, ...plan.trees, ...plan.palms, ...courtyardTrees];
+    const camp = campusTour(C, H, hotel.dims, hd), bad: string[] = [];
+    for (const st of camp) {
+      if (!st.walk) continue;
+      for (let i = 0; i + 1 < st.walk.length; i++) {
+        const a = st.walk[i]!, b = st.walk[i + 1]!, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.2));
+        for (let k = 0; k <= n; k++) {
+          const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, z = a[2] + (b[2] - a[2]) * k / n;
+          if (y > 2.2) continue;
+          for (const [tx, tz] of trunks) { const dd = Math.hypot(x - tx, z - tz); if (dd <= 0.9) bad.push(`${st.id} passes a trunk at ${tx.toFixed(1)},${tz.toFixed(1)} (${dd.toFixed(2)} m)`); }
+        }
+      }
+    }
+    expect([...new Set(bad)]).toEqual([]);
+  });
+  test("the walk from the hotel's first floor to the guest room goes down the stairs", () => {
+    const tour = campusTour(C, H, hotel.dims, hd), room = tour.find((t) => t.id === "room")!, rest = tour.find((t) => t.id === "restaurant")!;
+    expect(room.cut, "walked, not cut").toBe(false);
+    expect(room.walk![0]).toEqual(rest.walk![rest.walk!.length - 1]);
+    const ys = room.walk!.map((p) => p[1]);
+    expect(Math.max(...ys)).toBeGreaterThan(4.5); expect(ys[ys.length - 1]).toBeLessThan(2);
+    for (let i = 1; i < ys.length; i++) expect(Math.abs(ys[i]! - ys[i - 1]!), "no jump in height").toBeLessThan(2.1);
   });
 });

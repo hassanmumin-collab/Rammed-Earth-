@@ -330,7 +330,7 @@ function Scene(props: SceneProps) {
     return () => { bridge.current = null; };
   });
 
-  const sunI = 3.4 * smooth(0, 25, alt);
+  const sunI = 2.4 * smooth(0, 25, alt);
   const warm = new THREE.Color("#ffd9a8").lerp(new THREE.Color("#fff4e0"), smooth(5, 35, alt));
   const maxPolar = preset.inside ? Math.PI - 0.02 : Math.PI / 2 - 0.01;
   const markerStyle = (active: boolean, shown = true): React.CSSProperties => ({ display: shown ? "block" : "none", width: 28, height: 28, borderRadius: 14, border: "2px solid #2b2623", background: active ? "#a8472a" : "#f3e9d8", color: active ? "#fff" : "#2b2623", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,.4)" });
@@ -341,8 +341,8 @@ function Scene(props: SceneProps) {
     <>
       <color attach="background" args={[bg]} />
       <fog attach="fog" args={[bg, 140, 320]} />
-      <hemisphereLight args={["#cfe0ea", "#b39a72", 0.35 + 1.05 * day + 0.06 * night]} />
-      <ambientLight intensity={0.15 + 0.35 * day} />
+      <hemisphereLight args={["#cfe0ea", "#b39a72", 0.22 + 0.6 * day + 0.06 * night]} />
+      <ambientLight intensity={0.1 + 0.2 * day} />
       <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
         shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-camera-near={1} shadow-camera-far={220} />
       <directionalLight position={[-20, 25, 10]} color="#8aa0c8" intensity={0.5 * night} />
@@ -545,13 +545,13 @@ export default function Viewer(props: ViewerProps) {
     <div ref={wrapRef} data-testid="viewer" data-ready={ready ? "true" : "false"} data-preset={presetId} data-cutaway={cutaway ? "true" : "false"} data-hour={hour}
       data-sun-altitude={sun.altitudeDeg.toFixed(2)} data-sun-azimuth={sun.azimuthDeg.toFixed(2)} data-seq-active={ui.active ? "true" : "false"} data-seq-stage={ui.active ? stage.id : ""} data-tour-stop={tstop ? tstop.id : ""} data-tour-phase={tui.phase} data-tour-playing={tui.playing ? "true" : "false"} className="bg-sand">
       <div className="relative w-full overflow-hidden rounded border-2 border-charcoal" style={{ aspectRatio: fs ? undefined : "16 / 9", height: fs ? "70vh" : undefined, touchAction: "none" }}>
-        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 500, position: [-40, 30, 40] }} gl={{ antialias: true, toneMappingExposure: 1.35 }}>
+        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 500, position: [-40, 30, 40] }} gl={{ antialias: true, toneMappingExposure: 1.0 }}>
           <Scene {...props} tctl={tctl} onTourUi={setTui} onTourHour={tweenHour} manual={manual} hour={hour} presetId={presetId} cutaway={cutaway} activeId={activeId} seqOn={ui.active} seq={seq} bridge={bridge} onSelect={setActiveId} onReady={() => setReady(true)} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="viewer-loading">Loading the 3D model</p>}
         <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: tui.fade }} data-testid="viewer-fade" />
-        {ui.active && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="seq-caption">{stage.title}</p>}
-        {tstop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="tour-caption-bar">{tui.idx + 1} of {tour.length}: {tstop.label}</p>}
+        {ui.active && <p className="pointer-events-none absolute bottom-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded bg-charcoal/80 px-4 py-1.5 text-center text-base font-semibold text-white" data-testid="seq-caption">{stage.title}</p>}
+        {tstop && <p className="pointer-events-none absolute bottom-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded bg-charcoal/80 px-4 py-1.5 text-center text-base font-semibold text-white" data-testid="tour-caption-bar">{tui.idx + 1} of {tour.length}: {tstop.label}</p>}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Camera views">

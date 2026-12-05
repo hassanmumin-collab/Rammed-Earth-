@@ -348,8 +348,6 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   { const hood = new THREE.CylinderGeometry(0.64, 1.84, 0.55, 4, 1); hood.rotateY(Math.PI / 4); hood.scale(1, 1, 0.5); hood.translate((ix0 + ix1) / 2, 2.55, (iz0 + iz1) / 2); add("steel", hood); }
   rb("steel", [(ix0 + ix1) / 2 - 0.4, (ix0 + ix1) / 2 + 0.4], [2.8, 3.1], [(iz0 + iz1) / 2 - 0.22, (iz0 + iz1) / 2 + 0.22], 0.01);
   bx("glow", [ix0 + 0.3, ix1 - 0.3], [2.27, 2.285], [iz0 + 0.3, iz1 - 0.3]);
-  bx("brass", [ix0 + 0.15, ix1 - 0.15], [1.78, 1.795], [(iz0 + iz1) / 2 - 0.01, (iz0 + iz1) / 2 + 0.01]);          // pot rail with hanging pots and ladles
-  for (let k = 0; k < 5; k++) { const x = ix0 + 0.4 + k * 0.46, rr = 0.09 + (k % 3) * 0.02; bx("brass", [x - 0.004, x + 0.004], [1.62, 1.78], [(iz0 + iz1) / 2 - 0.004, (iz0 + iz1) / 2 + 0.004]); add("steel", new THREE.CylinderGeometry(rr, rr * 0.9, 0.11, 18).translate(x, 1.54, (iz0 + iz1) / 2)); bx("brass", [x + rr, x + rr + 0.09], [1.56, 1.575], [(iz0 + iz1) / 2 - 0.012, (iz0 + iz1) / 2 + 0.012]); }
   steelPanel([kx0, kx0 + 0.7], [0.04, 0.88], [kz0, kz1 - 1.6], 0.012); steelPanel([kx0, kx0 + 0.72], [0.88, 0.92], [kz0, kz1 - 1.6], 0.01);   // west run of counters
   for (let z = kz0 + 0.55; z < kz1 - 1.9; z += 0.6) { bx("stoneDark", [kx0 + 0.7, kx0 + 0.704], [0.1, 0.84], [z, z + 0.006]); bx("brass", [kx0 + 0.704, kx0 + 0.73], [0.7, 0.714], [z + 0.1, z + 0.4]); }
   for (const zA of [kz0 + 0.1, kz0 + 1.1]) { rb("steel", [kx0, kx0 + 0.65], [0.92, 2.1], [zA + 0.0, zA + 0.9], 0.02); rb("tv", [kx0 + 0.65, kx0 + 0.664], [1.1, 1.7], [zA + 0.1, zA + 0.8], 0.01); bx("steel", [kx0 + 0.664, kx0 + 0.69], [1.74, 1.76], [zA + 0.12, zA + 0.78]); rb("tv", [kx0 + 0.65, kx0 + 0.658], [1.82, 1.92], [zA + 0.2, zA + 0.7], 0.005); }
@@ -442,14 +440,8 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   for (let x = Lk.x; x <= xe + 0.01; x += 1.0) bx("timber", [x - 0.06, x + 0.06], [3.0, 3.16], [cz - 1.65, cz + 1.65]);                                        // cross beams
   for (let k = 0; k < 14; k++) bx("timber", [Lk.x, xe], [3.16, 3.2], [cz - 1.5 + k * 0.23 - 0.025, cz - 1.5 + k * 0.23 + 0.025]);                              // slatted roof: shade without a solid lid
 
-  // ---- courtyard: pergola, bar, standing tables, low bollard lights
-  const pe = c.x + c.w - 1.2;
-  for (const z of [c.z + 11.5, c.z + 15.5, c.z + 19.5]) for (const x of [pe - 1.7, pe]) bx("timber", [x - 0.07, x + 0.07], [0, 2.7], [z - 0.07, z + 0.07]);
-  for (const z of [c.z + 11.5, c.z + 15.5, c.z + 19.5]) bx("timber", [pe - 1.85, pe + 0.15], [2.7, 2.8], [z - 0.06, z + 0.06]);
-  for (let z = c.z + 11.5; z <= c.z + 19.5; z += 0.55) bx("timber", [pe - 1.9, pe + 0.2], [2.8, 2.85], [z - 0.025, z + 0.025]);
-  bx("earth", [c.x + c.w - 0.9, c.x + c.w], [0, 1.1], [c.z + 12, c.z + 15.5]);
-  bx("stone", [c.x + c.w - 1.0, c.x + c.w], [1.1, 1.17], [c.z + 11.9, c.z + 15.6]);
-  for (const [tx, tz] of [[pe - 0.9, c.z + 17.2], [pe - 1.6, c.z + 18.6], [K.x + K.w / 2 - 1.4, K.z - 0.7], [K.x + K.w / 2 + 1.4, K.z - 0.9], [K.x + K.w / 2, K.z + K.d + 0.8]] as const) {
+  // ---- courtyard: standing tables on the pool deck and low bollard lights. Nothing stands on the walk from the lobby door along the east side of the courtyard.
+  for (const [tx, tz] of [[K.x + K.w / 2 - 1.4, K.z - 0.7], [K.x + K.w / 2 + 1.4, K.z - 0.9], [K.x + K.w / 2, K.z + K.d + 0.8]] as const) {
     bx("timberDark", [tx - 0.05, tx + 0.05], [0, 1.05], [tz - 0.05, tz + 0.05]);
     add("deck", new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20).translate(tx, 1.08, tz));
   }
@@ -458,9 +450,10 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     add("glow", new THREE.CylinderGeometry(0.07, 0.07, 0.08, 8).translate(bxx, 0.54, bz));
   }
   // ---- trees: broad shade trees in the courtyard, tall shade trees outside the outer walls (set apart from the walls)
-  const inner: [number, number][] = [[c.x + 1.1, c.z + c.d * 0.45], [c.x + c.w - 1.0, c.z + c.d * 0.3], [c.x + c.w - 1.0, c.z + c.d * 0.72], [c.x + 1.1, c.z + c.d * 0.82]];
+  // none stands in front of the lobby's glass or its door to the courtyard, nor within the canopy's reach of the glass
+  const inner: [number, number][] = [[c.x + 1.1, c.z + c.d * 0.45], [c.x + 1.1, c.z + c.d * 0.25], [c.x + 4.3, c.z + c.d - 2.2], [c.x + 1.1, c.z + c.d * 0.82]];
   const pit = { soil: [] as THREE.BufferGeometry[], ring: [] as THREE.BufferGeometry[] };     // every tree stands in a bed of soil, not out of paving
-  inner.forEach(([x, z], i) => { const y = treePit(x, z, 1.3, 0, 0.34, pit, true); buildTree({ x, z, y, height: 7.4 + (i % 2) * 0.8, spread: 3.0, trunkR: 0.2, leaves: 260, leafSize: 1.15, seed: 101 + i * 37 }, T); });
+  inner.forEach(([x, z], i) => { const y = treePit(x, z, 1.3, 0, 0.34, pit, true); buildTree({ x, z, y, height: 7.4 + (i % 2) * 0.8, spread: 2.6, trunkR: 0.2, leaves: 260, leafSize: 1.15, seed: 101 + i * 37 }, T); });
   const outer: [number, number][] = [];
   const zoneW = H.zone.w;
   for (let x = 3.0; x < zoneW - 1.5; x += 6.4) { outer.push([x, -dims.tree_gap_m]); outer.push([x + 2.0, D + dims.tree_gap_m]); }

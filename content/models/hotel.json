@@ -104,7 +104,7 @@
       "title": "Pool and stone deck",
       "kind": "design",
       "sources": [],
-      "note": "The pool has a stone deck all round it, so no earth wall stands on the water's edge. The deck drains away from the walls. Standing tables and a small bar make a place to meet beside the pool."
+      "note": "The pool has a stone deck all round it, so no earth wall stands on the water's edge. The deck drains away from the walls. Standing tables make a place to meet beside the pool."
     },
     {
       "id": "stairs",
@@ -215,7 +215,7 @@
         "id": "court",
         "label": "Courtyard",
         "hour": 12,
-        "caption": "Out into the courtyard: the pool and its stone deck, shade trees, the pergola and bar, and the rammed earth arcade and timber balcony all round."
+        "caption": "Out into the courtyard: the pool and its stone deck, shade trees, and the rammed earth arcade and timber balcony all round."
       },
       {
         "id": "balcony",

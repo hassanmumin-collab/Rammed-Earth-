@@ -86,21 +86,21 @@ function Scene(props: SceneProps) {
         // real-looking surfaces: each material has a texture drawn for it (grain, veining, weave, pebbling, brushing, tiling, paint) and a bump map from the same drawing
         const tx = (sf: Tx.Surface, rough: number, metal = 0, bump = 1, side: THREE.Side = THREE.FrontSide, offset = 0) => new THREE.MeshStandardMaterial({ map: sf.map, bumpMap: sf.bump, bumpScale: bump, roughness: rough, metalness: metal, side, polygonOffset: offset !== 0, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
         const T = {
-          oak: Tx.wood(28, 40, 1), walnut: Tx.wood(22, 22, 2), door: Tx.wood(20, 28, 3), marble: Tx.marble(88, 4, 42), dark: Tx.marble(24, 5, 46), deck: Tx.marble(78, 6, 55),
-          plaster: Tx.plaster(36, 30, 88, 8), tad: Tx.plaster(30, 38, 70, 12), fabric: Tx.fabric(38, 14, 82, 13), leather: Tx.leather(24, 42, 34, 14), cushion: Tx.fabric(20, 24, 52, 15, 3),
-          linen: Tx.fabric(40, 10, 92, 16, 3), rug: Tx.rugPattern(17), steel: Tx.steel(18), tileW: Tx.subwayTile(19), tileD: Tx.floorTile(20), drape: Tx.fabric(18, 22, 46, 21, 4), bark: Tx.bark(28, 24, 9), palm: Tx.palmBark(10),
+          oak: Tx.wood(28, 40, 1), walnut: Tx.wood(22, 22, 2), door: Tx.wood(20, 28, 3), marble: Tx.marble(76, 4, 42), dark: Tx.marble(24, 5, 46), deck: Tx.marble(68, 6, 55),
+          plaster: Tx.plaster(34, 26, 74, 8), tad: Tx.plaster(30, 34, 60, 12), fabric: Tx.fabric(36, 14, 66, 13), leather: Tx.leather(24, 42, 34, 14), cushion: Tx.fabric(20, 24, 52, 15, 3),
+          linen: Tx.fabric(40, 10, 80, 16, 3), rug: Tx.rugPattern(17), steel: Tx.steel(18), tileW: Tx.subwayTile(19), tileD: Tx.floorTile(20), drape: Tx.fabric(18, 22, 46, 21, 4), bark: Tx.bark(28, 24, 9), palm: Tx.palmBark(10),
         };
         mats = {
           earth: createEarthMaterial(tex, palette, palette.building_shades.hotel?.multiply ?? "#ffffff", 2 * dims.floor_height_m + 0.9, 0),
           hallEarth: createEarthMaterial(tex, palette, palette.building_shades.meeting_hall?.multiply ?? "#ffffff", hall.eaveY, hall.baseY),
           plaster: tx(T.plaster, 0.92, 0, 0.6), timber: tx(T.oak, 0.5, 0, 0.8), timberDark: tx(T.walnut, 0.45, 0, 0.8), leaf: tx(T.door, 0.5, 0, 0.8), tile: std("#94573f", 0.8, 0, THREE.DoubleSide),
           stone: tx(T.marble, 0.38, 0, 0.5, THREE.FrontSide, 1), deck: tx(T.deck, 0.6, 0, 0.5, THREE.FrontSide, -1), tadelakt: tx(T.tad, 0.28, 0, 0.5), poolTile: std("#5fa6b1", 0.35), linen: tx(T.linen, 0.9, 0, 1), rug: tx(T.rug, 1, 0, 0.8, THREE.FrontSide, -1),
-          brass: std("#c8a24a", 0.35, 0.85, THREE.DoubleSide), foliage: std("#4f7a3a", 0.9), trunk: std("#5a4129", 0.9), boundary: std("#c8a24a", 0.4, 0.6), ground: std("#cdb894", 1),
+          brass: std("#c8a24a", 0.35, 0.85, THREE.DoubleSide), foliage: std("#4f7a3a", 0.9), trunk: std("#5a4129", 0.9), boundary: std("#c8a24a", 0.4, 0.6), ground: std("#b4a07c", 1),
           water: new THREE.MeshStandardMaterial({ color: "#58b2c0", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.72, emissive: new THREE.Color("#2aa6b8"), emissiveIntensity: 0 }),
           glass: new THREE.MeshStandardMaterial({ color: "#a9c4cc", roughness: 0.04, metalness: 0.1, envMapIntensity: 1.4, transparent: true, opacity: 0.14, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0, depthWrite: false }),
           glow: glow("#ffd9a0"),
           stoneDark: tx(T.dark, 0.25, 0, 0.4, THREE.FrontSide, -1), steel: tx(T.steel, 0.32, 0.75, 0.4), fabric: tx(T.fabric, 0.95, 0, 1.2), sofa: tx(T.leather, 0.45, 0, 1.4), cushion: tx(T.cushion, 0.95, 0, 1.2),
-          drape: tx(T.drape, 1, 0, 1, THREE.DoubleSide), tileW: tx(T.tileW, 0.2, 0, 1.2), tileD: tx(T.tileD, 0.3, 0, 0.8), ceramic: std("#ece6d8", 0.25),
+          drape: tx(T.drape, 1, 0, 1, THREE.DoubleSide), tileW: tx(T.tileW, 0.2, 0, 1.2), tileD: tx(T.tileD, 0.3, 0, 0.8), ceramic: std("#d6cfbf", 0.25),
           shade: new THREE.MeshStandardMaterial({ color: "#f4e4c1", roughness: 0.9, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0.55, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }),
           art0: new THREE.MeshStandardMaterial({ map: Tx.painting("landscape", 31), roughness: 0.75 }), art1: new THREE.MeshStandardMaterial({ map: Tx.painting("abstract", 47), roughness: 0.75 }), art2: new THREE.MeshStandardMaterial({ map: Tx.painting("botanical", 59), roughness: 0.75 }),
           palmTrunk: tx(T.palm, 0.95, 0, 1.2),
@@ -112,16 +112,18 @@ function Scene(props: SceneProps) {
           fronds: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }),
           // the campus: the wall in a slightly deeper shade of the same earth, the road, cars, fruit, and the inside of the hall
           campusEarth: createEarthMaterial(tex, palette, palette.building_shades.perimeter_wall?.multiply ?? "#ffffff", props.campus ? props.campus.dims.wall_height_m : 4, 0),
-          asphalt: std("#3b3a38", 0.95), paint: std("#e8e4d8", 0.7), carGlass: new THREE.MeshStandardMaterial({ color: "#1c2a33", roughness: 0.05, metalness: 0.4 }), tyre: std("#161616", 0.85), rim: std("#b9bcc0", 0.25, 0.9), tail: new THREE.MeshStandardMaterial({ color: "#7d0f12", roughness: 0.3, emissive: "#3a0507" }),
+          asphalt: std("#3b3a38", 0.95), paint: std("#d4d0c2", 0.75), carGlass: new THREE.MeshStandardMaterial({ color: "#1c2a33", roughness: 0.05, metalness: 0.4 }), tyre: std("#161616", 0.85), rim: std("#b9bcc0", 0.25, 0.9), tail: new THREE.MeshStandardMaterial({ color: "#7d0f12", roughness: 0.3, emissive: "#3a0507" }),
           car0: std("#f1efe9", 0.35, 0.3), car1: std("#8e9296", 0.35, 0.5), car2: std("#26292e", 0.3, 0.5), car3: std("#9b3b27", 0.35, 0.4),
           fruit0: std("#d9902b", 0.6), fruit1: std("#8fbf3a", 0.6), fruit2: std("#e8d44a", 0.6), fruit3: std("#e8812a", 0.6),
           seatLeather: std("#8c4330", 0.55), slat: std("#5e3f27", 0.5), ceilingBack: std("#3a281b", 1, 0, THREE.DoubleSide), ceilingSlat: std("#8f6a43", 0.5), ceilingRing: std("#a67c4d", 0.5, 0, THREE.DoubleSide),
           stepLight: glow("#ffd9a0"), oculus: new THREE.MeshBasicMaterial({ color: "#ffe6bd", side: THREE.DoubleSide }), cove: glow("#ffd29a"), bulb: glow("#ffe3b0"),
           leaves: new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.5, alphaToCoverage: true, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }),
           // meeting hall
-          plinth: std("#9a8366", 0.95), hallRoof: std("#6a5547", 0.6, 0.15, THREE.DoubleSide), fascia: std("#7d5a38", 0.55, 0, THREE.DoubleSide), platform: std("#cdbd9b", 0.6), trim: std("#a8977a", 0.7),
-          rampStone: std("#cdbd9b", 0.65, 0, THREE.DoubleSide), carpet: std("#9b1c1c", 0.95, 0, THREE.DoubleSide), tier: std("#cbb995", 0.7), stageM: std("#8a6642", 0.45),
+          plinth: std("#9a8366", 0.95), hallRoof: std("#6a5547", 0.6, 0.15, THREE.DoubleSide), fascia: std("#7d5a38", 0.55, 0, THREE.DoubleSide), platform: std("#b3a483", 0.6), trim: std("#a8977a", 0.7),
+          rampStone: std("#b3a483", 0.65, 0, THREE.DoubleSide), carpet: std("#9b1c1c", 0.95, 0, THREE.DoubleSide), tier: std("#ae9d7a", 0.7), stageM: std("#8a6642", 0.45),
         };
+        // paint and stone straight from the texture are too bright under the sun: bring them down to the tone of real plaster, tile and limestone
+        for (const k of ["plaster", "stone", "tileW", "tileD", "tadelakt", "linen", "fabric", "ceramic", "deck", "paint"]) mats[k].color?.multiplyScalar(0.82);
         current = tex;
         setBuilt({ tex, hotel, hall, campus, mats });
       } else {
@@ -253,7 +255,7 @@ function Scene(props: SceneProps) {
     return () => { bridge.current = null; };
   });
 
-  const sunI = 3.4 * smooth(0, 25, alt);
+  const sunI = 2.3 * smooth(0, 25, alt);
   const warm = new THREE.Color("#ffd9a8").lerp(new THREE.Color("#fff4e0"), smooth(5, 35, alt));
   const pano = manual === "pano";
   const markerStyle = (active: boolean): React.CSSProperties => ({ width: 28, height: 28, borderRadius: 14, border: "2px solid #2b2623", background: active ? "#a8472a" : "#f3e9d8", color: active ? "#fff" : "#2b2623", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,.4)" });
@@ -264,8 +266,8 @@ function Scene(props: SceneProps) {
     <>
       <color attach="background" args={[bg]} />
       <fog attach="fog" args={[bg, 160, 340]} />
-      <hemisphereLight args={["#cfe0ea", "#b39a72", 0.35 + 0.85 * day + 0.08 * night]} />
-      <ambientLight intensity={0.2 + 0.35 * day} />
+      <hemisphereLight args={["#cfe0ea", "#b39a72", 0.22 + 0.55 * day + 0.08 * night]} />
+      <ambientLight intensity={0.1 + 0.2 * day} />
       <directionalLight ref={sunRef} color={warm} intensity={sunI} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
         shadow-camera-left={-(props.campus ? props.campus.shadowHalf[0] : layout.site.w / 2 + 12)} shadow-camera-right={props.campus ? props.campus.shadowHalf[0] : layout.site.w / 2 + 12} shadow-camera-top={props.campus ? props.campus.shadowHalf[1] : layout.site.d / 2 + 22} shadow-camera-bottom={-(props.campus ? props.campus.shadowHalf[1] : layout.site.d / 2 + 22)} shadow-camera-near={1} shadow-camera-far={260} />
       <directionalLight position={[-20, 25, 10]} color="#8aa0c8" intensity={0.5 * night} />
@@ -443,7 +445,24 @@ export default function HotelViewer(props: HotelViewerProps) {
     const canvas = wrapRef.current?.querySelector("canvas") as HTMLCanvasElement | null;
     if (!canvas || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) { setRecStatus("This browser cannot record video. Use Chrome or Edge on a computer."); return; }
     const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
-    const rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined);
+    // the recording is the 3D picture with the name of the place along the bottom, so the video says what it is showing
+    const out = document.createElement("canvas"), g2 = out.getContext("2d")!;
+    let live = true;
+    const paint = () => {
+      if (!live) return;
+      if (out.width !== canvas.width || out.height !== canvas.height) { out.width = canvas.width; out.height = canvas.height; }
+      g2.drawImage(canvas, 0, 0, out.width, out.height);
+      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(16, Math.round(h * 0.042));
+      if (fade > 0) { g2.fillStyle = `rgba(43,38,35,${fade})`; g2.fillRect(0, 0, out.width, h); }
+      if (label) {
+        g2.font = `600 ${fs}px system-ui, Segoe UI, Arial, sans-serif`; const tw = g2.measureText(label).width, padX = fs * 0.9, bh = fs * 1.9, bw = Math.min(out.width * 0.92, tw + padX * 2), x = (out.width - bw) / 2, y = h - bh - h * 0.04;
+        g2.fillStyle = "rgba(43,38,35,0.8)"; g2.beginPath(); g2.roundRect(x, y, bw, bh, fs * 0.3); g2.fill();
+        g2.fillStyle = "#fff"; g2.textBaseline = "middle"; g2.textAlign = "center"; g2.fillText(label, out.width / 2, y + bh / 2, bw - padX);
+      }
+      requestAnimationFrame(paint);
+    };
+    paint();
+    const rec = new MediaRecorder(out.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined);
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
@@ -452,7 +471,7 @@ export default function HotelViewer(props: HotelViewerProps) {
     const t0 = Date.now();
     await new Promise<void>((res) => { const id = window.setInterval(() => { const c = ctl.current; if ((c.idx >= tour.length - 1 && c.phase === "idle" && !c.playing) || Date.now() - t0 > 45 * 60 * 1000) { window.clearInterval(id); res(); } }, 500); });
     await new Promise((r) => window.setTimeout(r, 1500));
-    rec.stop(); await stopped;
+    rec.stop(); await stopped; live = false;
     const blob = new Blob(chunks, { type: mime ?? "video/webm" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "earthworks-campus-tour.webm";
@@ -467,6 +486,8 @@ export default function HotelViewer(props: HotelViewerProps) {
   if (!webgl) return <p className="rounded border-2 border-terracotta bg-white p-4" data-testid="no-webgl">This 3D view needs WebGL, which this browser does not offer.</p>;
   const active = activeId ? notes[`hotspot:${activeId}`] : null;
   const stop = ui.idx >= 0 ? tour[ui.idx] : null;
+  const overlayRef = useRef({ label: "", fade: 0 });
+  overlayRef.current = { label: stop ? stop.label : "", fade: ui.fade };
   const manual: "free" | "pano" = !ui.playing && stop && !stop.orbit && (ui.phase === "move" || ui.phase === "turn") ? "pano" : "free";
   const finished = ui.idx >= tour.length - 1 && ui.phase === "idle" && !ui.playing;
 
@@ -474,12 +495,12 @@ export default function HotelViewer(props: HotelViewerProps) {
     <div ref={wrapRef} data-testid="hotel-viewer" data-ready={ready ? "true" : "false"} data-hour={hour.toFixed(2)} data-roofs={roofsOn ? "on" : "off"}
       data-tour-stop={stop ? stop.id : ""} data-tour-phase={ui.phase} data-tour-playing={ui.playing ? "true" : "false"} className="bg-sand">
       <div className="relative w-full overflow-hidden rounded border-2 border-charcoal" style={{ aspectRatio: fs ? undefined : "16 / 9", height: fs ? "70vh" : undefined, touchAction: "none" }}>
-        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 450, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 1.18 }}>
+        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 450, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 0.95, preserveDrawingBuffer: !!props.canRecord }}>
           <Scene {...props} ctl={ctl} onUi={onUi} onHour={tweenHour} manual={manual} hour={hour} roofsOn={roofsOn} activeId={activeId} onSelect={setActiveId} onReady={() => setReady(true)} bridge={bridge} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
         <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: ui.fade }} data-testid="hotel-fade" />
-        {stop && <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-sm font-semibold" data-testid="hotel-tour-caption-bar">{props.campus ? stop.label : `${ui.idx + 1} of ${tour.length}: ${stop.label}`}</p>}
+        {stop && <p className="pointer-events-none absolute bottom-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded bg-charcoal/80 px-4 py-1.5 text-center text-base font-semibold text-white" data-testid="hotel-tour-caption-bar">{props.campus ? stop.label : `${ui.idx + 1} of ${tour.length}: ${stop.label}`}</p>}
       </div>
 
       <section className="mt-3 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="hotel-tour-panel">

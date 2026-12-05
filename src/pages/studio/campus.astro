@@ -17,7 +17,7 @@ const fruit = S.C.fruit.length, bays = S.C.stalls.filter((x) => !x.tree).length;
   <div class="mx-auto max-w-5xl px-6 py-16">
     <p class="mb-2 text-sm"><a href="/studio/" class="underline">3D Studio</a></p>
     <h1 class="mb-4 text-4xl font-semibold">Campus</h1>
-    <p class="mb-6 max-w-2xl">The perimeter wall with its gate, the car park along the wall, the open landscaped ground and the fruit trees inside it, the hotel and the meeting hall, in one scene. One tour takes you all the way round the whole campus from above, then to the gate, through it and into the garden, then into the hotel and the meeting hall.</p>
+    <p class="mb-6 max-w-2xl">The perimeter wall with its gate, the marked car park inside the wall, the open landscaped ground and the fruit trees inside it, the hotel and the meeting hall, in one scene. One tour takes you all the way round the whole campus from above, then to the gate, through it and into the garden, then into the hotel and the meeting hall.</p>
     <div class="mb-6"><ConceptLabel /></div>
     <div class="mb-6"><SecurityLabel /></div>
     <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
@@ -33,7 +33,7 @@ const fruit = S.C.fruit.length, bays = S.C.stalls.filter((x) => !x.tree).length;
       <p data-testid="campus-status">{S.campus.status_note}</p>
       <ul class="list-disc space-y-1 pl-6">
         <li>The land is {S.hotel.site.plots} plots of {S.hotel.site.plot_side_m} m by {S.hotel.site.plot_side_m} m. The perimeter wall stands outside them, with a band of open ground about {S.cdims.standoff_m} m wide between the wall and the hotel and the hall. That width is an assumption for the picture.</li>
-        <li>The car park has {bays} places, along the outside of the south wall and beyond the line of bollards, not against the wall. No parking stands against any building. There are {fruit} fruit trees inside the wall.</li>
+        <li>The car park is inside the wall, along the south side on both sides of the drive, with {bays} marked places, well back from the wall. No parking stands against any building. There are {fruit} fruit trees inside the wall.</li>
         <li>Every note on this page is a design choice in this illustration. None makes a technical or security claim, so none has a source. Where a source for a security statement is needed, it is still to be found and read.</li>
         <li>The fruit species are a concept; a horticulturist confirms the final list. Planting is kept away from the wall and from the lines of sight from the gate and the corner towers.</li>
       </ul>

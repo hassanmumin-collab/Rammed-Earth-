@@ -24,7 +24,7 @@ const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coo
       hotspots={S.campus.hotspots.map((h) => ({ id: h.id, title: h.title }))} aerial={S.aerial} tour={S.wallTourStops} tourTitle={S.campus.wall_tour.title} anchors={S.anchors}
       roomCount={S.H.roomCount} roomsPerFloor={S.H.roomsPerFloor} campus={{ layout: S.C, dims: S.cdims, shadowHalf: S.shadowHalf }}
       startTitle="3D model of the perimeter wall" startText="Take the tour round the wall, the gate and the open ground, move the sun and read the notes. It downloads about 0.4 MB when you start it."
-      tourIntro="One walk round the wall: from above, along the outside past the bollards and the car park, up to the main gate, through it and straight past the guard post to the inspection bay, to the pedestrian gate, along the inside past the shrubs and the fruit trees, and up on a corner tower. At each place the camera stands still and turns right round. Pause to look around yourself by dragging.">
+      tourIntro="One walk round the wall: from above, along the outside past the bollards, up to the main gate, through it and straight past the guard post to the inspection bay, to the pedestrian gate, along the inside past the shrubs and the fruit trees, and up on a corner tower. At each place the camera stands still and turns right round. Pause to look around yourself by dragging.">
       <div slot="fallback" class="min-h-[1000px] rounded border-2 border-charcoal bg-white/40 p-4" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
     </Viewer>
     <section class="mt-10 max-w-3xl space-y-2 text-sm" data-testid="wall-notes">
