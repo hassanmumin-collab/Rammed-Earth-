@@ -140,3 +140,11 @@
 - Courtyard trees no longer rise out of paving.
 - Both on-picture labels ("Concept visual, not a construction design" and the security label) are removed from all 3D pictures. Owner decision: they stay in the notes of each page, verbatim (SPEC 6.5 wording unchanged).
 - Whole-campus tour video: a "Save the whole tour as a video" button records the tour in the visitor's browser (WebM, real time) and downloads it to their computer.
+
+## M4 second fix round (2026-12-05)
+- Car park moved inside the wall (south side, both sides of the drive), bays marked and empty; the cars are removed. Outside, only the barrier line and the public road remain.
+- Paint, stone and tile toned down (lower exposure and sun, darker plaster, marble, tile and fabric), on the hall page too.
+- Courtyard: pergola, bar and two standing tables removed from the walk beside the lobby door; courtyard trees moved off the lobby glass and door. Kitchen: the hanging pot rail removed.
+- Walking tours follow paving: the campus garden walk goes round the fountain, up the central path and along the promenade; the hotel courtyard walk keeps to the paved strip. A test checks every walking stop stays a metre from every trunk.
+- Guest room: the tour walks from the restaurant back along the gallery and down the stairs to the room instead of cutting.
+- The name of the place is shown along the bottom of the picture on every 3D page and is drawn into the recorded campus video.
