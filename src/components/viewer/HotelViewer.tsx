@@ -552,9 +552,8 @@ export default function HotelViewer(props: HotelViewerProps) {
         <button type="button" data-testid="hotel-fullscreen" className={btn} onClick={toggleFs}>{fs ? "Exit full screen" : "Full screen"}</button>
         <button type="button" data-testid="hotel-screenshot" className={btn} onClick={shot}>Save a PNG</button>
         {props.canRecord && <button type="button" data-testid="hotel-record" className={btn} onClick={() => void record("small")} disabled={recording}>{recording ? `Recording: ${stop?.label ?? "starting"}` : "Save the whole tour as a small video (MP4, for WhatsApp)"}</button>}
-        {props.canRecord && !recording && <button type="button" data-testid="hotel-record-hd" className={btn} onClick={() => void record("hd")}>Save it in higher quality (MP4)</button>}
       </div>
-      {props.canRecord && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. For a larger picture, press Full screen first. It is saved as a WebM file."}</p>}
+      {props.canRecord && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. It is saved as a small MP4 file."}</p>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section aria-label="Hotspots">
           <h2 className="mb-2 text-lg font-semibold">Hotspots</h2>

@@ -158,9 +158,9 @@ export function buildCampus(C: CampusLayout, c: CampusDims, tile: number): Campu
     const x0 = sgn < 0 ? 0.08 : -lw + 0.0, x1 = sgn < 0 ? lw : -0.08;
     for (let yy = 0.5; yy < spring + 2.2; yy += 0.5) straps.push(box([sgn < 0 ? 0.04 : -lw + 0.04, sgn < 0 ? lw - 0.04 : -0.04], [yy - 0.05, yy + 0.05], [0.07, 0.1]));
     for (let yy = 0.55; yy < spring + 2.0; yy += 0.5) for (let xx = x0 + 0.3; xx < x1 - 0.2; xx += 0.5) studs.push(new THREE.SphereGeometry(0.045, 8, 6).translate(xx, yy, 0.1));
+    { const hx = sgn < 0 ? lw - 0.12 : -(lw - 0.12); straps.push(box([hx - 0.04, hx + 0.04], [1.0, 1.9], [0.07, 0.12])); }                       // the pull handle is part of the leaf: it swings with it
     doors.push({ id: sgn < 0 ? "gate-left" : "gate-right", centre: [hingeX, 0, gz + 0.1], dir: sgn, travel: 0, glass: new THREE.BufferGeometry(), frame: merge([leaf]), handle: merge([...studs, ...straps]), axis: "x", radius: 11, mat: "timberDark", swing: { sign: sgn < 0 ? 1 : -1, angle: 1.75 } });
   }
-  { const hz = gz + 0.1; for (const sgn of [-1, 1]) bx("brass", [gateX + sgn * 0.12 - 0.04, gateX + sgn * 0.12 + 0.04], [1.0, 1.9], [hz + 0.07, hz + 0.12]); }
   // forecourt outside the gate: honed stone with brass inlay lines, a water channel along each side, date palms in stone planters
   const ap = C.apron;
   bx("stoneDark", [ap.x, ap.x + ap.w], [-0.2, 0], [ap.z, ap.z + ap.d]);
