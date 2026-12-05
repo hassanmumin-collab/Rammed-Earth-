@@ -104,7 +104,7 @@ function Scene(props: SceneProps) {
           shade: new THREE.MeshStandardMaterial({ color: "#f4e4c1", roughness: 0.9, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0.55, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }),
           art0: new THREE.MeshStandardMaterial({ map: Tx.painting("landscape", 31), roughness: 0.75 }), art1: new THREE.MeshStandardMaterial({ map: Tx.painting("abstract", 47), roughness: 0.75 }), art2: new THREE.MeshStandardMaterial({ map: Tx.painting("botanical", 59), roughness: 0.75 }),
           palmTrunk: tx(T.palm, 0.95, 0, 1.2),
-          mirror: new THREE.MeshStandardMaterial({ color: "#e8eef0", roughness: 0.04, metalness: 0.15, emissive: new THREE.Color("#6d7a80"), emissiveIntensity: 0.28 }),
+          mirror: new THREE.MeshStandardMaterial({ color: "#a3afb4", roughness: 0.05, metalness: 0.55, envMapIntensity: 2.5, emissive: new THREE.Color("#5d6d73"), emissiveIntensity: 0.6 }),
           tv: new THREE.MeshStandardMaterial({ color: "#0b0b0e", roughness: 0.18, metalness: 0.3, emissive: new THREE.Color("#10151c"), emissiveIntensity: 0.6 }),
           curtain: new THREE.MeshStandardMaterial({ color: "#f6f1e6", roughness: 1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
           bark: tx(T.bark, 0.95, 0, 1.6), core: std("#2d4d22", 1), grass: std("#5f8b3d", 1), soil: std("#6b4f35", 1),
@@ -160,6 +160,8 @@ function Scene(props: SceneProps) {
   }, [built]); // eslint-disable-line react-hooks/exhaustive-deps
   // the campus has too many lamps for one scene; the four nearest to the camera are lit
   const campusLight = useRef<(THREE.PointLight | null)[]>([]);
+  const lampSlots = useRef<{ idx: number; cur: number }[]>([]);
+  const smDir = useRef(new THREE.Vector3()), dtRef = useRef(0.016);
   const campusLamps = useMemo<V3[]>(() => built?.campus ? [...built.campus.lights, ...built.hall.lightPositions.map((q) => [q[0] + layout.hall.cx, q[1], q[2] + layout.hall.cz] as V3), ...built.hotel.courtLights, ...built.hotel.roomLights] : [], [built, layout]);
 
   // ---- the tour: walk the path of each stop, stand still and turn right round, then go on to the next stop
@@ -195,12 +197,16 @@ function Scene(props: SceneProps) {
     const fin = new THREE.Vector3(...(st.look ?? [-1, -0.05, 0])).normalize();
     if (phase === "turn") {
       const yaw = Math.atan2(fin.z, fin.x) + Math.PI * 2 * t, cp = Math.cos(Math.asin(clamp01(Math.abs(fin.y)) * Math.sign(fin.y)));
-      look(cv.curve.getPointAt(1), new THREE.Vector3(Math.cos(yaw) * cp, fin.y, Math.sin(yaw) * cp).normalize(), true); return;
+      const e = t * t * (3 - 2 * t), yaw2 = Math.atan2(fin.z, fin.x) + Math.PI * 2 * e, dirT = new THREE.Vector3(Math.cos(yaw2) * cp, fin.y, Math.sin(yaw2) * cp).normalize();
+      void yaw; smDir.current.copy(dirT); look(cv.curve.getPointAt(1), dirT, true); return;
     }
     const pos = cv.curve.getPointAt(Math.min(1, t)), tan = cv.curve.getTangentAt(Math.min(1, t));
     const dir = new THREE.Vector3(tan.x, tan.y * 0.2, tan.z).normalize();
     if (st.look) dir.lerp(fin, smooth(0.85, 1, t)).normalize();
-    look(pos, dir, true);
+    // steady camera: the view direction follows the path through a low-pass filter, so corners, stairs and doorways never jerk the picture
+    const sm = smDir.current;
+    if (sm.lengthSq() < 1e-6 || (t <= 1e-4 && st.cut)) sm.copy(dir); else sm.lerp(dir, 1 - Math.exp(-dtRef.current / 0.4)).normalize();
+    look(pos, sm, true);
   };
   const advance = () => {
     const c = ctl.current;
@@ -211,10 +217,21 @@ function Scene(props: SceneProps) {
   };
   useFrame((st, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);                                             // a slow frame must not make the tour jump ahead
+    dtRef.current = dt;
     const c = ctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
     if (campusLamps.length) {
-      const cp = camera.position, order = campusLamps.map((q, i) => ({ i, d: (q[0] - cp.x) ** 2 + (q[1] - cp.y) ** 2 + (q[2] - cp.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 4);
-      order.forEach((o, k) => { const L = campusLight.current[k], q = campusLamps[o.i]!; if (L) { L.position.set(q[0], q[1], q[2]); L.intensity = 38 * Math.max(night, 0.35); } });
+      // the four lamps that light the scene follow the camera, but a lamp is never switched on or off in one frame: each fades out before its slot takes another lamp
+      const cp = camera.position, near4 = campusLamps.map((q, i) => ({ i, d: (q[0] - cp.x) ** 2 + (q[1] - cp.y) ** 2 + (q[2] - cp.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 4).map((o) => o.i);
+      const slots = lampSlots.current; while (slots.length < 4) slots.push({ idx: -1, cur: 0 });
+      const held = new Set(slots.map((sl) => sl.idx));
+      slots.forEach((sl, k) => {
+        const want = sl.idx >= 0 && near4.includes(sl.idx) ? 1 : 0;
+        sl.cur += (want - sl.cur) * Math.min(1, dt * 4);
+        if (!want && sl.cur < 0.03) { const free = near4.find((i) => !held.has(i)); if (free !== undefined) { held.delete(sl.idx); sl.idx = free; held.add(free); } else sl.cur = 0; }
+        const L = campusLight.current[k], q = sl.idx >= 0 ? campusLamps[sl.idx]! : null;
+        if (L && q) { L.position.set(q[0], q[1], q[2]); L.intensity = 38 * Math.max(night, 0.35) * (sl.idx >= 0 && near4.includes(sl.idx) ? Math.max(sl.cur, 0.05) : sl.cur); } else if (L) L.intensity = 0;
+        if (!want || sl.cur < 0.98) st.invalidate();
+      });
     }
     // doors open as the camera comes near and close again when it leaves: they slide, except the main gate, whose leaves swing inwards on hinges
     for (const d of allDoors) {
@@ -441,28 +458,30 @@ export default function HotelViewer(props: HotelViewerProps) {
   // Save the whole tour as a video: the tour plays once in real time while the picture is recorded in the browser, then the file is downloaded.
   const [recording, setRecording] = useState(false);
   const [recStatus, setRecStatus] = useState("");
-  const record = async () => {
+  const record = async (preset: "small" | "hd" = "small") => {
     const canvas = wrapRef.current?.querySelector("canvas") as HTMLCanvasElement | null;
     if (!canvas || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) { setRecStatus("This browser cannot record video. Use Chrome or Edge on a computer."); return; }
-    const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+    // MP4 (H.264) plays everywhere, WhatsApp and phones included; WebM is the fallback. "small" is 480p at a low bit rate for sending; "hd" is 720p.
+    const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+    const ext = mime?.startsWith("video/mp4") ? "mp4" : "webm", outW = preset === "hd" ? 1280 : 854, bps = preset === "hd" ? 2_500_000 : 450_000;
     // the recording is the 3D picture with the name of the place along the bottom, so the video says what it is showing
     const out = document.createElement("canvas"), g2 = out.getContext("2d")!;
+    out.width = outW; out.height = Math.round((outW * canvas.height) / canvas.width) & ~1;
     let live = true;
     const paint = () => {
       if (!live) return;
-      if (out.width !== canvas.width || out.height !== canvas.height) { out.width = canvas.width; out.height = canvas.height; }
       g2.drawImage(canvas, 0, 0, out.width, out.height);
-      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(16, Math.round(h * 0.042));
+      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(14, Math.round(h * 0.05));
       if (fade > 0) { g2.fillStyle = `rgba(43,38,35,${fade})`; g2.fillRect(0, 0, out.width, h); }
       if (label) {
-        g2.font = `600 ${fs}px system-ui, Segoe UI, Arial, sans-serif`; const tw = g2.measureText(label).width, padX = fs * 0.9, bh = fs * 1.9, bw = Math.min(out.width * 0.92, tw + padX * 2), x = (out.width - bw) / 2, y = h - bh - h * 0.04;
+        g2.font = `600 ${fs}px system-ui, Segoe UI, Arial, sans-serif`; const tw = g2.measureText(label).width, padX = fs * 0.9, bh = fs * 1.9, bw = Math.min(out.width * 0.94, tw + padX * 2), x = (out.width - bw) / 2, y = h - bh - h * 0.04;
         g2.fillStyle = "rgba(43,38,35,0.8)"; g2.beginPath(); g2.roundRect(x, y, bw, bh, fs * 0.3); g2.fill();
         g2.fillStyle = "#fff"; g2.textBaseline = "middle"; g2.textAlign = "center"; g2.fillText(label, out.width / 2, y + bh / 2, bw - padX);
       }
       requestAnimationFrame(paint);
     };
     paint();
-    const rec = new MediaRecorder(out.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined);
+    const rec = new MediaRecorder(out.captureStream(24), mime ? { mimeType: mime, videoBitsPerSecond: bps } : undefined);
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
@@ -474,10 +493,10 @@ export default function HotelViewer(props: HotelViewerProps) {
     rec.stop(); await stopped; live = false;
     const blob = new Blob(chunks, { type: mime ?? "video/webm" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "earthworks-campus-tour.webm";
+    a.href = URL.createObjectURL(blob); a.download = `earthworks-campus-tour-${preset}.${ext}`;
     document.body.appendChild(a); a.click(); a.remove();
     window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-    setRecording(false); setRecStatus(`Saved a video of ${(blob.size / 1024 / 1024).toFixed(0)} MB to your Downloads folder as earthworks-campus-tour.webm.`);
+    setRecording(false); setRecStatus(`Saved a video of ${(blob.size / 1024 / 1024).toFixed(0)} MB to your Downloads folder as earthworks-campus-tour-${preset}.${ext}.`);
   };
   const shot = () => { const url = bridge.current?.snapshot(); if (!url) return; const a = document.createElement("a"); a.href = url; a.download = `earthworks-hotel-${formatSolarTime(hour).replace(":", "")}.png`; document.body.appendChild(a); a.click(); a.remove(); };
   const toggleFs = () => { const el = wrapRef.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); };
@@ -532,7 +551,8 @@ export default function HotelViewer(props: HotelViewerProps) {
         <button type="button" data-testid="hotel-roof-toggle" aria-pressed={!roofsOn} className={`${btn} ${!roofsOn ? on : ""}`} onClick={() => setRoofsOn((r) => !r)}>{roofsOn ? "Lift off the roofs" : "Put the roofs back"}</button>
         <button type="button" data-testid="hotel-fullscreen" className={btn} onClick={toggleFs}>{fs ? "Exit full screen" : "Full screen"}</button>
         <button type="button" data-testid="hotel-screenshot" className={btn} onClick={shot}>Save a PNG</button>
-        {props.canRecord && <button type="button" data-testid="hotel-record" className={btn} onClick={() => void record()} disabled={recording}>{recording ? `Recording: ${stop?.label ?? "starting"}` : "Save the whole tour as a video"}</button>}
+        {props.canRecord && <button type="button" data-testid="hotel-record" className={btn} onClick={() => void record("small")} disabled={recording}>{recording ? `Recording: ${stop?.label ?? "starting"}` : "Save the whole tour as a small video (MP4, for WhatsApp)"}</button>}
+        {props.canRecord && !recording && <button type="button" data-testid="hotel-record-hd" className={btn} onClick={() => void record("hd")}>Save it in higher quality (MP4)</button>}
       </div>
       {props.canRecord && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. For a larger picture, press Full screen first. It is saved as a WebM file."}</p>}
       <div className="mt-4 grid gap-4 md:grid-cols-2">

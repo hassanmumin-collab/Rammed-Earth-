@@ -123,6 +123,8 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     for (const [a, b] of gapsOf(wing)) { const next: [number, number][] = []; for (const [x, y] of out) { if (b <= x || a >= y) next.push([x, y]); else { if (a - x > 0.02) next.push([x, a]); if (y - b > 0.02) next.push([b, y]); } } out = next; }
     return out;
   };
+  // a newel post on each side of every opening in the balcony rail, so no rail ends in mid-air
+  for (const wing of ["n", "s"] as Wing[]) for (const [a, b] of gapsOf(wing)) for (const u of [a, b]) wb(wing, "timber", u - 0.07, u + 0.07, wd - 0.3, wd - 0.12, fh, fh + 1.12);
 
   for (const [wing, rooms] of wings) {
     if (!rooms.length) continue;
@@ -368,8 +370,6 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   rb("steel", [kx0 + 2.03, kx0 + 4.37], [0.3, 0.33], [kz1 - 1.08, kz1 - 0.52], 0.006);
   rb("timber", [kx0 + 2.4, kx0 + 3.2], [0.9, 0.93], [kz1 - 0.95, kz1 - 0.62], 0.01); rb("timber", [kx0 + 3.6, kx0 + 3.8], [0.9, 1.1], [kz1 - 0.9, kz1 - 0.7], 0.012);
   for (let k = 0; k < 3; k++) bx("steel", [kx0 + 3.62 + k * 0.05, kx0 + 3.64 + k * 0.05], [1.1, 1.26], [kz1 - 0.82, kz1 - 0.78]);
-  rb("steel", [kx0 + 1.1, kx0 + 1.8], [1.05, 1.08], [Lb.z - 0.5, Lb.z - 0.2], 0.008);                      // pass shelf with a heat lamp
-  add("glow", new THREE.SphereGeometry(0.05, 10, 8).translate(kx0 + 1.45, 1.55, Lb.z - 0.35)); bx("brass", [kx0 + 1.44, kx0 + 1.46], [1.55, 1.9], [Lb.z - 0.36, Lb.z - 0.34]);
   for (const x of [kx0 + 3.0, kx0 + 5.0]) bx("glow", [x, x + 0.8], [wall - 0.05, wall - 0.03], [Kt.z + 1.5, Kt.z + 5.5]);
 
   // =====================================================================================================================
@@ -547,14 +547,19 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     rb("steel", [sh.u[0] + 0.02, sh.u[1] - 0.02], [2.2, 2.55], [sh.v[0] - 0.04, sh.v[0] - 0.02], 0.004);          // extract grille in the corner shaft
     for (let y = 2.24; y < 2.52; y += 0.05) dry("stoneDark", [sh.u[0] + 0.04, sh.u[1] - 0.04], [y, y + 0.015], [sh.v[0] - 0.05, sh.v[0] - 0.04]); }
   // the bath: a freestanding soaking tub with a floor-mounted filler, a rain shower over it, a glass screen
-  rb("linen", [bx0 + 0.15, bx0 + 1.95], [0.05, 0.56], [4.0, 4.8], 0.2); rb("tadelakt", [bx0 + 0.27, bx0 + 1.83], [0.52, 0.575], [4.12, 4.68], 0.17);
+  { const prof = [[0, 0.03], [0.2, 0.03], [0.32, 0.07], [0.41, 0.28], [0.44, 0.5], [0.445, 0.56], [0.425, 0.575], [0.405, 0.56], [0.395, 0.5], [0.34, 0.2], [0.24, 0.13], [0, 0.11]].map(([r, y]) => new THREE.Vector2(r, y));
+    add("ceramic", new THREE.LatheGeometry(prof, 40).scale(2.05, 1, 0.91).translate(bx0 + 1.05, 0, 4.4)); }              // freestanding oval tub: a thin shell with a rolled rim, not a box
   { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(bx0 + 0.2, 0.05, 4.4), new THREE.Vector3(bx0 + 0.2, 0.7, 4.4), new THREE.Vector3(bx0 + 0.24, 0.88, 4.4), new THREE.Vector3(bx0 + 0.38, 0.86, 4.4), new THREE.Vector3(bx0 + 0.42, 0.78, 4.4)]); add("brass", new THREE.TubeGeometry(c, 20, 0.016, 8)); }
   add("brass", new THREE.CylinderGeometry(0.17, 0.17, 0.025, 20).translate(bx0 + 1.0, 2.45, 4.25)); add("brass", new THREE.CylinderGeometry(0.012, 0.012, 0.15, 8).translate(bx0 + 1.0, 2.53, 4.2));
   bx("brass", [bx0 + 0.99, bx0 + 1.01], [2.5, 2.6], [bv0 + 0.03, bv0 + 0.06]); bx("brass", [bx0 + 0.99, bx0 + 1.01], [2.5, 2.52], [bv0 + 0.03, 4.2]);
   bx("brass", [bx0 + 0.99, bx0 + 1.01], [1.1, 1.14], [bv0 + 0.03, 4.22]); rb("brass", [bx0 + 0.7, bx0 + 0.74], [1.0, 1.2], [bv0 + 0.03, bv0 + 0.09], 0.01);
   dry("glass", [bx0 + 0.15, bx0 + 1.1], [0.56, 2.05], [4.83, 4.85]); for (const [x, y] of [[[bx0 + 0.15, bx0 + 1.1], [2.05, 2.08]], [[bx0 + 0.15, bx0 + 0.17], [0.56, 2.08]], [[bx0 + 1.08, bx0 + 1.1], [0.56, 2.08]]] as [R, R][]) bx("brass", x, y, [4.82, 4.86]);
   // the toilet: a wall-hung pan with seat and lid, a flush plate in a stone panel, a brass paper holder
-  rb("linen", [ub - 0.68, ub - 0.06], [0.3, 0.43], [4.98, 5.32], 0.075); rb("linen", [ub - 0.66, ub - 0.1], [0.43, 0.465], [5.0, 5.3], 0.04); rb("linen", [ub - 0.14, ub - 0.06], [0.465, 0.9], [5.0, 5.3], 0.03);
+  { const tx = ub - 0.42, tz = 5.15, pan = [[0, 0.02], [0.12, 0.0], [0.19, 0.04], [0.205, 0.12], [0.195, 0.2], [0.178, 0.2], [0.17, 0.12], [0.12, 0.06], [0, 0.07]].map(([r, y]) => new THREE.Vector2(r, y));
+    add("ceramic", new THREE.LatheGeometry(pan, 36).scale(1.5, 1, 1.0).translate(tx, 0.23, tz));                                               // wall-hung pan: an oval bowl
+    add("ceramic", new THREE.TorusGeometry(0.19, 0.022, 10, 36).rotateX(Math.PI / 2).scale(1.5, 1, 1.0).translate(tx, 0.445, tz));             // seat ring
+    add("ceramic", new THREE.CylinderGeometry(0.185, 0.185, 0.02, 36).scale(1.5, 1, 1.0).translate(tx, 0.47, tz));                              // lid
+    rb("ceramic", [ub - 0.2, ub - 0.1], [0.42, 0.95], [4.99, 5.31], 0.03); }                                                                     // the cistern behind the pan
   rb("stone", [ub - 0.1, ub - 0.02], [0.4, 1.2], [4.9, 5.4], 0.01); rb("brass", [ub - 0.11, ub - 0.098], [0.95, 1.07], [5.08, 5.24], 0.004); bx("glow", [ub - 0.112, ub - 0.108], [1.0, 1.02], [5.12, 5.2]);
   rb("brass", [ub - 0.1, ub - 0.03], [0.7, 0.74], [4.7, 4.85], 0.01); add("linen", new THREE.CylinderGeometry(0.05, 0.05, 0.1, 14).rotateZ(Math.PI / 2).translate(ub - 0.07, 0.74, 4.78));
   // the vanity: floating stone slab on a timber drawer unit, a vessel basin, a wall tap, a large backlit mirror and a round brass shaving mirror
@@ -596,7 +601,6 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   lamp(ua + 1.35, 0.76, 0.75, 0.4, 0.11); rb("linen", [ua + 0.9, ua + 1.3], [0.76, 0.79], [0.6, 0.95], 0.004); rb("tv", [ua + 0.92, ua + 1.28], [0.79, 0.805], [0.62, 0.9], 0.004);   // laptop and papers
   rb("fabric", [ua + 0.65, ua + 1.1], [0.42, 0.5], [1.3, 1.75], 0.05); rb("fabric", [ua + 0.65, ua + 1.1], [0.5, 0.98], [1.73, 1.79], 0.05); bx("brass", [ua + 0.86, ua + 0.88], [0, 0.42], [1.5, 1.52]);
   arm(ub - 1.8, 0.95, "S"); add("brass", new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24).translate(ub - 1.0, 0.5, 0.82)); add("brass", new THREE.CylinderGeometry(0.02, 0.02, 0.5, 8).translate(ub - 1.0, 0.25, 0.82));
-  plant(ub - 0.3, 0.62, 0, 1.15, 0.38);
   for (const [x, z] of [[uc - 0.6, 2.0], [uc + 0.6, 3.2], [bx0 + 1.1, 5.0]] as const) { add("glow", new THREE.CylinderGeometry(0.1, 0.1, 0.012, 20).translate(x, wall - 0.04, z)); add("brass", new THREE.TorusGeometry(0.105, 0.007, 6, 24).rotateX(Math.PI / 2).translate(x, wall - 0.035, z)); }   // recessed lights
   const roomLights: [number, number, number][] = [[uc - 0.2, 2.5, 2.4], [(bx0 + ub) / 2, 2.5, 5.0], [Lb.x + 4, 2.7, Lb.z + 5], [Lb.x + 4, 2.7, Lb.z + 10], [Kt.x + 4, 2.7, Kt.z + 3.5], [B.x + 3.9, fh + 2.8, B.z + 15]];
 

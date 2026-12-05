@@ -1,0 +1,20 @@
+// Records the whole campus tour to a video file with the page's own recorder. Usage: node scripts/_recordvideo.mjs outdir small|hd [url]
+import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+const [dir, preset = "small", url = "http://localhost:4400/studio/campus/"] = process.argv.slice(2);
+mkdirSync(dir, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"] });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+const page = await ctx.newPage();
+page.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 300)));
+await page.goto(url);
+await page.waitForSelector('[data-testid="hotel-viewer"][data-ready="true"]', { timeout: 300000 });
+await page.waitForTimeout(4000);
+const t0 = Date.now();
+const dl = page.waitForEvent("download", { timeout: 50 * 60 * 1000 });
+await page.getByTestId(preset === "hd" ? "hotel-record-hd" : "hotel-record").click();
+const d = await dl;
+await d.saveAs(`${dir}/${d.suggestedFilename()}`);
+console.log("saved", d.suggestedFilename(), Math.round((Date.now() - t0) / 1000), "s");
+console.log(await page.getByTestId("hotel-record-status").innerText());
+await browser.close();
