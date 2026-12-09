@@ -5,7 +5,7 @@ import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 const [dir, ...specs] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
-const url = process.env.URL ?? "http://localhost:4321/studio/campus/";
+const url = process.env.URL ?? "http://localhost:4321/studio/record/";
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = []; page.on("pageerror", (e) => errors.push(e.message));

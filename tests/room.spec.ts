@@ -58,7 +58,7 @@ test.describe("the guest room plan", () => {
 });
 
 test.describe("the geometry follows the plan", () => {
-  test("the room has its own sliding door and a sliding bathroom door, and the bathroom mirror has a pane for the live reflection", () => {
+  test("the room has its own door and a bathroom door, and the bathroom mirror has a pane for the live reflection", () => {
     const m = buildHotel(H, hotel.dims, 1.2);
     const ids = m.doors.map((d) => d.id);
     expect(ids).toContain("room-door"); expect(ids).toContain("room-bath-door");
