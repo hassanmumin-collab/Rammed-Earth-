@@ -1,0 +1,24 @@
+---
+import { getEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Viewer from "../../components/viewer/HotelViewerShell";
+import { campusScene } from "../../lib/campusScene";
+
+// The campus: one scene, one tour. This page is the recording studio for the tour video: it is not linked from the site. The public 3D page plays the finished video.
+const S = campusScene();
+const sunDoc = await getEntry("sources", S.hall.sun.source);
+if (!sunDoc) throw new Error(`Unknown sun source ${S.hall.sun.source}`);
+const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coordinates and time zone" };
+---
+<Base title="Tour recorder">
+  <div class="mx-auto max-w-5xl px-6 py-8">
+    <h1 class="sr-only">Tour recorder</h1>
+    <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
+    <Viewer client:only="react" bare layout={S.H} dims={S.hotel.dims} hallModel={S.hall} palette={S.palette} sun={S.hall.sun} sunSource={sunSource} notes={S.notes}
+      hotspots={S.campus.hotspots.map((h) => ({ id: h.id, title: h.title }))} aerial={S.aerial} tour={S.campusTourStops} tourTitle={S.campus.tour.title} canRecord anchors={S.anchors}
+      roomCount={S.H.roomCount} roomsPerFloor={S.H.roomsPerFloor} campus={{ layout: S.C, dims: S.cdims, shadowHalf: S.shadowHalf }}
+      startTitle="3D model of the whole campus" startText="Start the tour of the campus.">
+      <div slot="fallback" class="min-h-[1000px] rounded border-2 border-charcoal bg-white/40 p-4" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
+    </Viewer>
+  </div>
+</Base>

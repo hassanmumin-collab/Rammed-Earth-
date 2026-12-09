@@ -1,12 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
 const links = [
+  { href: "/studio/campus/", title: "3D Studio", text: "Watch a walk through the whole campus: the gate, the hotel and the meeting hall." },
   { href: "/guidelines/", title: "Guidelines", text: "A step-by-step guide to building a rammed earth wall." },
-  { href: "/studio/campus/", title: "3D Studio", text: "Walk through the whole campus in 3D: the gate, the hotel and the meeting hall." },
-  { href: "/why-rammed-earth/", title: "Why Rammed Earth", text: "Sourced benefits and limitations." },
 ];
 ---
-<Base title="EarthWorks Studio">
+<Base title="Hassan's Low Carbon Built Environment Studio">
   <section class="strata">
     <div class="mx-auto max-w-6xl px-6 py-24 sm:py-36">
       <h1 class="max-w-3xl rounded bg-sand/95 p-6 text-4xl font-semibold leading-tight sm:text-5xl">
@@ -15,7 +14,7 @@ const links = [
     </div>
   </section>
   <section class="mx-auto max-w-6xl px-6 py-16">
-    <ul class="grid gap-6 md:grid-cols-3">
+    <ul class="grid gap-6 md:grid-cols-2">
       {links.map((l) => (
         <li>
           <a href={l.href} class="block h-full rounded border-2 border-charcoal p-6 transition hover:bg-sand-dark">

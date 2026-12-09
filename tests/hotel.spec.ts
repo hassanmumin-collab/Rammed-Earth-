@@ -157,12 +157,14 @@ test.describe("hotel model: doors, railings, details", () => {
     for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), pz = p.getZ(i); if (px >= x[0] && px <= x[1] && py >= y[0] && py <= y[1] && pz >= z[0] && pz <= z[1]) n++; }
     return n;
   };
-  test("every door slides: two at the lobby entrance, one to the courtyard, the kitchen, the lifts and the furnished room; each wide enough to slide fully clear of its opening", () => {
+  test("the lobby doors and lifts slide; the kitchen, guest-room and bathroom doors swing on hinges; each wide enough to slide fully clear of its opening", () => {
     expect(parts.doors.map((d) => d.id).sort()).toEqual(["courtyard", "entrance-left", "entrance-right", "kitchen-service", "kitchen-staff", "lift-ground-left", "lift-ground-right", "lift-upper-left", "lift-upper-right", "room-bath-door", "room-door"]);   // every door slides, the furnished room's own two included
     const ent = parts.doors.filter((d) => d.id.startsWith("entrance"));
     const lifts = parts.doors.filter((d) => d.id.startsWith("lift-ground")); expect(lifts[0]!.dir).not.toBe(lifts[1]!.dir);
     expect(ent[0]!.dir).not.toBe(ent[1]!.dir);                                           // they slide apart
-    for (const d of parts.doors) { expect(d.travel).toBeGreaterThan(0.4); expect(d.centre[1]).toBeGreaterThan(1.0); expect(d.swing, "slides, does not swing").toBeUndefined(); }
+    const hingedIds = ["kitchen-service", "kitchen-staff", "room-bath-door", "room-door"];            // doors a person opens: they turn on a hinge
+    for (const d of parts.doors.filter((q) => !hingedIds.includes(q.id))) { expect(d.travel).toBeGreaterThan(0.4); expect(d.centre[1]).toBeGreaterThan(1.0); expect(d.swing, "slides, does not swing").toBeUndefined(); }
+    for (const d of parts.doors.filter((q) => hingedIds.includes(q.id))) { expect(d.swing, `${d.id} swings on a hinge`).toBeDefined(); expect(Math.abs(d.swing!.angle)).toBeGreaterThan(1.4); expect(d.swing!.angle).toBeLessThan(1.9); }
     expect(parts.doors.find((d) => d.id === "courtyard")!.centre[0]).toBeGreaterThan(H.block.x);   // inside the glass of the lobby, so it slides along the fixed pane
   });
   test("each stair has a railing: a handrail at about a metre above the landing, on the open sides", () => {

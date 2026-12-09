@@ -108,6 +108,13 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     const hd = o.solid && !o.pull ? new THREE.BufferGeometry() : merge([bxy([hz - 0.012, hz + 0.012], [-0.45, 0.45], [0.03, 0.05]), bxy([hz - 0.012, hz + 0.012], [-0.45, 0.45], [-0.05, -0.03])]);
     doors.push({ id, centre: [cx0, cy0, cz0], dir, travel, glass: o.solid ? gl : merge([gl]), frame: merge(fr), handle: hd, axis: ax, mat: o.mat, radius: o.radius, yTol: o.radius ? 2.6 : undefined });
   };
+  /** A hinged door that a person opens: the leaf turns on its hinge (`hx`,`hz`) when someone comes near, about a quarter turn, into the room on side `into`. `along` is the way the closed leaf runs from its hinge. */
+  const hinged = (id: string, hx: number, hz: number, width: number, h: number, axis: "x" | "z", along: 1 | -1, into: 1 | -1, o: { y0?: number; radius?: number; mat?: "leaf" | "timber" } = {}) => {
+    const t = 0.045, y0 = o.y0 ?? 0.02, a: R = along > 0 ? [0, width] : [-width, 0], p = along * (width - 0.09);
+    const leaf = axis === "x" ? box(a, [y0, y0 + h], [-t / 2, t / 2]) : box([-t / 2, t / 2], [y0, y0 + h], a);
+    const lever = (sd: number) => axis === "x" ? [box([p - 0.1, p + 0.01], [1.0, 1.03], [sd * (t / 2 + 0.035) - 0.012, sd * (t / 2 + 0.035) + 0.012]), box([p - 0.012, p + 0.012], [1.0, 1.03], [sd * (t / 2), sd * (t / 2 + 0.035)])] : [box([sd * (t / 2 + 0.035) - 0.012, sd * (t / 2 + 0.035) + 0.012], [1.0, 1.03], [p - 0.1, p + 0.01]), box([sd * (t / 2), sd * (t / 2 + 0.035)], [1.0, 1.03], [p - 0.012, p + 0.012])];
+    doors.push({ id, centre: [hx, 0, hz], dir: 1, travel: 0, glass: new THREE.BufferGeometry(), frame: leaf, handle: merge([...lever(1), ...lever(-1)]), axis, mat: o.mat ?? "leaf", radius: o.radius ?? 2.6, swing: { sign: axis === "x" ? (-into * along as 1 | -1) : (into * along as 1 | -1), angle: 1.62 } });
+  };
   const mapFor = (wing: Wing) => (u: number, v: number, y: number) => wing === "n" ? new THREE.Vector3(u, y, v) : wing === "s" ? new THREE.Vector3(u, y, D - v) : new THREE.Vector3(v, y, u);
   /** A box in wing coordinates: u along the wing, v from the outside wall towards the courtyard. */
   const wb = (wing: Wing, k: string, u0: number, u1: number, v0: number, v1: number, y0: number, y1: number) => {
@@ -218,7 +225,7 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   for (const z of [cz - 1.9, cz + 1.9]) bx("timber", [E + 2.05, E + 2.15], [0, 3.0], [z - 0.06, z + 0.06]);
   // west wall towards the courtyard: solid at the lift, service and kitchen; glass at the lobby
   bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z, Kt.z + Kt.d - 1.4]); bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z + Kt.d - 0.3, Kt.z + Kt.d]); bx("plaster", [B.x, B.x + 0.25], [2.2, wall], [Kt.z + Kt.d - 1.4, Kt.z + Kt.d - 0.3]);
-  slider("kitchen-service", B.x + 0.13, 1.1, Kt.z + Kt.d - 0.85, 1.02, 2.2, 1, 1.0, { axis: "z", solid: true, mat: "leaf", radius: 2.6 });                  // kitchen service door onto the courtyard: slides
+  hinged("kitchen-service", B.x + 0.13, Kt.z + Kt.d - 0.85 + 0.51, 1.02, 2.18, "z", -1, -1, { radius: 2.6 });   // kitchen service door onto the courtyard: opens outwards on a hinge
   const bay0 = Lb.z + 6.0, bay1 = Lb.z + 8.0, zEnd = Lb.z + Lb.d - 0.3;                                               // the bay between these mullions is the glass door to the courtyard
   bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [Lb.z, bay0]); bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [bay1, zEnd]);
   for (let z = Lb.z; z <= zEnd + 1e-6; z += 2.0) bx("timber", [B.x - 0.03, B.x + 0.1], [0, wall], [z - 0.04, z + 0.04]);
@@ -228,7 +235,7 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   bx("plaster", [Sv.x, E - 0.4], [0, wall], [Kt.z - 0.1, Kt.z + 0.1]);
   const kd0 = Kt.x + 0.5, kd1 = Kt.x + 1.6;
   bx("plaster", [Kt.x, kd0], [0, wall], [Lb.z - 0.1, Lb.z + 0.1]); bx("plaster", [kd0, kd1], [2.2, wall], [Lb.z - 0.1, Lb.z + 0.1]); bx("plaster", [kd1, E - 0.4], [0, wall], [Lb.z - 0.1, Lb.z + 0.1]);
-  slider("kitchen-staff", (kd0 + kd1) / 2, 1.1, Lb.z, kd1 - kd0 - 0.06, 2.2, -1, 1.0, { axis: "x", solid: true, mat: "leaf", radius: 2.6 });   // the staff door from the lobby into the kitchen: slides
+  hinged("kitchen-staff", kd0 + 0.03, Lb.z, kd1 - kd0 - 0.06, 2.18, "x", 1, -1, { radius: 2.6 });   // staff door from the lobby into the kitchen: a person pushes it open into the kitchen
   // ---- lift: a shaft of rammed earth, with a door on the courtyard side (ground) and one on the restaurant terrace (first floor)
   const lx1 = Lf.x + Lf.w, lz1 = Lf.z + Lf.d, top = fh + 3.1;
   bx("earth", [Lf.x, lx1], [0, top], [Lf.z, lz1]);
@@ -545,8 +552,8 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   const bd = RP.bathDoor.v, dA0 = RP.door.u[0], dB0 = RP.door.u[1];
   dry("plaster", [bx0 - 0.12, ub], [0, wall], [bv0 - 0.12, bv0]);
   dry("plaster", [bx0 - 0.12, bx0], [0, wall], [bv0, bd[0]]); dry("plaster", [bx0 - 0.12, bx0], [0, wall], [bd[1], rd]); dry("plaster", [bx0 - 0.12, bx0], [2.1, wall], [bd[0], bd[1]]);
-  slider("room-bath-door", bx0 - 0.12 - 0.03, 1.07, (bd[0] + bd[1]) / 2, bd[1] - bd[0] + 0.05, 2.06, -1, bd[1] - bd[0] + 0.1, { axis: "z", solid: true, mat: "leaf", radius: 2.4, pull: true });   // a gap under the leaf lets fresh air in from the bedroom
-  slider("room-door", (dA0 + dB0) / 2, 1.1, rd + front + 0.03, dB0 - dA0 + 0.06, 2.14, 1, dB0 - dA0 + 0.1, { axis: "x", solid: true, mat: "leaf", radius: 2.8, pull: true });   // the room's own door: slides along the gallery wall
+  hinged("room-bath-door", bx0 - 0.06, bd[0] + 0.02, bd[1] - bd[0] - 0.04, 2.06, "z", 1, 1, { radius: 2.4 });   // the bathroom door opens into the bathroom on a hinge
+  hinged("room-door", dB0 - 0.03, rd + front + 0.03, dB0 - dA0 - 0.06, 2.14, "x", -1, -1, { radius: 2.8 });   // the guest-room door opens into the room on a hinge
   const lin = (x: R, y: R, z: R) => dry("tadelakt", x, y, z);
   lin([bx0, ub], [0, 2.6], [bv0, bv0 + 0.03]); lin([bx0, bx0 + 0.03], [0, 2.6], [bv0, bd[0]]); lin([bx0, bx0 + 0.03], [0, 2.6], [bd[1], rd]); lin([bx0, bx0 + 0.03], [2.1, 2.6], [bd[0], bd[1]]); lin([bx0, ub], [0, 2.6], [rd - 0.03, rd]); lin([ub - 0.03, ub], [0, 2.6], [bv0, rd]);
   dry("glow", [bx0 + 0.05, ub - 0.05], [2.58, 2.62], [bv0 + 0.03, bv0 + 0.1]);                               // warm indirect strip above the wet wall

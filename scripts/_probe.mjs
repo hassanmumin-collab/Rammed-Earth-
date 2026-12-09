@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-await page.goto("http://localhost:4321/studio/campus/");
+await page.goto("http://localhost:4400/studio/campus/");
 await page.waitForSelector('[data-testid="hotel-viewer"][data-ready="true"]', { timeout: 300000 });
 await page.waitForTimeout(4000);
 for (const n of [1, 2, 4, 1, 2]) {

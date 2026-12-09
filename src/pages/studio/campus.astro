@@ -1,25 +1,13 @@
 ---
-import { getEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import Viewer from "../../components/viewer/HotelViewerShell";
-import { campusScene } from "../../lib/campusScene";
-
-// The campus: one scene, one tour. The page shows the 3D and its controls and nothing else (owner decision 2026-12-09).
-const S = campusScene();
-const sunDoc = await getEntry("sources", S.hall.sun.source);
-if (!sunDoc) throw new Error(`Unknown sun source ${S.hall.sun.source}`);
-const sunSource = { label: sunDoc.data.short ?? sunDoc.data.title, section: "coordinates and time zone" };
+// The 3D page is the finished video of the tour of the whole campus (owner decision 2026-12-09). The video is recorded from the 3D model by scripts/_recordvideo.mjs.
 ---
-<Base title="Campus">
+<Base title="3D Studio">
   <div class="mx-auto max-w-5xl px-6 py-8">
-    <h1 class="sr-only">Campus</h1>
-    <noscript><p class="mb-4 rounded border-2 border-terracotta bg-white p-3">The 3D view needs JavaScript.</p></noscript>
-    <Viewer client:only="react" bare layout={S.H} dims={S.hotel.dims} hallModel={S.hall} palette={S.palette} sun={S.hall.sun} sunSource={sunSource} notes={S.notes}
-      hotspots={S.campus.hotspots.map((h) => ({ id: h.id, title: h.title }))} aerial={S.aerial} tour={S.campusTourStops} tourTitle={S.campus.tour.title} canRecord anchors={S.anchors}
-      roomCount={S.H.roomCount} roomsPerFloor={S.H.roomsPerFloor} campus={{ layout: S.C, dims: S.cdims, shadowHalf: S.shadowHalf }}
-      startTitle="3D model of the whole campus" startText="Start the tour of the campus.">
-      <div slot="fallback" class="min-h-[1000px] rounded border-2 border-charcoal bg-white/40 p-4" data-testid="viewer-placeholder"><p class="font-semibold">Loading the 3D model</p></div>
-    </Viewer>
-    <p class="mt-4 text-sm" data-testid="campus-video-link"><a class="underline" href="/media/earthworks-campus-tour.mp4" download>Video (MP4, small)</a> · <a class="underline" href="/media/earthworks-campus-tour-hd.mp4" download>Video (MP4, high quality)</a></p>
+    <h1 class="sr-only">3D Studio: a walk through the whole campus</h1>
+    <video class="w-full rounded border-2 border-charcoal bg-charcoal" controls playsinline preload="metadata" data-testid="campus-video" aria-label="A walk through the whole campus: the gate, the hotel and the meeting hall">
+      <source src="/media/earthworks-campus-tour-hd.mp4" type="video/mp4" />
+      Your browser cannot play this video.
+    </video>
   </div>
 </Base>

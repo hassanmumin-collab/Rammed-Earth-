@@ -3,8 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const STEP_SLUGS = readdirSync("content/guidelines").map((f) => f.replace(/\.mdx?$/, ""));
-const STUDIO = ["campus"];
-const PAGES = ["/", "/guidelines/", "/guidelines/sources/", "/why-rammed-earth/", "/about/", ...STEP_SLUGS.map((s) => `/guidelines/${s}/`), ...STUDIO.map((s) => `/studio/${s}/`)];
+const STUDIO = ["campus", "record"];
+const PAGES = ["/", "/guidelines/", "/guidelines/sources/", "/about/", ...STEP_SLUGS.map((s) => `/guidelines/${s}/`), ...STUDIO.map((s) => `/studio/${s}/`)];
 
 test("there are 14 guideline steps (spec 5.1)", () => {
   expect(STEP_SLUGS).toHaveLength(14);
@@ -56,10 +56,19 @@ test("the old addresses of the hotel, the meeting hall, the perimeter wall and t
   }
 });
 
-test("contact form is present and disabled until a form service is configured", async ({ page }) => {
+test("contact shows the email and WhatsApp number, and the menu has the 3D page before the guidelines", async ({ page }) => {
   await page.goto("/about/");
-  await expect(page.getByTestId("contact-form")).toBeVisible();
-  if (!process.env.PUBLIC_FORM_ENDPOINT) await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "hassan.mumin@berkeley.edu" })).toHaveAttribute("href", "mailto:hassan.mumin@berkeley.edu");
+  await expect(page.getByRole("link", { name: "+1 510 541 8404" })).toHaveAttribute("href", "https://wa.me/15105418404");
+  const labels = await page.getByRole("navigation", { name: "Main" }).locator("a").allInnerTexts();
+  expect(labels).toEqual(["3D Studio", "Guidelines", "About / Contact"]);
+});
+
+test("the 3D page is a video with the player's own controls, full screen included", async ({ page }) => {
+  await page.goto("/studio/campus/");
+  const v = page.getByTestId("campus-video");
+  await expect(v).toHaveAttribute("controls", "");
+  await expect(v.locator("source")).toHaveAttribute("src", "/media/earthworks-campus-tour-hd.mp4");
 });
 
 // Spec 6.5: the site must never call the wall blast-proof / blast-resistant or claim certification.

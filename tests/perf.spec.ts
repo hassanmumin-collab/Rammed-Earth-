@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-const PATH = "/studio/campus/";
+const PATH = "/studio/record/";
 test.setTimeout(90_000);
 
 test.describe("load time on a 4G connection (milestone M2: under 5 s)", () => {

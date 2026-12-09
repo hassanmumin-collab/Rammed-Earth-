@@ -1,21 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
-// Static form service endpoint (e.g. Formspree, Netlify Forms). Not chosen yet: set PUBLIC_FORM_ENDPOINT.
-const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT as string | undefined;
-const field = "mt-1 block w-full rounded border-2 border-charcoal bg-white px-3 py-3 text-base";
 ---
 <Base title="About / Contact">
   <div class="mx-auto max-w-3xl px-6 py-16">
     <h1 class="mb-4 text-4xl font-semibold">About / Contact</h1>
-    <p class="mb-10">EarthWorks Studio shows how rammed earth buildings could look and be built. It is a showcase for investors, clients, government officials and partners.</p>
-    <h2 class="mb-4 text-2xl font-semibold">Contact</h2>
-    {!endpoint && <p class="mb-4 rounded bg-ochre/30 px-4 py-3" data-testid="form-unconfigured">The contact form is not connected yet.</p>}
-    <form method="post" action={endpoint ?? "#"} class="space-y-4" data-testid="contact-form">
-      <label class="block">Name<input class={field} type="text" name="name" required autocomplete="name" /></label>
-      <label class="block">Email<input class={field} type="email" name="email" required autocomplete="email" /></label>
-      <label class="block">Message<textarea class={field} name="message" rows="5" required></textarea></label>
-      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
-      <button type="submit" disabled={!endpoint} class="min-h-12 rounded bg-terracotta px-6 font-semibold text-white disabled:opacity-50">Send</button>
-    </form>
+    <h2 class="mb-3 text-2xl font-semibold">About</h2>
+    <p class="mb-10 text-lg">Hassan's Low Carbon Built Environment Studio explores sustainable buildings made with environmentally friendly materials.</p>
+    <h2 class="mb-3 text-2xl font-semibold">Contact</h2>
+    <ul class="space-y-2 text-lg" data-testid="contact-details">
+      <li>Email: <a class="underline" href="mailto:hassan.mumin@berkeley.edu">hassan.mumin@berkeley.edu</a></li>
+      <li>WhatsApp: <a class="underline" href="https://wa.me/15105418404">+1 510 541 8404</a></li>
+    </ul>
   </div>
 </Base>

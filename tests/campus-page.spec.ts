@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const campus = JSON.parse(readFileSync("content/models/campus.json", "utf8"));
-const PAGES = [{ path: "/studio/campus/", stops: campus.tour.stops as { id: string; label: string }[] }];
+const PAGES = [{ path: "/studio/record/", stops: campus.tour.stops as { id: string; label: string }[] }];
 
 test.describe("3D campus", () => {
   test.describe.configure({ timeout: 360_000 });
@@ -26,7 +26,7 @@ test.describe("3D campus", () => {
   }
   test("the main gate slides open when the camera comes near, and shuts when it goes away", async ({ page }, info) => {
     desktopOnly(info.project.name);
-    await openViewer(page, "/studio/campus/");
+    await openViewer(page, "/studio/record/");
     const iFore = campus.tour.stops.findIndex((s: { id: string }) => s.id === "gate");
     const doors = async () => (await page.evaluate(() => window.__hotel!.state())) as unknown as { doors: Record<string, number>; camera: number[] };
     await page.evaluate((n) => window.__hotel!.jump(n), iFore);                      // standing a few metres outside the gate
@@ -37,7 +37,7 @@ test.describe("3D campus", () => {
   });
   test("the tour of the campus puts the camera in the right places: the road, the court, the garden, the hotel, the hall", async ({ page }, info) => {
     desktopOnly(info.project.name);
-    await openViewer(page, "/studio/campus/");
+    await openViewer(page, "/studio/record/");
     const stops = campus.tour.stops as { id: string }[];
     // software 3D is slow: after the jump, wait until the camera has moved and then stopped, not for a fixed time
     const cam = async () => ((await page.evaluate(() => window.__hotel!.state())) as unknown as { camera: number[] }).camera;

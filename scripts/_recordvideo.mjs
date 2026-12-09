@@ -1,7 +1,7 @@
 // Records the whole campus tour to a video file with the page's own recorder. Usage: node scripts/_recordvideo.mjs outdir small|hd [url]
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-const [dir, preset = "small", url = "http://localhost:4400/studio/campus/"] = process.argv.slice(2);
+const [dir, preset = "small", url = "http://localhost:4400/studio/record/"] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
