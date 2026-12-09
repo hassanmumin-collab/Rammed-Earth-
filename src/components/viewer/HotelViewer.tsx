@@ -489,10 +489,10 @@ export default function HotelViewer(props: HotelViewerProps) {
     const paint = () => {
       if (!live) return;
       g2.drawImage(canvas, 0, 0, out.width, out.height);
-      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(14, Math.round(h * 0.05));
+      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(12, Math.round(h * 0.03));
       if (fade > 0) { g2.fillStyle = `rgba(43,38,35,${fade})`; g2.fillRect(0, 0, out.width, h); }
       if (label) {
-        g2.font = `600 ${fs}px system-ui, Segoe UI, Arial, sans-serif`; const tw = g2.measureText(label).width, padX = fs * 0.9, bh = fs * 1.9, bw = Math.min(out.width * 0.94, tw + padX * 2), x = (out.width - bw) / 2, y = h - bh - h * 0.04;
+        g2.font = `500 ${fs}px Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif`; const tw = g2.measureText(label).width, padX = fs * 0.9, bh = fs * 1.8, bw = Math.min(out.width * 0.94, tw + padX * 2), x = (out.width - bw) / 2, y = h - bh - h * 0.035;
         g2.fillStyle = "rgba(43,38,35,0.8)"; g2.beginPath(); g2.roundRect(x, y, bw, bh, fs * 0.3); g2.fill();
         g2.fillStyle = "#fff"; g2.textBaseline = "middle"; g2.textAlign = "center"; g2.fillText(label, out.width / 2, y + bh / 2, bw - padX);
       }
@@ -504,6 +504,11 @@ export default function HotelViewer(props: HotelViewerProps) {
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
     setRecording(true); setRecStatus("Recording the whole tour. It plays once, in real time. Keep this tab open and in front until it says it is saved.");
+    // warm-up: show every place once before recording, so no shader or texture is first prepared while the camera is rolling (that made the picture freeze)
+    setRecStatus("Getting the model ready for recording.");
+    for (let i = 0; i < tour.length; i++) { bridge.current?.at(i, 0.5, tour[i]!.orbit ? "orbit" : "move"); await new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(res, 250)))); }
+    await new Promise((res) => window.setTimeout(res, 800));
+    setRecStatus("Recording the whole tour. It plays once, in real time. Keep this tab open and in front until it says it is saved.");
     rec.start(500); startStop(0, true);
     const t0 = Date.now();
     await new Promise<void>((res) => { const id = window.setInterval(() => { const c = ctl.current; if ((c.idx >= tour.length - 1 && c.phase === "idle" && !c.playing) || Date.now() - t0 > 45 * 60 * 1000) { window.clearInterval(id); res(); } }, 500); });
@@ -537,7 +542,7 @@ export default function HotelViewer(props: HotelViewerProps) {
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
         <div className="pointer-events-none absolute inset-0 bg-charcoal" style={{ opacity: ui.fade }} data-testid="hotel-fade" />
-        {stop && <p className="pointer-events-none absolute bottom-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded bg-charcoal/80 px-4 py-1.5 text-center text-base font-semibold text-white" data-testid="hotel-tour-caption-bar">{props.campus ? stop.label : `${ui.idx + 1} of ${tour.length}: ${stop.label}`}</p>}
+        {stop && <p className="pointer-events-none absolute bottom-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded bg-charcoal/80 px-4 py-1.5 text-center text-sm font-medium text-white" data-testid="hotel-tour-caption-bar">{props.campus ? stop.label : `${ui.idx + 1} of ${tour.length}: ${stop.label}`}</p>}
       </div>
 
       <section className="mt-3 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="hotel-tour-panel">
