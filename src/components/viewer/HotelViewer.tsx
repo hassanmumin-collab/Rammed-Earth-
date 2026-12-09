@@ -48,6 +48,10 @@ declare global {
   interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; at: (i: number, t: number, phase?: "orbit" | "move" | "turn") => void; cam: (pos: [number, number, number], look: [number, number, number], fov?: number) => void; state: () => Record<string, unknown> } }
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+// One steady rhythm for the whole tour: the same walking speed, the same turning rate and the same orbit speed everywhere, each starting and ending gently.
+const WALK_SPEED = 1.4, TURN_SECONDS = 14, ORBIT_RATE = 0.2;
+/** Fraction (0..1) of a full turn done after `x` seconds of a turn lasting `T` seconds, speeding up and slowing down over `a` seconds and turning at a constant rate between. */
+const trap = (x: number, T: number, a: number) => { const u = Math.max(0, Math.min(T, x)); return u < a ? (u * u) / (2 * a * (T - a)) : u > T - a ? 1 - ((T - u) * (T - u)) / (2 * a * (T - a)) : (u - a / 2) / (T - a); };
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /** Where the tour is. Lives in a ref so the camera can follow it every frame without re-rendering React. */
@@ -171,7 +175,7 @@ function Scene(props: SceneProps) {
   // the campus has too many lamps for one scene; the four nearest to the camera are lit
   const campusLight = useRef<(THREE.PointLight | null)[]>([]);
   const lampSlots = useRef<{ idx: number; cur: number }[]>([]);
-  const smDir = useRef(new THREE.Vector3()), dtRef = useRef(0.016);
+  const smDir = useRef(new THREE.Vector3()), dtRef = useRef(0.016), walkClock = useRef(0);
   const campusLamps = useMemo<V3[]>(() => built?.campus ? [...built.campus.lights, ...built.hall.lightPositions.map((q) => [q[0] + layout.hall.cx, q[1], q[2] + layout.hall.cz] as V3), ...built.hotel.courtLights, ...built.hotel.roomLights] : [], [built, layout]);
 
   // ---- the tour: walk the path of each stop, stand still and turn right round, then go on to the next stop
@@ -196,18 +200,18 @@ function Scene(props: SceneProps) {
   const place = (i: number, t: number, phase: "orbit" | "move" | "turn") => {      // put the camera where the stop is at progress t
     const st = tour[i]!, v = new THREE.Vector3();
     if (phase === "orbit" && st.orbit) {
-      const o = st.orbit, th = o.from + o.sweep * smooth(0, 1, t) * 0.35 + o.sweep * t * 0.65;
+      const o = st.orbit, th = o.from + o.sweep * t;                                  // constant angular speed
       v.set(o.centre[0] + o.radius * Math.cos(th), o.height - 5 * t, o.centre[2] + o.radius * Math.sin(th));
       camera.position.copy(v); target.current.set(...o.centre);
       if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current);
       setFov(50); return;
     }
     const cv = curves[i]; if (!cv || !st.walk) return;
-    setFov(st.turnSeconds ? 84 : 62);
+    setFov(66);                                                                   // one field of view all through the video
     const fin = new THREE.Vector3(...(st.look ?? [-1, -0.05, 0])).normalize();
     if (phase === "turn") {
       const yaw = Math.atan2(fin.z, fin.x) + Math.PI * 2 * t, cp = Math.cos(Math.asin(clamp01(Math.abs(fin.y)) * Math.sign(fin.y)));
-      const e = t * t * (3 - 2 * t), yaw2 = Math.atan2(fin.z, fin.x) + Math.PI * 2 * e, dirT = new THREE.Vector3(Math.cos(yaw2) * cp, fin.y, Math.sin(yaw2) * cp).normalize();
+      const e = trap(t * TURN_SECONDS, TURN_SECONDS, 1.2), yaw2 = Math.atan2(fin.z, fin.x) + Math.PI * 2 * e, dirT = new THREE.Vector3(Math.cos(yaw2) * cp, fin.y, Math.sin(yaw2) * cp).normalize();
       void yaw; smDir.current.copy(dirT); look(cv.curve.getPointAt(1), dirT, true); return;
     }
     const pos = cv.curve.getPointAt(Math.min(1, t)), tan = cv.curve.getTangentAt(Math.min(1, t));
@@ -262,9 +266,9 @@ function Scene(props: SceneProps) {
       st.invalidate();
       if (c.phase === "fadeout") { c.fade = Math.min(1, c.fade + dt / 0.45); onUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade >= 1) { c.phase = "fadein"; c.t = 0; place(c.idx, 0, stop.orbit ? "orbit" : "move"); } }
       else if (c.phase === "fadein") { c.fade = Math.max(0, c.fade - dt / 0.6); place(c.idx, 0, stop.orbit ? "orbit" : "move"); onUi({ idx: c.idx, phase: c.phase, playing: true, fade: c.fade }); if (c.fade <= 0) { c.phase = stop.orbit ? "orbit" : "move"; publish(true); } }
-      else if (c.phase === "orbit" && stop.orbit) { c.t = Math.min(1, c.t + dt / stop.orbit.seconds); place(c.idx, c.t, "orbit"); if (c.t >= 1) advance(); }
-      else if (c.phase === "move" && curves[c.idx]) { const cv = curves[c.idx]!; c.t = Math.min(1, c.t + (dt * (stop.pace ?? 1.15)) / cv.len); place(c.idx, c.t, "move"); if (c.t >= 1) { if (stop.turnSeconds) { c.phase = "turn"; c.t = 0; publish(true); } else advance(); } }
-      else if (c.phase === "turn" && stop.turnSeconds) { c.t = Math.min(1, c.t + dt / stop.turnSeconds); place(c.idx, c.t, "turn"); if (c.t >= 1) advance(); }
+      else if (c.phase === "orbit" && stop.orbit) { c.t = Math.min(1, c.t + (dt * ORBIT_RATE) / Math.max(0.5, Math.abs(stop.orbit.sweep))); place(c.idx, c.t, "orbit"); if (c.t >= 1) advance(); }
+      else if (c.phase === "move" && curves[c.idx]) { const cv = curves[c.idx]!; if (c.t <= 0) walkClock.current = 0; walkClock.current += dt; const rem = (1 - c.t) * cv.len, ramp = Math.max(0.12, Math.min(1, walkClock.current / 1.5, rem / (WALK_SPEED * 0.75))); c.t = Math.min(1, c.t + (dt * WALK_SPEED * ramp) / cv.len); place(c.idx, c.t, "move"); if (c.t >= 1) { if (stop.turnSeconds) { c.phase = "turn"; c.t = 0; publish(true); } else advance(); } }
+      else if (c.phase === "turn" && stop.turnSeconds) { c.t = Math.min(1, c.t + dt / TURN_SECONDS); place(c.idx, c.t, "turn"); if (c.t >= 1) advance(); }
     } else if (stop && c.jumped) {                                              // jumped to a stop and paused: stand there and look as the stop does
       c.jumped = false; place(c.idx, c.phase === "turn" ? 0 : 0.5, c.phase === "orbit" ? "orbit" : c.phase === "turn" ? "turn" : "move"); st.invalidate();
     }
