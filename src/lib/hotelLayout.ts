@@ -196,7 +196,7 @@ export function hotelTour(H: HaciendaLayout, dims: HotelDims): TourStop[] {
   const fh = dims.floor_height_m, rd = dims.room_depth_m, wd = H.wingDepth, c = H.courtyard, r = showcaseRoom(H);
   const cz = H.hall.cz, B = H.block, E = B.x + B.w, Lb = H.lobby, Kt = H.kitchen, Lf = H.lift, G = H.garden, mx = H.site.w / 2;
   const bx0 = r.x + 1.75, doorU = r.x + 0.12 * r.w + 0.5, st0 = H.stairs[0]!, half = st0.w / 2, y1 = 1.6, y2 = fh + 1.6;
-  const roomStand: V3 = [r.x + 1.2, 1.55, 2.6], bathStand: V3 = [bx0 + 0.75, 1.5, 5.0];
+  const roomStand: V3 = [r.x + 0.93, 1.55, 2.7], bathStand: V3 = [bx0 + 0.56, 1.5, 5.05];
   const lobbyStand: V3 = [Lb.x + 4.2, y1, cz + 2.6], kitchenStand: V3 = [Kt.x + 3.2, y1, Kt.z + 1.7], restStand: V3 = [B.x + 3.9, y2, 20.3];
   const door = Lb.z + 6.6, courtStand: V3 = [c.x + 6.0, y1, c.z + 3.5], balStand: V3 = [c.x + 6.0, y2, wd - 1.1];
   const toLobbyDoor: V3[] = [[Kt.x + 1.4, y1, Kt.z + 4.0], [Kt.x + 1.3, y1, Lb.z - 0.8], [Kt.x + 1.3, y1, Lb.z + 0.2], [B.x + 1.8, y1, Lb.z + 3.2]];

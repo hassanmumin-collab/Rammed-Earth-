@@ -104,53 +104,39 @@ const shift = (st: TourStop, dx: number, dz: number): TourStop => ({
 export function dropoffPalms(C: CampusLayout): [number, number][] {
   return [0, 35, 145, 180, 215, 325].map((a) => [C.dropoff.x + Math.cos((a * Math.PI) / 180) * (C.dropoff.r + 1.8), C.dropoff.z + Math.sin((a * Math.PI) / 180) * (C.dropoff.r + 1.8)] as [number, number]);
 }
-export function forecourtWalk(C: CampusLayout): V3[] {
-  const gx = C.gateX, z1 = C.wall.z1, az = C.aisle.z + C.aisle.d / 2, y = 1.7;
-  return [[gx - 46, y, az], [gx - 20, y, az], [gx - 6, y, az], [gx - 2.2, y, z1 + 13.5], [gx, y, z1 + 10.5]];
-}
-export function gateWalk(C: CampusLayout): V3[] {
+/** Three seconds: from a few metres outside the gate to just inside it, straight on the axis of the gate. No stopping and no turning at the gate. */
+export const GATE_WALK_SECONDS = 3;
+export function gateEntryWalk(C: CampusLayout): V3[] {
   const gx = C.gateX, z1 = C.wall.z1, y = 1.7, inner = z1 - C.wall.t / 2;
-    return [[gx, y, z1 + 10.5], [gx, y, z1 + 4.5], [gx, y, z1 - 0.2], [gx, y, inner - 1.4], [gx, y, C.bay.z + C.bay.d + 0.6], [gx, y, C.bay.z + C.bay.d / 2], [gx, y, C.bay.z - 1.2]];
+  return [[gx, y, z1 + 5.5], [gx, y, z1 - 0.2], [gx, y, inner - 1.0]];
+}
+/** The length of a walk in metres, along its straight legs. */
+export const walkLength = (w: V3[]): number => w.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - w[i]![0], q[1] - w[i]![1], q[2] - w[i]![2]), 0);
+/** From just inside the gate along the drive, past the guard post and the inspection bay, out to the arrival court. */
+export function driveWalk(C: CampusLayout): V3[] {
+  const gx = C.gateX, y = 1.7, inner = C.wall.z1 - C.wall.t / 2;
+  return [[gx, y, inner - 1.0], [gx, y, C.bay.z + C.bay.d + 0.6], [gx, y, C.bay.z + C.bay.d / 2], [gx, y, C.bay.z - 1.2]];
 }
 /** Where the camera stands to turn in the arrival court: on the court, south of the fountain, facing the garden. */
 export function arrivalStand(C: CampusLayout): V3 { return [C.gateX, 1.7, C.dropoff.z + C.dropoff.r - 1.0]; }
-export function arrivalWalk(C: CampusLayout): V3[] {
-  const y = 1.7, gx = C.gateX;
-  return [...gateWalk(C), arrivalStand(C)];
-}
+export function arrivalWalk(C: CampusLayout): V3[] { return [...driveWalk(C), arrivalStand(C)]; }
 
 export function campusTour(C: CampusLayout, H: HaciendaLayout, hotel: HotelDims, hall: HallDims): TourStop[] {
   const y = 1.7, gx = C.gateX, cx = C.site.w / 2, cz = C.site.d / 2;
   // the garden walk keeps to the paving: up the central path from the arrival court to the promenade, then along the promenade to the hotel entrance
   const gardenPath: V3[] = [arrivalStand(C), [gx + 2.1, y, C.dropoff.z + 2.1], [gx + 3.0, y, C.dropoff.z], [gx + 2.1, y, C.dropoff.z - 2.1], [gx, y, C.dropoff.z - C.dropoff.r - 0.4], [gx, y, H.hall.cz + 9.5], [gx, y, H.hall.cz + 2.5], [gx - 3, 1.6, H.hall.cz], [gx - 9, 1.6, H.hall.cz], [H.block.x + H.block.w + 3.2, 1.6, H.hall.cz]];
   const hotelStops = hotelTour(H, hotel).filter((s) => ["lobby", "kitchen", "court", "balcony", "restaurant", "room", "bath"].includes(s.id));
-  const hallStops = hallTour(hall).filter((s) => ["outside", "approach", "seating", "stage", "ceiling"].includes(s.id)).map((s) => shift(s, H.hall.cx, H.hall.cz));
+  const hallStops = hallTour(hall).filter((s) => ["outside", "approach", "seating", "stage"].includes(s.id)).map((s) => shift(s, H.hall.cx, H.hall.cz)).map((s) => (s.look ? { ...s, look: [s.look[0], Math.min(s.look[1], -0.2), s.look[2]] as V3 } : s));   // inside the hall the camera looks slightly down, so the roof is not what the picture shows
   const id = (st: TourStop, to: string): TourStop => ({ ...st, id: to });
-  const hallMap: Record<string, string> = { outside: "hall-outside", approach: "hall-approach", seating: "hall-seating", stage: "hall-stage", ceiling: "hall-ceiling" };
+  const hallMap: Record<string, string> = { outside: "hall-outside", approach: "hall-approach", seating: "hall-seating", stage: "hall-stage" };
   return [
     { id: "campus", cut: true, orbit: { centre: [cx, 3, cz], radius: 132, height: 70, from: Math.PI / 2, sweep: Math.PI * 2, seconds: 28 } },
-    { id: "forecourt", cut: true, walk: forecourtWalk(C), look: [0, -0.05, -1], pace: 2.2, turnSeconds: 14 },
-    { id: "arrival", cut: false, walk: arrivalWalk(C), look: [0, -0.05, -1], pace: 1.6, turnSeconds: 13 },
+    { id: "gate", cut: true, walk: gateEntryWalk(C), pace: walkLength(gateEntryWalk(C)) / GATE_WALK_SECONDS },
+    { id: "arrival", cut: false, walk: arrivalWalk(C), look: [0, -0.05, -1], pace: 2.4, turnSeconds: 13 },
     { id: "garden", cut: false, walk: gardenPath, pace: 2.0 },
     ...hotelStops,
     ...hallStops.map((s) => id(s, hallMap[s.id]!)),
     { id: "dusk", cut: true, orbit: { centre: [cx, 3, cz], radius: 132, height: 60, from: 1.0, sweep: Math.PI * 1.15, seconds: 16 } },
-  ];
-}
-
-export function wallTour(C: CampusLayout): TourStop[] {
-  const y = 1.7, gx = C.gateX, z1 = C.wall.z1, cx = C.site.w / 2, cz = C.site.d / 2, zo = C.barrierZ + 1.5;
-  const tower = C.corners[3]!, top = C.wall.h + 3.2;
-  const inZ = z1 - C.wall.t / 2 - 4.6;
-  return [
-    { id: "wall-overview", cut: true, orbit: { centre: [cx, 3, cz], radius: 128, height: 62, from: Math.PI / 2, sweep: Math.PI * 2, seconds: 24 } },
-    { id: "wall-outside", cut: true, walk: [[C.wall.x0 + 10, y, zo], [C.wall.x0 + 40, y, zo], [gx - 22, y, zo]], look: [1, -0.05, -0.2], pace: 2.0, turnSeconds: 14 },
-    { id: "wall-gate", cut: true, walk: forecourtWalk(C), look: [0, -0.05, -1], pace: 2.2, turnSeconds: 12 },
-    { id: "wall-inspection", cut: false, walk: gateWalk(C), look: [0.6, -0.05, -1], pace: 1.6, turnSeconds: 13 },
-    { id: "wall-pedestrian", cut: true, walk: [[C.ped.x + C.ped.w / 2, y, C.aisle.z + 3], [C.ped.x + C.ped.w / 2, y, z1 + 9], [C.ped.x + C.ped.w / 2, y, z1 + 3.4]], look: [0, -0.05, -1], pace: 1.6, turnSeconds: 10 },
-    { id: "wall-inside", cut: true, walk: [[gx + 20, y, inZ], [gx + 40, y, inZ], [gx + 60, y, inZ]], look: [1, -0.05, 0.1], pace: 1.8, turnSeconds: 14 },
-    { id: "wall-tower", cut: true, walk: [[tower.x + tower.w / 2 - 1.1, top + 1.6, tower.z + tower.d / 2 - 1.1], [tower.x + tower.w / 2 - 1.2, top + 1.6, tower.z + tower.d / 2 - 1.2]], look: [-1, -0.12, -1], turnSeconds: 14 },
-    { id: "wall-dusk", cut: true, orbit: { centre: [cx, 3, cz], radius: 128, height: 56, from: 0.8, sweep: Math.PI * 1.2, seconds: 16 } },
   ];
 }
 

@@ -157,8 +157,8 @@ test.describe("hotel model: doors, railings, details", () => {
     for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), pz = p.getZ(i); if (px >= x[0] && px <= x[1] && py >= y[0] && py <= y[1] && pz >= z[0] && pz <= z[1]) n++; }
     return n;
   };
-  test("three sliding door panels: two at the lobby entrance and one to the courtyard, each wide enough to slide fully clear of its opening", () => {
-    expect(parts.doors.map((d) => d.id).sort()).toEqual(["courtyard", "entrance-left", "entrance-right", "kitchen-service", "kitchen-staff", "lift-ground-left", "lift-ground-right", "lift-upper-left", "lift-upper-right"]);   // every door slides except the guest room doors
+  test("every door slides: two at the lobby entrance, one to the courtyard, the kitchen, the lifts and the furnished room; each wide enough to slide fully clear of its opening", () => {
+    expect(parts.doors.map((d) => d.id).sort()).toEqual(["courtyard", "entrance-left", "entrance-right", "kitchen-service", "kitchen-staff", "lift-ground-left", "lift-ground-right", "lift-upper-left", "lift-upper-right", "room-bath-door", "room-door"]);   // every door slides, the furnished room's own two included
     const ent = parts.doors.filter((d) => d.id.startsWith("entrance"));
     const lifts = parts.doors.filter((d) => d.id.startsWith("lift-ground")); expect(lifts[0]!.dir).not.toBe(lifts[1]!.dir);
     expect(ent[0]!.dir).not.toBe(ent[1]!.dir);                                           // they slide apart

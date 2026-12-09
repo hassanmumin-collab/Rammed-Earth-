@@ -25,3 +25,10 @@ If orbit/zoom/presets still fail on their own, suspect the camera-restore effect
 - The meeting hall video was deleted on the owner's request. The hall page has a 3D tour (7 places) like the hotel's; see docs/CHANGELOG.md.
 - Hotel: ten plots, garden, one tour of ten places, realism pass, sliding doors, stair railings. Quick tests: `pnpm exec playwright test -c playwright.unit.config.ts` (pure layout and tour data for the hotel and the hall).
 - Heavy browser tests render with software WebGL and are slow (the hotel is heavy): run them one file at a time with `--workers=1`.
+
+
+## Update 2026-12-09
+- The site is the campus only: /studio/campus/ shows the 3D and its controls and nothing else. The old hotel, meeting hall and perimeter wall pages are gone (they redirect to the campus). See docs/CHANGELOG.md, section M5.
+- Guest room and bathroom are built from src/lib/roomPlan.ts; tests/room.spec.ts checks the plan. Pure tests: `pnpm exec playwright test -c playwright.unit.config.ts` (80 pass).
+- Still pictures for checking the model from anywhere: build, serve with `node scripts/serve-dist.mjs 4321`, then `node scripts/_stills.mjs <outdir> room:0.5:turn "cam=name,x,y,z,tx,ty,tz,fov"`.
+- The tour videos in public/media are recorded with scripts/_recordvideo.mjs (about 10 minutes each on a real GPU). Record again whenever the tour or the model changes.

@@ -3,8 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const STEP_SLUGS = readdirSync("content/guidelines").map((f) => f.replace(/\.mdx?$/, ""));
-const STUDIO = ["meeting-hall", "hotel", "perimeter-wall", "campus"];
-const PAGES = ["/", "/guidelines/", "/guidelines/sources/", "/studio/", "/why-rammed-earth/", "/about/", ...STEP_SLUGS.map((s) => `/guidelines/${s}/`), ...STUDIO.map((s) => `/studio/${s}/`)];
+const STUDIO = ["campus"];
+const PAGES = ["/", "/guidelines/", "/guidelines/sources/", "/why-rammed-earth/", "/about/", ...STEP_SLUGS.map((s) => `/guidelines/${s}/`), ...STUDIO.map((s) => `/studio/${s}/`)];
 
 test("there are 14 guideline steps (spec 5.1)", () => {
   expect(STEP_SLUGS).toHaveLength(14);
@@ -42,18 +42,18 @@ test("structural steps end with the licensed engineer line; others do not", asyn
   await expect(page.getByTestId("engineer-line")).toHaveCount(0);
 });
 
-for (const s of STUDIO) {
-  test(`3D page ${s} shows the concept label`, async ({ page }) => {
-    await page.goto(`/studio/${s}/`);
-    await expect(page.getByTestId("concept-label")).toHaveText("Concept visual. Not a construction design.");
-  });
-}
+// Owner decision 2026-12-09: the 3D Studio is the campus only, and its page shows the 3D and its controls and nothing else.
+test("the campus page shows only the 3D and its controls: no description, no labels, no notes, no hotspot list", async ({ page }) => {
+  await page.goto("/studio/campus/");
+  for (const id of ["concept-label", "security-label", "campus-notes", "campus-status", "hotel-note-list", "hotel-note-panel", "hotel-tour-caption"]) await expect(page.getByTestId(id), id).toHaveCount(0);
+  await expect(page.locator("main p, main section p").filter({ hasText: /perimeter wall|rammed earth wall|design choice/i })).toHaveCount(0);
+});
 
-test("perimeter wall page shows the mandatory security label verbatim", async ({ page }) => {
-  await page.goto("/studio/perimeter-wall/");
-  await expect(page.getByTestId("security-label")).toHaveText(
-    "Security concept only. The blast and vehicle-impact performance of this wall has not been designed, tested or certified. Any real perimeter must be designed by a qualified security and blast engineer and tested or certified against recognised standards.",
-  );
+test("the old addresses of the hotel, the meeting hall, the perimeter wall and the studio index lead to the campus", async ({ page }) => {
+  for (const old of ["/studio/", "/studio/hotel/", "/studio/meeting-hall/", "/studio/perimeter-wall/"]) {
+    await page.goto(old);
+    await page.waitForURL(/\/studio\/campus\/$/);
+  }
 });
 
 test("contact form is present and disabled until a form service is configured", async ({ page }) => {

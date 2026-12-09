@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-const PATH = "/studio/meeting-hall/";
+const PATH = "/studio/campus/";
 test.setTimeout(90_000);
 
 test.describe("load time on a 4G connection (milestone M2: under 5 s)", () => {
@@ -20,8 +20,8 @@ test.describe("load time on a 4G connection (milestone M2: under 5 s)", () => {
     const t0 = Date.now();
     await page.goto(PATH, { waitUntil: "commit" });
     // This is a phone-sized screen, so the viewer starts when the visitor taps the start card. The tap is included in the time.
-    await page.getByTestId("viewer-start").click();
-    await page.waitForSelector('[data-testid="viewer"][data-ready="true"]', { timeout: 60_000 });
+    await page.getByTestId("hotel-start").click();
+    await page.waitForSelector('[data-testid="hotel-viewer"][data-ready="true"]', { timeout: 120_000 });
     const ms = Date.now() - t0;
     console.log(`viewer ready after ${ms} ms (4G-class network, CPU 4x slower, software WebGL)`);
     info.annotations.push({ type: "load-ms", description: String(ms) });
@@ -31,7 +31,7 @@ test.describe("load time on a 4G connection (milestone M2: under 5 s)", () => {
 
   test("the 3D code is split from the rest of the site, and stays under a size budget", () => {
     const files = readdirSync("dist/_astro").filter((f) => f.endsWith(".js"));
-    const big = files.filter((f) => f.startsWith("Viewer."));
+    const big = files.filter((f) => f.startsWith("HotelViewer."));
     expect(big.length).toBe(1);
     const gz = gzipSync(readFileSync(`dist/_astro/${big[0]}`)).length;
     expect(gz).toBeLessThan(400_000); // budget for 3D code, gzipped

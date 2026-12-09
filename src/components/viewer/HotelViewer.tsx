@@ -13,6 +13,7 @@ import { buildHotel } from "./hotelGeometry";
 import { buildCampus } from "./campusGeometry";
 import type { CampusDims, CampusLayout } from "../../lib/campusLayout";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { frondTexture, leafTexture } from "./treeGeometry";
 import * as Tx from "./textures";
 
@@ -34,6 +35,8 @@ export interface HotelViewerProps {
   canRecord?: boolean;
   /** What the tour page is about, for the text under the picture. */
   tourIntro?: string;
+  /** Only the picture and its controls: no explanations, captions, notes or hotspot lists on the page. */
+  bare?: boolean;
   /** The campus: the wall, gate, car park and trees, with the full hall interior. Absent on the hotel page. */
   campus?: { layout: CampusLayout; dims: CampusDims; shadowHalf: [number, number] };
 
@@ -42,7 +45,7 @@ export interface HotelViewerProps {
 }
 
 declare global {
-  interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; at: (i: number, t: number, phase?: "orbit" | "move" | "turn") => void; state: () => Record<string, unknown> } }
+  interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; at: (i: number, t: number, phase?: "orbit" | "move" | "turn") => void; cam: (pos: [number, number, number], look: [number, number, number], fov?: number) => void; state: () => Record<string, unknown> } }
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -50,7 +53,7 @@ const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) 
 /** Where the tour is. Lives in a ref so the camera can follow it every frame without re-rendering React. */
 export interface TourCtl { idx: number; phase: "idle" | "fadeout" | "fadein" | "orbit" | "move" | "turn"; t: number; playing: boolean; fade: number; jumped: boolean }
 export interface TourUi { idx: number; phase: TourCtl["phase"]; playing: boolean; fade: number }
-interface Bridge { snapshot: () => string; at: (i: number, t: number, phase: "orbit" | "move" | "turn") => void; state: () => Record<string, unknown> }
+interface Bridge { snapshot: () => string; at: (i: number, t: number, phase: "orbit" | "move" | "turn") => void; cam: (pos: [number, number, number], look: [number, number, number], fov?: number) => void; state: () => Record<string, unknown> }
 
 type SceneProps = HotelViewerProps & { ctl: React.MutableRefObject<TourCtl>; onUi: (u: TourUi) => void; onHour: (h: number) => void; manual: "free" | "pano"; hour: number; roofsOn: boolean; activeId: string | null; onSelect: (id: string) => void; onReady: () => void; bridge: React.MutableRefObject<Bridge | null> };
 
@@ -104,7 +107,7 @@ function Scene(props: SceneProps) {
           shade: new THREE.MeshStandardMaterial({ color: "#f4e4c1", roughness: 0.9, emissive: new THREE.Color("#ffcf8a"), emissiveIntensity: 0.55, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }),
           art0: new THREE.MeshStandardMaterial({ map: Tx.painting("landscape", 31), roughness: 0.75 }), art1: new THREE.MeshStandardMaterial({ map: Tx.painting("abstract", 47), roughness: 0.75 }), art2: new THREE.MeshStandardMaterial({ map: Tx.painting("botanical", 59), roughness: 0.75 }),
           palmTrunk: tx(T.palm, 0.95, 0, 1.2),
-          mirror: new THREE.MeshStandardMaterial({ color: "#a3afb4", roughness: 0.05, metalness: 0.55, envMapIntensity: 2.5, emissive: new THREE.Color("#5d6d73"), emissiveIntensity: 0.6 }),
+          mirror: new THREE.MeshStandardMaterial({ color: "#e9eef0", roughness: 0.06, metalness: 0.8, envMapIntensity: 2.6 }),
           tv: new THREE.MeshStandardMaterial({ color: "#0b0b0e", roughness: 0.18, metalness: 0.3, emissive: new THREE.Color("#10151c"), emissiveIntensity: 0.6 }),
           curtain: new THREE.MeshStandardMaterial({ color: "#f6f1e6", roughness: 1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
           bark: tx(T.bark, 0.95, 0, 1.6), core: std("#2d4d22", 1), grass: std("#5f8b3d", 1), soil: std("#6b4f35", 1),
@@ -148,6 +151,13 @@ function Scene(props: SceneProps) {
   }, [sun, mid, invalidate]);
   useEffect(() => { if (!built) return; built.mats.glass.emissiveIntensity = night * 0.9; built.mats.water.emissiveIntensity = night * 0.6; invalidate(); }, [night, built, invalidate]);
   // every door of the scene: the hotel's, the campus gates, and the hall entrance (moved to where the hall stands)
+  // the bathroom mirror is a real reflection: the room is drawn a second time from the mirrored camera, but only while the camera is close enough to see it
+  const mirrorObj = useMemo(() => {
+    if (!built) return null; const m = built.hotel.vanityMirror; if (!(m.u[1] > m.u[0])) return null;
+    const w = m.u[1] - m.u[0], hh = m.y[1] - m.y[0];
+    const r = new Reflector(new THREE.PlaneGeometry(w, hh), { textureWidth: 1024, textureHeight: Math.round((1024 * hh) / w), color: 0xdde3e6, clipBias: 0.002 });
+    r.position.set((m.u[0] + m.u[1]) / 2, (m.y[0] + m.y[1]) / 2, m.v); r.rotation.y = Math.PI; r.visible = false; return r;
+  }, [built]);
   const allDoors = useMemo<AnyDoor[]>(() => !built ? [] : [
     ...built.hotel.doors, ...(built.campus?.doors ?? []),
     ...built.hall.entranceDoors.map((d) => ({ ...d, centre: [d.centre[0] + layout.hall.cx, d.centre[1], d.centre[2] + layout.hall.cz] as [number, number, number], yTol: 2.8, mat: "timber" })),
@@ -217,6 +227,7 @@ function Scene(props: SceneProps) {
   };
   useFrame((st, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);                                             // a slow frame must not make the tour jump ahead
+    if (mirrorObj) { const near = camera.position.distanceTo(mirrorObj.position) < 9 && Math.abs(camera.position.y - mirrorObj.position.y) < 2.6 && Math.abs(camera.position.z - mirrorObj.position.z) < 6; if (mirrorObj.visible !== near) { mirrorObj.visible = near; st.invalidate(); } }
     dtRef.current = dt;
     const c = ctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
     if (campusLamps.length) {
@@ -267,6 +278,8 @@ function Scene(props: SceneProps) {
     bridge.current = {
       snapshot: () => { gl.render(scene, camera); return gl.domElement.toDataURL("image/png"); },
       at: (i, t, phase) => { ctl.current.idx = i; ctl.current.phase = phase; place(i, t, phase); invalidate(); },
+      // for inspection only: put the camera anywhere and look at a point (used by scripts/_stills.mjs to check the model from any side)
+      cam: (pos, lookAt, fov = 60) => { camera.position.set(...pos); target.current.set(...lookAt); if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current); setFov(fov); invalidate(); },
       state: () => ({ doors: Object.fromEntries(allDoors.map((d) => [d.id, doorOpen.current[d.id] ?? 0])), camera: camera.position.toArray(), parts: Object.fromEntries(Object.entries(reg.current).filter(([, o]) => o).map(([k, o]) => [k, !!o!.visible])), night, hour, stop: ctl.current.idx, phase: ctl.current.phase, fov: (camera as THREE.PerspectiveCamera).fov }),
     };
     return () => { bridge.current = null; };
@@ -318,6 +331,7 @@ function Scene(props: SceneProps) {
           <mesh ref={setRef("sofa")} geometry={h.sofa} material={M.sofa} castShadow receiveShadow />
           <mesh ref={setRef("cushion")} geometry={h.cushion} material={M.cushion} castShadow receiveShadow />
           <mesh ref={setRef("mirror")} geometry={h.mirror} material={M.mirror} />
+          {mirrorObj && <primitive object={mirrorObj} />}
           <mesh ref={setRef("tv")} geometry={h.tv} material={M.tv} />
           <mesh ref={setRef("curtain")} geometry={h.curtain} material={M.curtain} renderOrder={3} />
           <mesh ref={setRef("bark")} geometry={h.bark} material={M.bark} castShadow receiveShadow />
@@ -450,7 +464,7 @@ export default function HotelViewer(props: HotelViewerProps) {
   const prev = () => startStop(Math.max(0, ctl.current.idx - 1), true);
   useEffect(() => {
     window.__hotel = {
-      snapshot: () => bridge.current?.snapshot() ?? "", setHour: setH, setRoofs: setRoofsOn, play, pause, next, prev, goto: (i) => startStop(i, true), jump: (i) => startStop(i, false), at: (i, t, phase = "move") => bridge.current?.at(i, t, phase),
+      snapshot: () => bridge.current?.snapshot() ?? "", setHour: setH, setRoofs: setRoofsOn, play, pause, next, prev, goto: (i) => startStop(i, true), jump: (i) => startStop(i, false), at: (i, t, phase = "move") => bridge.current?.at(i, t, phase), cam: (p, l, f) => bridge.current?.cam(p, l, f),
       state: () => ({ ...(bridge.current?.state() ?? {}), roofsOn, playing: ctl.current.playing, stop: ctl.current.idx, phase: ctl.current.phase, fade: ctl.current.fade }),
     };
     return () => { delete window.__hotel; };
@@ -523,8 +537,8 @@ export default function HotelViewer(props: HotelViewerProps) {
       </div>
 
       <section className="mt-3 rounded border-2 border-charcoal p-3" aria-label={tourTitle} data-testid="hotel-tour-panel">
-        <h2 className="text-lg font-semibold">{tourTitle}</h2>
-        <p className="text-xs">{props.tourIntro ?? "One walk through the whole hotel: from above, along the garden, into the lobby and the kitchen, the courtyard, the balcony, the restaurant, a guest room and its bathroom, and the hotel at dusk. At each place the camera stands still and turns right round. Pause to look around yourself by dragging."}</p>
+        {!props.bare && <h2 className="text-lg font-semibold">{tourTitle}</h2>}
+        {!props.bare && <p className="text-xs">{props.tourIntro ?? "One walk through the whole hotel: from above, along the garden, into the lobby and the kitchen, the courtyard, the balcony, the restaurant, a guest room and its bathroom, and the hotel at dusk. At each place the camera stands still and turns right round. Pause to look around yourself by dragging."}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {ui.playing
             ? <button type="button" data-testid="hotel-tour-pause" className={`${btn} ${on}`} onClick={pause}>Pause</button>
@@ -537,15 +551,15 @@ export default function HotelViewer(props: HotelViewerProps) {
             <li key={t.id}><button type="button" data-testid={`hotel-stop-${t.id}`} aria-current={ui.idx === i ? "step" : undefined} className={`rounded border px-2 py-1 text-xs font-semibold hover:bg-sand-dark ${ui.idx === i ? "border-terracotta bg-terracotta text-white" : "border-charcoal"}`} onClick={() => startStop(i, true)}>{!props.campus && <span className="mr-1 font-bold">{i + 1}</span>}{t.label}</button></li>
           ))}
         </ol>
-        <div className="mt-2 rounded bg-white/70 p-3" data-testid="hotel-tour-caption" aria-live="polite">
+        {!props.bare && <div className="mt-2 rounded bg-white/70 p-3" data-testid="hotel-tour-caption" aria-live="polite">
           {stop ? (<><h3 className="text-base font-semibold" data-testid="hotel-tour-title">{stop.label}</h3><p className="mt-1 text-sm" data-testid="hotel-tour-text">{stop.caption}</p><p className="mt-2 text-xs font-semibold">Design choice in this illustration. It makes no technical claim, so it has no source.</p></>) : <p className="text-sm" data-testid="hotel-tour-hint">Press play to be walked through the hotel, or turn the model yourself with the mouse or one finger.</p>}
-        </div>
+        </div>}
       </section>
 
       <div className="mt-3 rounded border-2 border-charcoal p-3">
         <label htmlFor="hotel-sun" className="block text-sm font-semibold">Sun: <span data-testid="hotel-sun-time">{formatSolarTime(hour)}</span> local solar time, {sunCfg.day_label}</label>
         <input id="hotel-sun" data-testid="hotel-sun-slider" type="range" min={5} max={20} step={0.25} value={hour} onChange={(e) => { cancelAnimationFrame(tween.current); setH(parseFloat(e.target.value)); }} className="mt-1 w-full" aria-valuetext={`${formatSolarTime(hour)} local solar time`} />
-        <p className="text-xs">Sun height {sun.altitudeDeg.toFixed(0)} degrees above the horizon, {sun.altitudeDeg > 0 ? "direction" : "below the horizon, was"} {sun.azimuthDeg.toFixed(0)} degrees from north. Shadows follow the sun for Mogadishu. Position source: {sunSource.label}, {sunSource.section}.</p>
+        {!props.bare && <p className="text-xs">Sun height {sun.altitudeDeg.toFixed(0)} degrees above the horizon, {sun.altitudeDeg > 0 ? "direction" : "below the horizon, was"} {sun.azimuthDeg.toFixed(0)} degrees from north. Shadows follow the sun for Mogadishu. Position source: {sunSource.label}, {sunSource.section}.</p>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" data-testid="hotel-roof-toggle" aria-pressed={!roofsOn} className={`${btn} ${!roofsOn ? on : ""}`} onClick={() => setRoofsOn((r) => !r)}>{roofsOn ? "Lift off the roofs" : "Put the roofs back"}</button>
@@ -554,8 +568,8 @@ export default function HotelViewer(props: HotelViewerProps) {
         {props.canRecord && <button type="button" data-testid="hotel-record" className={btn} onClick={() => void record("small")} disabled={recording}>{recording ? `Recording: ${stop?.label ?? "starting"}` : "Save the whole tour as a small video (MP4, for WhatsApp)"}</button>}
         {props.canRecord && !recording && <button type="button" data-testid="hotel-record-hd" className={btn} onClick={() => void record("hd")}>Save it in high quality (MP4, large file)</button>}
       </div>
-      {props.canRecord && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. It is saved as a small MP4 file."}</p>}
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
+      {props.canRecord && (recStatus || !props.bare) && <p className="mt-2 text-xs" data-testid="hotel-record-status" aria-live="polite">{recStatus || "The video is recorded on your own computer while the tour plays once, in real time, so it takes as long as the tour. It is saved as a small MP4 file."}</p>}
+      {!props.bare && <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section aria-label="Hotspots">
           <h2 className="mb-2 text-lg font-semibold">Hotspots</h2>
           <ol className="space-y-1" data-testid="hotel-note-list">
@@ -573,7 +587,7 @@ export default function HotelViewer(props: HotelViewerProps) {
             </>
           ) : <p className="text-sm">Select a numbered point in the model, or a name in the list, to read a short note.</p>}
         </section>
-      </div>
+      </div>}
     </div>
   );
 }
