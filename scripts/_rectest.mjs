@@ -1,0 +1,22 @@
+// Records a short piece of the tour with the frame-by-frame recorder and checks that the MP4 plays: node scripts/_rectest.mjs outdir url frames
+import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+const [dir, url, frames = "90"] = process.argv.slice(2);
+mkdirSync(dir, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--allow-file-access-from-files"] });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+const page = await ctx.newPage();
+page.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 300)));
+await page.goto(url);
+await page.waitForSelector('[data-testid="hotel-viewer"][data-ready="true"]', { timeout: 300000 });
+await page.evaluate((n) => { window.__recMaxFrames = n; }, Number(frames));
+const dl = page.waitForEvent("download", { timeout: 20 * 60 * 1000 });
+await page.getByTestId("hotel-record-hd").click();
+const d = await dl; const file = resolve(dir, d.suggestedFilename()); await d.saveAs(file);
+console.log(await page.getByTestId("hotel-record-status").innerText());
+const p2 = await ctx.newPage();
+await p2.goto("file:///" + file.split(String.fromCharCode(92)).join("/"));
+await p2.waitForTimeout(3000);
+console.log("check", JSON.stringify(await p2.evaluate(() => { const v = document.querySelector("video"); return v ? { w: v.videoWidth, h: v.videoHeight, dur: v.duration, err: v.error && v.error.message } : "no video element"; })));
+await browser.close();

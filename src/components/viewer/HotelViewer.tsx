@@ -1,3 +1,4 @@
+import { Mp4Writer } from "./mp4";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
@@ -48,6 +49,8 @@ declare global {
   interface Window { __hotel?: { snapshot: () => string; setHour: (h: number) => void; setRoofs: (on: boolean) => void; play: () => void; pause: () => void; next: () => void; prev: () => void; goto: (i: number) => void; jump: (i: number) => void; at: (i: number, t: number, phase?: "orbit" | "move" | "turn") => void; cam: (pos: [number, number, number], look: [number, number, number], fov?: number) => void; state: () => Record<string, unknown> } }
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** Frame-by-frame recording: while `on`, the tour moves by `dt` only when a frame is asked for (`pending`), and the sun's hour follows the same clock. */
+const REC = { on: false, dt: 1 / 30, pending: 0, time: 0 };
 // One steady rhythm for the whole tour: the same walking speed, the same turning rate and the same orbit speed everywhere, each starting and ending gently.
 const WALK_SPEED = 1.4, TURN_SECONDS = 14, ORBIT_RATE = 0.2;
 /** Fraction (0..1) of a full turn done after `x` seconds of a turn lasting `T` seconds, speeding up and slowing down over `a` seconds and turning at a constant rate between. */
@@ -57,7 +60,7 @@ const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) 
 /** Where the tour is. Lives in a ref so the camera can follow it every frame without re-rendering React. */
 export interface TourCtl { idx: number; phase: "idle" | "fadeout" | "fadein" | "orbit" | "move" | "turn"; t: number; playing: boolean; fade: number; jumped: boolean }
 export interface TourUi { idx: number; phase: TourCtl["phase"]; playing: boolean; fade: number }
-interface Bridge { snapshot: () => string; at: (i: number, t: number, phase: "orbit" | "move" | "turn") => void; cam: (pos: [number, number, number], look: [number, number, number], fov?: number) => void; state: () => Record<string, unknown> }
+interface Bridge { snapshot: () => string; invalidate: () => void; setDpr: (r: number) => void; at: (i: number, t: number, phase: "orbit" | "move" | "turn") => void; cam: (pos: [number, number, number], look: [number, number, number], fov?: number) => void; state: () => Record<string, unknown> }
 
 type SceneProps = HotelViewerProps & { ctl: React.MutableRefObject<TourCtl>; onUi: (u: TourUi) => void; onHour: (h: number) => void; manual: "free" | "pano"; hour: number; roofsOn: boolean; activeId: string | null; onSelect: (id: string) => void; onReady: () => void; bridge: React.MutableRefObject<Bridge | null> };
 
@@ -65,6 +68,7 @@ function Scene(props: SceneProps) {
   const { layout, dims, hallModel, palette, sun: sunCfg, hour, roofsOn, activeId, aerial, tour, anchors, hotspots, onSelect, onReady, bridge, ctl, onUi, onHour, manual } = props;
   const { gl, scene, camera } = useThree();
   const invalidate = useThree((st) => st.invalidate);
+  const setDprR = useThree((st) => st.setDpr);
   const reg = useRef<Record<string, THREE.Object3D | null>>({});
   const setRef = (k: string) => (o: THREE.Object3D | null) => { reg.current[k] = o; };
   const doorRef = useRef<Record<string, THREE.Object3D | null>>({}), doorOpen = useRef<Record<string, number>>({});
@@ -230,7 +234,8 @@ function Scene(props: SceneProps) {
     begin(c.idx + 1, !chained);
   };
   useFrame((st, dtRaw) => {
-    const dt = Math.min(dtRaw, 0.1);                                             // a slow frame must not make the tour jump ahead
+    let dt = Math.min(dtRaw, 0.1);                                               // a slow frame must not make the tour jump ahead
+    if (REC.on) { if (REC.pending > 0) { dt = REC.dt; REC.pending--; REC.time += dt; } else dt = 0; }
     if (mirrorObj) { const near = camera.position.distanceTo(mirrorObj.position) < 9 && Math.abs(camera.position.y - mirrorObj.position.y) < 2.6 && Math.abs(camera.position.z - mirrorObj.position.z) < 6; if (mirrorObj.visible !== near) { mirrorObj.visible = near; st.invalidate(); } }
     dtRef.current = dt;
     const c = ctl.current, stop = c.idx >= 0 ? tour[c.idx] : undefined;
@@ -281,6 +286,7 @@ function Scene(props: SceneProps) {
   useEffect(() => {
     bridge.current = {
       snapshot: () => { gl.render(scene, camera); return gl.domElement.toDataURL("image/png"); },
+      invalidate: () => invalidate(), setDpr: (r: number) => setDprR(r),
       at: (i, t, phase) => { ctl.current.idx = i; ctl.current.phase = phase; place(i, t, phase); invalidate(); },
       // for inspection only: put the camera anywhere and look at a point (used by scripts/_stills.mjs to check the model from any side)
       cam: (pos, lookAt, fov = 60) => { camera.position.set(...pos); target.current.set(...lookAt); if (controls.current) { controls.current.target.copy(target.current); controls.current.update(); } else camera.lookAt(target.current); setFov(fov); invalidate(); },
@@ -450,8 +456,8 @@ export default function HotelViewer(props: HotelViewerProps) {
   const setH = (h: number) => { hourRef.current = h; setHour(h); };
   const tweenHour = (to: number) => {                                           // the sun moves smoothly from one stop's hour to the next
     cancelAnimationFrame(tween.current);
-    const from = hourRef.current, t0 = performance.now();
-    const step = () => { const u = Math.min(1, (performance.now() - t0) / 2500); setH(from + (to - from) * u * u * (3 - 2 * u)); if (u < 1) tween.current = requestAnimationFrame(step); };
+    const clock = () => (REC.on ? REC.time * 1000 : performance.now()), from = hourRef.current, t0 = clock();
+    const step = () => { const u = Math.min(1, (clock() - t0) / 2500); setH(from + (to - from) * u * u * (3 - 2 * u)); if (u < 1) tween.current = requestAnimationFrame(step); };
     step();
   };
   const onUi = (u: TourUi) => setUi(u);
@@ -475,51 +481,66 @@ export default function HotelViewer(props: HotelViewerProps) {
   });
   // Save the whole tour as a video: the tour plays once in real time while the picture is recorded in the browser, then the file is downloaded.
   const [recording, setRecording] = useState(false);
+  const [recDpr, setRecDpr] = useState<number | null>(null);
   const [recStatus, setRecStatus] = useState("");
   const record = async (preset: "small" | "hd" = "small") => {
     const canvas = wrapRef.current?.querySelector("canvas") as HTMLCanvasElement | null;
-    if (!canvas || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) { setRecStatus("This browser cannot record video. Use Chrome or Edge on a computer."); return; }
-    // MP4 (H.264) plays everywhere, WhatsApp and phones included; WebM is the fallback. "small" is 480p at a low bit rate for sending; "hd" is 720p.
-    const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
-    const ext = mime?.startsWith("video/mp4") ? "mp4" : "webm", outW = preset === "hd" ? 1280 : 854, bps = preset === "hd" ? 3_500_000 : 450_000;
-    // the recording is the 3D picture with the name of the place along the bottom, so the video says what it is showing
+    if (!canvas) return;
+    const ext = "mp4", outW = preset === "hd" ? 1920 : 854, outH = preset === "hd" ? 1080 : 480, bps = preset === "hd" ? 8_000_000 : 700_000, FPS = 30;
     const out = document.createElement("canvas"), g2 = out.getContext("2d")!;
-    out.width = outW; out.height = Math.round((outW * canvas.height) / canvas.width) & ~1;
-    let live = true;
+    out.width = outW; out.height = outH; g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = "high";
     const paint = () => {
-      if (!live) return;
       g2.drawImage(canvas, 0, 0, out.width, out.height);
-      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(12, Math.round(h * 0.03));
+      const { label, fade } = overlayRef.current, h = out.height, fs = Math.max(12, Math.round(h * 0.028));
       if (fade > 0) { g2.fillStyle = `rgba(43,38,35,${fade})`; g2.fillRect(0, 0, out.width, h); }
       if (label) {
         g2.font = `500 ${fs}px Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif`; const tw = g2.measureText(label).width, padX = fs * 0.9, bh = fs * 1.8, bw = Math.min(out.width * 0.94, tw + padX * 2), x = (out.width - bw) / 2, y = h - bh - h * 0.035;
-        g2.fillStyle = "rgba(43,38,35,0.8)"; g2.beginPath(); g2.roundRect(x, y, bw, bh, fs * 0.3); g2.fill();
+        g2.fillStyle = "rgba(43,38,35,0.78)"; g2.beginPath(); g2.roundRect(x, y, bw, bh, fs * 0.3); g2.fill();
         g2.fillStyle = "#fff"; g2.textBaseline = "middle"; g2.textAlign = "center"; g2.fillText(label, out.width / 2, y + bh / 2, bw - padX);
       }
-      requestAnimationFrame(paint);
     };
-    paint();
-    const rec = new MediaRecorder(out.captureStream(24), mime ? { mimeType: mime, videoBitsPerSecond: bps } : undefined);
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise<void>((res) => { rec.onstop = () => res(); });
-    setRecording(true); setRecStatus("Recording the whole tour. It plays once, in real time. Keep this tab open and in front until it says it is saved.");
-    // warm-up: show every place once before recording, so no shader or texture is first prepared while the camera is rolling (that made the picture freeze)
+    if (typeof VideoEncoder === "undefined") { setRecStatus("This browser cannot write video frame by frame. Use Chrome or Edge on a computer."); return; }
+    const codec = (await VideoEncoder.isConfigSupported({ codec: "avc1.640028", width: outW, height: outH })).supported ? "avc1.640028" : "avc1.42E028";
+    const mp4 = new Mp4Writer(outW, outH, FPS);
+    let encErr = "";
+    const encoder = new VideoEncoder({ output: mp4.add, error: (e) => { encErr = String(e); } });
+    encoder.configure({ codec, width: outW, height: outH, bitrate: bps, framerate: FPS, avc: { format: "avc" }, latencyMode: "quality", bitrateMode: "variable" } as VideoEncoderConfig);
+    const frame = () => new Promise<void>((res) => requestAnimationFrame(() => res()));
+    setRecording(true);
+    // the 3D picture is drawn larger than the video and scaled down, for clean edges
+    setRecDpr(Math.min(3, (outW * 1.3) / Math.max(1, canvas.clientWidth)));
+    for (let k = 0; k < 10; k++) await frame();
+    // warm-up: show every place once before recording, so nothing is prepared for the first time while the camera is rolling (that made the picture freeze)
     setRecStatus("Getting the model ready for recording.");
-    for (let i = 0; i < tour.length; i++) { bridge.current?.at(i, 0.5, tour[i]!.orbit ? "orbit" : "move"); await new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(res, 250)))); }
-    await new Promise((res) => window.setTimeout(res, 800));
-    setRecStatus("Recording the whole tour. It plays once, in real time. Keep this tab open and in front until it says it is saved.");
-    rec.start(500); startStop(0, true);
+    for (let i = 0; i < tour.length; i++) { bridge.current?.at(i, 0.5, tour[i]!.orbit ? "orbit" : "move"); await frame(); await frame(); await new Promise((r) => window.setTimeout(r, 200)); }
+    // frame by frame: the tour moves by exactly 1/30 s for each picture, whatever time the computer needs to draw it, so the motion in the video is even
+    setRecStatus("Recording the whole tour, frame by frame. Keep this tab open until it says it is saved.");
+    REC.on = true; REC.dt = 1 / FPS; REC.pending = 0;
+    startStop(0, true);
+    let n = 0;
     const t0 = Date.now();
-    await new Promise<void>((res) => { const id = window.setInterval(() => { const c = ctl.current; if ((c.idx >= tour.length - 1 && c.phase === "idle" && !c.playing) || Date.now() - t0 > 45 * 60 * 1000) { window.clearInterval(id); res(); } }, 500); });
-    await new Promise((r) => window.setTimeout(r, 1500));
-    rec.stop(); await stopped; live = false;
-    const blob = new Blob(chunks, { type: mime ?? "video/webm" });
+    const put = async () => {                                                  // encode the current picture as frame n, at exactly n / FPS seconds
+      paint();
+      const vf = new VideoFrame(out, { timestamp: Math.round((n * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      encoder.encode(vf, { keyFrame: n % (FPS * 2) === 0 }); vf.close(); n++;
+      while (encoder.encodeQueueSize > 4) await new Promise((r) => window.setTimeout(r, 2));
+    };
+    for (;;) {
+      const c = ctl.current; if ((c.idx >= tour.length - 1 && c.phase === "idle" && !c.playing) || Date.now() - t0 > 120 * 60 * 1000 || encErr || n >= ((window as unknown as { __recMaxFrames?: number }).__recMaxFrames ?? Infinity)) break;
+      REC.pending = 1; bridge.current?.invalidate(); await frame();
+      while (REC.pending > 0) await frame();                                   // wait until the scene has moved on and drawn
+      await put();
+    }
+    for (let k = 0; k < FPS; k++) await put();                                   // one second on the last picture
+    REC.on = false; setRecDpr(null);
+    await encoder.flush(); encoder.close();
+    if (encErr) { setRecording(false); setRecStatus(`The video could not be written: ${encErr}`); return; }
+    const blob = mp4.finish();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = `earthworks-campus-tour-${preset}.${ext}`;
     document.body.appendChild(a); a.click(); a.remove();
     window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-    setRecording(false); setRecStatus(`Saved a video of ${(blob.size / 1024 / 1024).toFixed(0)} MB to your Downloads folder as earthworks-campus-tour-${preset}.${ext}.`);
+    setRecording(false); setRecStatus(`Saved a video of ${(blob.size / 1024 / 1024).toFixed(0)} MB (${n} frames) to your Downloads folder as earthworks-campus-tour-${preset}.${ext}.`);
   };
   const shot = () => { const url = bridge.current?.snapshot(); if (!url) return; const a = document.createElement("a"); a.href = url; a.download = `earthworks-hotel-${formatSolarTime(hour).replace(":", "")}.png`; document.body.appendChild(a); a.click(); a.remove(); };
   const toggleFs = () => { const el = wrapRef.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); };
@@ -537,7 +558,7 @@ export default function HotelViewer(props: HotelViewerProps) {
     <div ref={wrapRef} data-testid="hotel-viewer" data-ready={ready ? "true" : "false"} data-hour={hour.toFixed(2)} data-roofs={roofsOn ? "on" : "off"}
       data-tour-stop={stop ? stop.id : ""} data-tour-phase={ui.phase} data-tour-playing={ui.playing ? "true" : "false"} className="bg-sand">
       <div className="relative w-full overflow-hidden rounded border-2 border-charcoal" style={{ aspectRatio: fs ? undefined : "16 / 9", height: fs ? "70vh" : undefined, touchAction: "none" }}>
-        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 50, near: 0.1, far: 450, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 0.95, preserveDrawingBuffer: !!props.canRecord }}>
+        <Canvas shadows="percentage" frameloop="demand" dpr={recDpr ?? [1, 1.75]} camera={{ fov: 50, near: 0.1, far: 450, position: [28, 46, 80] }} gl={{ antialias: true, toneMappingExposure: 0.95, preserveDrawingBuffer: !!props.canRecord }}>
           <Scene {...props} ctl={ctl} onUi={onUi} onHour={tweenHour} manual={manual} hour={hour} roofsOn={roofsOn} activeId={activeId} onSelect={setActiveId} onReady={() => setReady(true)} bridge={bridge} />
         </Canvas>
         {!ready && <p className="absolute inset-0 flex items-center justify-center bg-sand/90 font-semibold" data-testid="hotel-loading">Loading the 3D model</p>}
