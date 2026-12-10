@@ -164,13 +164,52 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
       }
       wb(wing, "earth", u0, u1, 0, back, fh - slab, fh); wb(wing, "earth", u0, u1, 0, back, H2 - slab, H2 + 0.55);
       wb(wing, "stone", u0, u1, rd, wd, -0.2, 0);                                                     // paving of the ground gallery
-      wb(wing, "timber", u0, u1, 0, wd, fh - slab, fh);                                               // first-floor slab, also the balcony floor
-      wb(wing, "timber", u0, u1, 0, wd, H2 - slab, H2);                                               // first-floor ceiling, also the balcony soffit
+      wb(wing, "timber", u0, u1, back + 0.005, wd, fh - slab + 0.004, fh);                                             // first-floor slab, also the balcony floor
+      wb(wing, "timber", u0, u1, back + 0.005, wd, H2 - slab + 0.004, H2 - 0.004);                                               // first-floor ceiling, also the balcony soffit
       // ground-floor arcade
       const openW = Math.min(rw - 0.9, 3.2), g = arch(rw, fh - slab, 0.45, openW, 1.55);
       const pos = wing === "n" ? [uc, wd - 0.25] : wing === "s" ? [uc, D - (wd - 0.25)] : [wd - 0.25, uc];
       g.rotateY(wing === "n" ? 0 : wing === "s" ? Math.PI : Math.PI / 2); g.translate(pos[0]!, 0, pos[1]!);
       add("earth", g);
+      // on the outer side of every room: a timber terrace with a slatted timber enclosure on the ground floor, a balcony with a railing on the first floor,
+      // and on each a small table with two chairs. v < 0 is outside the outer wall.
+      {
+        const set = (yF: number, deep: number) => {                                                    // a table and two chairs, facing each other across it
+          const tu = uc + 0.55, tv = -deep / 2 - 0.05;
+          wb(wing, "timberDark", tu - 0.33, tu + 0.33, tv - 0.33, tv + 0.33, yF + 0.70, yF + 0.74);
+          for (const [du, dv] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]] as const) wb(wing, "timberDark", tu + du - 0.02, tu + du + 0.02, tv + dv - 0.02, tv + dv + 0.02, yF, yF + 0.70);
+          for (const s of [-1, 1]) {
+            const cu = tu + s * 0.68;
+            wb(wing, "timberDark", cu - 0.22, cu + 0.22, tv - 0.22, tv + 0.22, yF + 0.42, yF + 0.46);                         // seat
+            wb(wing, "cushion", cu - 0.2, cu + 0.2, tv - 0.2, tv + 0.2, yF + 0.46, yF + 0.52);                                 // seat pad
+            const bu = cu + s * 0.2;
+            wb(wing, "timberDark", bu - 0.02 * (s > 0 ? 0 : 1), bu + 0.02 * (s > 0 ? 1 : 0), tv - 0.22, tv + 0.22, yF + 0.46, yF + 0.88);   // back
+            for (const [du, dv] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]] as const) wb(wing, "timberDark", cu + du - 0.018, cu + du + 0.018, tv + dv - 0.018, tv + dv + 0.018, yF, yF + 0.42);
+          }
+        };
+        // ground floor: a raised timber deck, enclosed by a slatted timber screen on the outer side and full-height privacy screens between neighbours
+        const gd = 2.0;
+        wb(wing, "timber", u0 + 0.02, u1 - 0.02, -gd, -0.01, 0, 0.12);
+        for (let v = -gd + 0.1; v < -0.05; v += 0.16) wb(wing, "timberDark", u0 + 0.02, u1 - 0.02, v - 0.006, v + 0.006, 0.12, 0.125);   // board joints
+        for (let u = u0 + 0.1; u < u1 - 0.05; u += 0.13) wb(wing, "timber", u - 0.025, u + 0.025, -gd + 0.02, -gd + 0.07, 0.12, 1.25);   // outer slats
+        wb(wing, "timber", u0 + 0.02, u1 - 0.02, -gd, -gd + 0.09, 1.25, 1.31);
+        for (const su of [u0 + 0.04, u1 - 0.04]) {
+          wb(wing, "timber", su - 0.05, su + 0.05, -gd, -gd + 0.1, 0.12, 1.85);
+          for (let y = 0.25; y < 1.8; y += 0.14) wb(wing, "timber", su - 0.02, su + 0.02, -gd + 0.1, -0.02, y, y + 0.08);       // privacy screen
+        }
+        set(0.12, gd);
+        // first floor: a timber balcony with a railing of posts, a handrail and balusters
+        const bd = 1.4, yB = fh;
+        wb(wing, "timber", u0 + 0.05, u1 - 0.05, -bd, -0.01, yB - 0.16, yB);
+        for (let u = u0 + 0.12; u < u1 - 0.08; u += 0.12) wb(wing, "timber", u - 0.015, u + 0.015, -bd + 0.04, -bd + 0.07, yB, yB + 1.0);
+        for (const su of [u0 + 0.07, u1 - 0.07]) {
+          wb(wing, "timber", su - 0.04, su + 0.04, -bd, -bd + 0.08, yB, yB + 1.06);
+          for (let v = -bd + 0.15; v < -0.08; v += 0.12) wb(wing, "timber", su - 0.015, su + 0.015, v - 0.015, v + 0.015, yB, yB + 1.0);
+          wb(wing, "timber", su - 0.03, su + 0.03, -bd, -0.02, yB + 1.0, yB + 1.06);
+        }
+        wb(wing, "timber", u0 + 0.05, u1 - 0.05, -bd, -bd + 0.1, yB + 1.0, yB + 1.06);
+        set(yB, bd);
+      }
       // first-floor balcony: posts and rails
       if (!inGap(wing, u0)) wb(wing, "timber", u0 - 0.09, u0 + 0.09, wd - 0.3, wd - 0.12, fh, H2 + 0.3);
       if (i === rooms.length - 1 && !inGap(wing, u1)) wb(wing, "timber", u1 - 0.09, u1 + 0.09, wd - 0.3, wd - 0.12, fh, H2 + 0.3);
@@ -185,9 +224,9 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     });
     // roof of the wing: tiles sloping down towards the courtyard, with a deep eave over the balcony
     const roofPoly: [number, number][] = [[-0.3, yOut], [wd + 0.7, yIn], [wd + 0.7, yIn - 0.16], [-0.3, yOut - 0.16]];
-    const ends: R = wing === "w" ? [uStart + 0.7, uEnd - 0.7] : [uStart - 0.3, uEnd + 0.3];
+    const ends: R = wing === "w" ? [uStart + 0.74, uEnd - 0.74] : [uStart - 0.3, uEnd + 0.3];
     add("tile", prism(mapFor(wing), roofPoly, ends[0], ends[1]));
-    add("timberDark", prism(mapFor(wing), [[wd + 0.64, yIn - 0.02], [wd + 0.7, yIn], [wd + 0.7, yIn - 0.3], [wd + 0.64, yIn - 0.3]], ends[0], ends[1]));   // fascia board
+    add("timberDark", prism(mapFor(wing), [[wd + 0.66, yIn - 0.02], [wd + 0.73, yIn + 0.01], [wd + 0.73, yIn - 0.3], [wd + 0.66, yIn - 0.3]], ends[0], ends[1]));   // fascia board
     if (wing !== "w") {
       wb(wing, "earth", uStart, uStart + back, back, wd, 0, H2 + 0.55);
       wb(wing, "earth", uEnd - back, uEnd, back, wd, 0, H2 + 0.55);
@@ -225,7 +264,7 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   for (const z of [cz - 1.9, cz + 1.9]) bx("timber", [E + 2.05, E + 2.15], [0, 3.0], [z - 0.06, z + 0.06]);
   // west wall towards the courtyard: solid at the lift, service and kitchen; glass at the lobby
   bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z, Kt.z + Kt.d - 1.4]); bx("plaster", [B.x, B.x + 0.25], [0, wall], [Kt.z + Kt.d - 0.3, Kt.z + Kt.d]); bx("plaster", [B.x, B.x + 0.25], [2.2, wall], [Kt.z + Kt.d - 1.4, Kt.z + Kt.d - 0.3]);
-  hinged("kitchen-service", B.x + 0.13, Kt.z + Kt.d - 0.85 + 0.51, 1.02, 2.18, "z", -1, -1, { radius: 2.6 });   // kitchen service door onto the courtyard: opens outwards on a hinge
+  hinged("kitchen-service", B.x + 0.13, Kt.z + Kt.d - 0.85 + 0.51, 1.02, 2.18, "z", -1, -1, { radius: 0 });   // nobody goes through it on the tour, so it stays shut;   // kitchen service door onto the courtyard: opens outwards on a hinge
   const bay0 = Lb.z + 6.0, bay1 = Lb.z + 8.0, zEnd = Lb.z + Lb.d - 0.3;                                               // the bay between these mullions is the glass door to the courtyard
   bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [Lb.z, bay0]); bx("glass", [B.x, B.x + 0.05], [0, wall - 0.05], [bay1, zEnd]);
   for (let z = Lb.z; z <= zEnd + 1e-6; z += 2.0) bx("timber", [B.x - 0.03, B.x + 0.1], [0, wall], [z - 0.04, z + 0.04]);
@@ -241,8 +280,8 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
   bx("earth", [Lf.x, lx1], [0, top], [Lf.z, lz1]);
   bx("timberDark", [Lf.x - 0.15, lx1 + 0.15], [top, top + 0.15], [Lf.z - 0.15, lz1 + 0.15]);
   for (const [k, sg] of [["left", -1], ["right", 1]] as const) {                                       // lift doors: two brass panels on each landing, sliding apart
-    slider(`lift-ground-${k}`, Lf.x - 0.03, 1.1, Lf.z + 1.2 + sg * 0.25, 0.5, 2.2, sg, 0.5, { axis: "z", solid: true, mat: "brass", radius: 2.6 });
-    slider(`lift-upper-${k}`, Lf.x + 1.2 + sg * 0.25, fh + 1.1, lz1 + 0.03, 0.5, 2.2, sg, 0.5, { axis: "x", solid: true, mat: "brass", radius: 2.6 });
+    slider(`lift-ground-${k}`, Lf.x - 0.03, 1.1, Lf.z + 1.2 + sg * 0.25, 0.5, 2.2, sg, 0.5, { axis: "z", solid: true, mat: "brass", radius: 0 });
+    slider(`lift-upper-${k}`, Lf.x + 1.2 + sg * 0.25, fh + 1.1, lz1 + 0.03, 0.5, 2.2, sg, 0.5, { axis: "x", solid: true, mat: "brass", radius: 0 });
   }
   bx("glow", [Lf.x - 0.06, Lf.x - 0.03], [1.2, 1.35], [Lf.z + 1.8, Lf.z + 1.9]); bx("glow", [Lf.x + 1.8, Lf.x + 1.9], [fh + 1.2, fh + 1.35], [lz1 + 0.03, lz1 + 0.06]);
 
@@ -304,7 +343,8 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
 
   // ---- lobby: polished stone floor with a dark border; front desk in marble with a timber slat wall and brass sign behind it; a lounge on a woven rug
   const lx0 = Lb.x + 0.1, lx1b = E - 0.5, lzN = Lb.z + 0.1, lzS = Lb.z + Lb.d - 0.4;
-  bx("stoneDark", [lx0, lx1b], [0, 0.03], [lzN, lzS]); bx("stone", [lx0 + 0.1, lx1b - 0.1], [0.03, 0.036], [lzN + 0.1, lzS - 0.1]);
+  for (const [x, z] of [[[lx0, lx1b], [lzN, lzN + 0.1]], [[lx0, lx1b], [lzS - 0.1, lzS]], [[lx0, lx0 + 0.1], [lzN + 0.1, lzS - 0.1]], [[lx1b - 0.1, lx1b], [lzN + 0.1, lzS - 0.1]]] as [R, R][]) bx("stoneDark", x, [0, 0.03], z);   // the dark border is a frame round the stone, not a slab under it
+  bx("stone", [lx0 + 0.1, lx1b - 0.1], [0, 0.03], [lzN + 0.1, lzS - 0.1]);
   const dx0 = Lb.x + 2.4, dx1 = Lb.x + 6.4, dz0 = Lb.z + 0.55;
   rb("stone", [dx0, dx1], [0.04, 1.04], [dz0, dz0 + 0.8], 0.025); rb("stoneDark", [dx0 - 0.07, dx1 + 0.07], [1.04, 1.1], [dz0 - 0.06, dz0 + 0.95], 0.02);
   rb("stone", [dx0, dx0 + 0.8], [0.04, 1.04], [dz0 + 0.8, dz0 + 1.7], 0.025); rb("stoneDark", [dx0 - 0.07, dx0 + 0.87], [1.04, 1.1], [dz0 + 0.75, dz0 + 1.76], 0.02);
@@ -495,12 +535,6 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
     };
     poolAt(px0 + 0.3, px1 - 0.3, cz - pw / 2 - 0.3 - pwd, cz - pw / 2 - 0.3); poolAt(px0 + 0.3, px1 - 0.3, cz + pw / 2 + 0.3, cz + pw / 2 + 0.3 + pwd);
     for (const [z0, z1] of [[0.6, cz - 8.9], [cz + 8.9, D - 0.6]] as const) bx("grass", [gx0 + 0.4, gx1 - 0.4], [-0.13, -0.04], [z0, z1]);   // lawns
-    for (const [z0, z1] of [[0.6, 2.6], [D - 2.6, D - 0.6]] as const) bx("soil", [gx0 + 0.4, gx1 - 0.4], [-0.13, 0.1], [z0, z1]);                   // flower beds
-    const fr = rng(4242);
-    for (let i = 0; i < 270; i++) {
-      const bedN = fr() < 0.5, zz = bedN ? 0.8 + fr() * 1.6 : D - 2.4 + fr() * 1.6, xx = gx0 + 0.8 + fr() * (G.w - 1.6);
-      const blob = new THREE.IcosahedronGeometry(0.09 + fr() * 0.05, 0); blob.translate(xx, 0.16 + fr() * 0.12, zz); add(["flowerA", "flowerB", "flowerC"][i % 3]!, blob);
-    }
     const plan = gardenPlan(H, dims);
     for (const [x, zz] of plan.shrubs) buildTree({ x, z: zz, y: 0.1, height: 1.35, spread: 0.85, trunkR: 0.04, leaves: 44, leafSize: 0.5, seed: 3000 + Math.floor(x * 7 + zz) }, T);   // shrubs, in the flower beds
     plan.palms.forEach(([x, z], k) => { treePit(x, z, 0.9, -0.04, 0.2, pit, true); buildPalm(x, z, 8.2 + (k % 3) * 0.7, 5000 + k * 31, P2); });   // date palms in their own beds

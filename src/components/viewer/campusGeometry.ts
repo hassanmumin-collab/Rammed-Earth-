@@ -163,7 +163,7 @@ export function buildCampus(C: CampusLayout, c: CampusDims, tile: number): Campu
   }
   // forecourt outside the gate: honed stone with brass inlay lines, a water channel along each side, date palms in stone planters
   const ap = C.apron;
-  bx("stoneDark", [ap.x, ap.x + ap.w], [-0.2, 0], [ap.z, ap.z + ap.d]);
+  bx("stoneDark", [ap.x, ap.x + ap.w], [-0.2, 0.006], [ap.z, ap.z + ap.d]);   // a little proud of the road, so the two never share a surface
   for (const x of [gateX - 1.2, gateX + 1.2]) bx("brass", [x - 0.02, x + 0.02], [0, 0.012], [ap.z, ap.z + ap.d]);
   for (const sgn of [-1, 1]) {
     const ch0 = gateX + sgn * (c.gap_m / 2 - 1.3), ch1 = gateX + sgn * (c.gap_m / 2 - 0.5);
@@ -199,7 +199,7 @@ export function buildCampus(C: CampusLayout, c: CampusDims, tile: number): Campu
   { const prism = new THREE.CylinderGeometry(0.3, by.w * 0.8, 1.0, 4, 1); prism.rotateY(Math.PI / 4); prism.scale(1.0, 1, by.d / by.w * 0.95); prism.translate(gateX, 4.2, by.z + by.d / 2); add("tile", prism); }
   bx("glow", [gateX - 1.2, gateX + 1.2], [3.55, 3.58], [by.z + by.d / 2 - 0.3, by.z + by.d / 2 + 0.3]); lights.push([gateX, 3.3, by.z + by.d / 2]);
   const dp = C.dropoff;                                                                                       // arrival court: a round stone court with a fountain, brass rings, palms
-  { const d = new THREE.CylinderGeometry(dp.r, dp.r, 0.2, 48).translate(dp.x, -0.1, dp.z); add("stoneDark", d);
+  { const d = new THREE.CylinderGeometry(dp.r, dp.r, 0.21, 48).translate(dp.x, -0.095, dp.z); add("stoneDark", d);
     for (const rr of [dp.r - 0.35, dp.r * 0.55]) add("brass", new THREE.TorusGeometry(rr, 0.018, 6, 64).rotateX(Math.PI / 2).translate(dp.x, 0.012, dp.z));
     add("stone", new THREE.TorusGeometry(1.62, 0.2, 10, 48).rotateX(Math.PI / 2).translate(dp.x, 0.32, dp.z)); add("stone", new THREE.CylinderGeometry(1.5, 1.5, 0.12, 36).translate(dp.x, 0.06, dp.z)); add("water", new THREE.CylinderGeometry(1.5, 1.5, 0.02, 36).translate(dp.x, 0.3, dp.z));
     add("stone", new THREE.CylinderGeometry(0.22, 0.3, 1.1, 14).translate(dp.x, 0.7, dp.z)); add("brass", new THREE.SphereGeometry(0.2, 14, 10).translate(dp.x, 1.35, dp.z)); add("glow", new THREE.SphereGeometry(0.1, 10, 8).translate(dp.x, 1.62, dp.z)); lights.push([dp.x, 2.2, dp.z]);
