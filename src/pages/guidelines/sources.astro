@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import { u } from "../../lib/url";
 import Base from "../../layouts/Base.astro";
 const sources = (await getCollection("sources")).sort((a, b) => a.data.title.localeCompare(b.data.title));
 const steps = await getCollection("guidelines");
@@ -8,7 +9,7 @@ const label: Record<string, string> = { not_obtained: "Not obtained", not_read: 
 ---
 <Base title="Sources">
   <div class="mx-auto max-w-4xl px-6 py-16">
-    <p class="mb-2 text-sm"><a href="/guidelines/" class="underline">Guidelines</a></p>
+    <p class="mb-2 text-sm"><a href={u("/guidelines/")} class="underline">Guidelines</a></p>
     <h1 class="mb-4 text-4xl font-semibold">Sources</h1>
     <p class="mb-8 max-w-2xl">Every step cites the documents below by edition and section. The guide is written in our own words. It does not copy text, tables or figures from these documents.</p>
     <ul class="space-y-6" data-testid="source-list">

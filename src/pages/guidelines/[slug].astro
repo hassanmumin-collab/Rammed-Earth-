@@ -1,5 +1,6 @@
 ---
 import { getCollection, getEntry, render } from "astro:content";
+import { u } from "../../lib/url";
 import Base from "../../layouts/Base.astro";
 import StatementList from "../../components/StatementList.astro";
 
@@ -52,7 +53,7 @@ for (const c of cited) if (c.ref) refShort[c.ref] = `${c.doc.short ?? c.doc.titl
       ) : (
         <p data-testid="source-needed" class="rounded border-2 border-terracotta bg-white px-4 py-3 font-semibold">Source needed. No citation has been found for this step yet.</p>
       )}
-      <p class="mt-2 text-sm">Citations are pointers only and have not yet been checked by two reviewers. See <a class="underline" href="/guidelines/sources/">all sources and what has been read</a>.</p>
+      <p class="mt-2 text-sm">Citations are pointers only and have not yet been checked by two reviewers. See <a class="underline" href={u("/guidelines/sources/")}>all sources and what has been read</a>.</p>
       {gaps.length > 0 && (
         <div class="mt-4" data-testid="gaps">
           <h3 class="font-semibold">Still to find</h3>
@@ -62,8 +63,8 @@ for (const c of cited) if (c.ref) refShort[c.ref] = `${c.doc.short ?? c.doc.titl
     </section>
     {structural && <p class="mb-6 font-semibold" data-testid="engineer-line">Structural design must be done or checked by a licensed engineer.</p>}
     <nav class="mt-10 flex justify-between border-t border-charcoal/20 pt-6" aria-label="Step navigation">
-      {prev ? <a href={`/guidelines/${prev.id}/`} class="hover:text-terracotta">&larr; {prev.data.title}</a> : <span />}
-      {next ? <a href={`/guidelines/${next.id}/`} class="hover:text-terracotta">{next.data.title} &rarr;</a> : <span />}
+      {prev ? <a href={u(`/guidelines/${prev.id}/`)} class="hover:text-terracotta">&larr; {prev.data.title}</a> : <span />}
+      {next ? <a href={u(`/guidelines/${next.id}/`)} class="hover:text-terracotta">{next.data.title} &rarr;</a> : <span />}
     </nav>
   </article>
 </Base>

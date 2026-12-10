@@ -1,12 +1,13 @@
 ---
 import "../styles/global.css";
+import { u } from "../lib/url";
 interface Props { title: string; description?: string }
 const { title, description = "Somalia's first net zero hotel in Dhusamareeb: sustainable buildings from environmentally friendly materials." } = Astro.props;
 const STUDIO = "Somalia's first net zero hotel in Dhusamareeb";
 const nav = [
-  { href: "/studio/campus/", label: "3D Studio" },
-  { href: "/guidelines/", label: "Guidelines" },
-  { href: "/about/", label: "About / Contact" },
+  { href: u("/studio/campus/"), label: "3D Studio" },
+  { href: u("/guidelines/"), label: "Guidelines" },
+  { href: u("/about/"), label: "About / Contact" },
 ];
 const path = Astro.url.pathname;
 ---
@@ -17,14 +18,14 @@ const path = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#a8472a" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={u("/favicon.svg")} />
     <title>{title === STUDIO ? title : `${title} | ${STUDIO}`}</title>
   </head>
   <body class="min-h-screen flex flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:bg-white focus:p-3">Skip to content</a>
     <header class="border-b border-charcoal/20">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <a href="/" class="text-xl font-semibold tracking-wide">Somalia's first <span class="text-terracotta">net zero hotel</span> in Dhusamareeb</a>
+        <a href={u("/")} class="text-xl font-semibold tracking-wide">Somalia's first <span class="text-terracotta">net zero hotel</span> in Dhusamareeb</a>
         <nav aria-label="Main">
           <ul class="flex flex-wrap gap-x-6 gap-y-2 text-base">
             {nav.map((n) => (

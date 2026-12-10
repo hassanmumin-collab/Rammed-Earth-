@@ -11,3 +11,6 @@ playwright-report
 
 *.log
 video/
+
+# videos are too big for the repository: the published one is a GitHub release file
+public/media/*.mp4

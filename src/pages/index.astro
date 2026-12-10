@@ -1,8 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
+import { u } from "../lib/url";
 const links = [
-  { href: "/studio/campus/", title: "3D Studio", text: "Watch a walk through the whole campus: the gate, the hotel and the meeting hall." },
-  { href: "/guidelines/", title: "Guidelines", text: "A step-by-step guide to building a rammed earth wall." },
+  { href: u("/studio/campus/"), title: "3D Studio", text: "Watch a walk through the whole campus: the gate, the hotel and the meeting hall." },
+  { href: u("/guidelines/"), title: "Guidelines", text: "A step-by-step guide to building a rammed earth wall." },
 ];
 ---
 <Base title="Somalia's first net zero hotel in Dhusamareeb">

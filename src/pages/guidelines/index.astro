@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import { u } from "../../lib/url";
 import Base from "../../layouts/Base.astro";
 const steps = (await getCollection("guidelines")).sort((a, b) => a.data.order - b.data.order);
 ---
@@ -7,11 +8,11 @@ const steps = (await getCollection("guidelines")).sort((a, b) => a.data.order - 
   <div class="mx-auto max-w-4xl px-6 py-16">
     <h1 class="mb-4 text-4xl font-semibold">Guidelines</h1>
     <p class="mb-8 max-w-2xl">A step-by-step guide to building a rammed earth wall, in {steps.length} steps. Each step will give its purpose, tools and materials, numbered instructions, pictures, checks, common mistakes and sources.</p>
-    <p class="mb-6"><a class="underline" href="/guidelines/sources/">See all sources and what has been read</a></p>
+    <p class="mb-6"><a class="underline" href={u("/guidelines/sources/")}>See all sources and what has been read</a></p>
     <ol class="divide-y divide-charcoal/20 border-y border-charcoal/20" data-testid="step-list">
       {steps.map((s) => (
         <li class="flex items-center justify-between gap-4 py-4">
-          <a href={`/guidelines/${s.id}/`} class="text-lg hover:text-terracotta"><span class="mr-3 font-semibold text-ochre">{s.data.order}.</span>{s.data.title}</a>
+          <a href={u(`/guidelines/${s.id}/`)} class="text-lg hover:text-terracotta"><span class="mr-3 font-semibold text-ochre">{s.data.order}.</span>{s.data.title}</a>
           {s.data.status === "draft" && <span class="shrink-0 rounded bg-ochre/30 px-2 py-1 text-sm">Draft</span>}
         </li>
       ))}
