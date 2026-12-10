@@ -58,11 +58,10 @@ function prism(map: (u: number, v: number, y: number) => THREE.Vector3, poly: [n
 
 /** One bay of an arcade: a wall with a round-headed opening, centred on x = 0, standing on y = 0, thin along z. */
 function arch(bay: number, h: number, thick: number, openW: number, spring: number): THREE.BufferGeometry {
-  const s = new THREE.Shape();
-  s.moveTo(-bay / 2, 0); s.lineTo(bay / 2, 0); s.lineTo(bay / 2, h); s.lineTo(-bay / 2, h); s.lineTo(-bay / 2, 0);
-  const r = openW / 2, hole = new THREE.Path();
-  hole.moveTo(-r, 0); hole.lineTo(-r, spring); hole.absarc(0, spring, r, Math.PI, 0, true); hole.lineTo(r, 0); hole.lineTo(-r, 0);
-  s.holes.push(hole);
+  // the opening is cut into the outline from below, not as a hole: a hole that touches the ground leaves a face lying in the paving, which flickers
+  const r = openW / 2, s = new THREE.Shape();
+  s.moveTo(-bay / 2, 0); s.lineTo(-r, 0); s.lineTo(-r, spring); s.absarc(0, spring, r, Math.PI, 0, true); s.lineTo(r, 0); s.lineTo(bay / 2, 0);
+  s.lineTo(bay / 2, h); s.lineTo(-bay / 2, h); s.lineTo(-bay / 2, 0);
   const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 14 });
   g.translate(0, 0, -thick / 2);
   return g;
@@ -162,7 +161,7 @@ export function buildHotel(H: HaciendaLayout, dims: HotelDims, tile: number): Ho
           wb(wing, "brass", dB - 0.15, dB - 0.12, rd + 0.08, rd + 0.11, y0 + 1.0, y0 + 1.2);
         }
       }
-      wb(wing, "earth", u0, u1, 0, back, fh - slab, fh); wb(wing, "earth", u0, u1, 0, back, H2 - slab, H2 + 0.55);
+      wb(wing, "earth", u0 - 0.002, u1 + 0.002, -0.012, back, fh - slab - 0.01, fh + 0.01); wb(wing, "earth", u0 - 0.002, u1 + 0.002, -0.012, back, H2 - slab - 0.01, H2 + 0.55);   // floor band and eaves band stand 12 mm proud and lap the joints, so no seam shows between the wall pieces
       wb(wing, "stone", u0, u1, rd, wd, -0.2, 0);                                                     // paving of the ground gallery
       wb(wing, "timber", u0, u1, back + 0.005, wd, fh - slab + 0.004, fh);                                             // first-floor slab, also the balcony floor
       wb(wing, "timber", u0, u1, back + 0.005, wd, H2 - slab + 0.004, H2 - 0.004);                                               // first-floor ceiling, also the balcony soffit

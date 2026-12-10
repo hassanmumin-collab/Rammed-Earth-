@@ -1,8 +1,8 @@
 ---
 import "../styles/global.css";
 interface Props { title: string; description?: string }
-const { title, description = "Hassan's Low Carbon Built Environment Studio: sustainable buildings from environmentally friendly materials." } = Astro.props;
-const STUDIO = "Hassan's Low Carbon Built Environment Studio";
+const { title, description = "Somalia's first net zero hotel in Dhusamareeb: sustainable buildings from environmentally friendly materials." } = Astro.props;
+const STUDIO = "Somalia's first net zero hotel in Dhusamareeb";
 const nav = [
   { href: "/studio/campus/", label: "3D Studio" },
   { href: "/guidelines/", label: "Guidelines" },
@@ -24,7 +24,7 @@ const path = Astro.url.pathname;
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:bg-white focus:p-3">Skip to content</a>
     <header class="border-b border-charcoal/20">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <a href="/" class="text-xl font-semibold tracking-wide">Hassan's <span class="text-terracotta">Low Carbon Built Environment Studio</span></a>
+        <a href="/" class="text-xl font-semibold tracking-wide">Somalia's first <span class="text-terracotta">net zero hotel</span> in Dhusamareeb</a>
         <nav aria-label="Main">
           <ul class="flex flex-wrap gap-x-6 gap-y-2 text-base">
             {nav.map((n) => (
@@ -36,10 +36,5 @@ const path = Astro.url.pathname;
       </div>
     </header>
     <main id="main" class="flex-1"><slot /></main>
-    <footer class="border-t border-charcoal/20 py-8 text-sm">
-      <div class="mx-auto max-w-6xl px-6">
-        <p>{STUDIO} is a showcase. It is not a construction tool, and nothing on this site is a construction design.</p>
-      </div>
-    </footer>
   </body>
 </html>
